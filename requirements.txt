@@ -1,0 +1,7 @@
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+pandas
+numpy
+python-dotenv
+pytest
