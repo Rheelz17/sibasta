@@ -221,3 +221,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Python virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+
+# Local SQLite database (keep instance/.gitkeep if needed)
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+instance/*-wal
+instance/*-shm
+
+# Runtime files
+*.log
+uploads/
+backups/
+.pytest_cache/
