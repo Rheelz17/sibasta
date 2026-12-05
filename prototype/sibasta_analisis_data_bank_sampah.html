@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIBASTA — Analisis Data Bank Sampah</title>
+<style>
+/* ===================== DESIGN TOKENS & BASE ===================== */
+:root{
+  --bg:#f4f7f5;--surface:#ffffff;--surface-2:#f7faf8;--line:#e5ece7;--text:#17231d;--muted:#718078;
+  --green:#19734d;--green-2:#22875c;--green-soft:#e9f5ee;--mint:#d4eadc;--nav:#102c21;--nav-muted:#aac0b4;
+  --blue:#348bca;--amber:#d69b35;--purple:#927dc4;--red:#c75c58;
+  --shadow:0 8px 28px rgba(26,53,39,.06);--radius:16px
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:flex}
+
+/* ===================== SIDEBAR & COLLAPSIBLE STATE ===================== */
+.sidebar{width:250px;background:var(--nav);color:#ffffff;display:flex;flex-direction:column;padding:22px 15px;position:fixed;inset:0 auto 0 0;z-index:20;transition:transform .22s ease}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 10px 25px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand-mark{width:39px;height:39px;border-radius:12px;background:#dff2e6;color:#145b3c;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:.3px}
+.brand-sub{font-size:10px;color:var(--nav-muted);margin-top:3px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#819d8d;font-weight:700;padding:23px 11px 9px}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;color:#c8d8cf;text-align:left;border-radius:10px;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:550;transition:.16s;min-height:40px}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button.active{background:#1f6749;color:#ffffff;box-shadow:inset 3px 0 #a9e0bd}
+.nav-left{display:flex;align-items:center;gap:12px}
+.nav-icon{width:19px;display:inline-grid;place-items:center;font-size:16px}
+.nav-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(255,255,255,.12);color:#d8e8de}
+.sidebar-bottom{margin-top:auto;padding:15px 10px 3px;border-top:1px solid rgba(255,255,255,.12);color:#9eb5a8;font-size:11px;line-height:1.6}
+.local-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:4px 8px;color:#d8e8de;margin-bottom:9px}
+.dot{width:6px;height:6px;background:#76d49c;border-radius:50%}
+
+/* ===================== MAIN & STICKY TOPBAR ===================== */
+.main{margin-left:250px;width:calc(100% - 250px);min-width:0;transition:margin-left .22s ease,width .22s ease}
+.app.sidebar-collapsed .sidebar{transform:translateX(-100%)}
+.app.sidebar-collapsed .main{margin-left:0;width:100%}
+
+.topbar{height:72px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:10;gap:12px}
+.top-left{display:flex;align-items:center;gap:14px;min-width:0}
+.sidebar-toggle{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#2c3d33;display:inline-grid;place-items:center;font-size:17px;transition:.15s;flex-shrink:0}
+.sidebar-toggle:hover{border-color:#b8d3c2;background:var(--green-soft);color:var(--green)}
+.page-eyebrow{font-size:11px;color:var(--muted);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-heading{font-size:17px;font-weight:750;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dataset-status{border:1px solid var(--line);background:#fff;border-radius:30px;padding:7px 11px;font-size:11px;color:#526258;display:flex;align-items:center;gap:7px}
+.dataset-status .dot{background:#36a56d}
+.btn{border:1px solid var(--line);background:#fff;color:#34443a;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;min-height:36px}
+.btn:hover{border-color:#b8d3c2;background:#f8fcf9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--green);border-color:var(--green);color:#ffffff}
+.btn-primary:hover{background:#125e3e;border-color:#125e3e}
+.btn-soft{background:var(--green-soft);border-color:#d9ebdf;color:var(--green)}
+.btn-soft:hover{background:#dff0e6}
+.btn-danger{background:var(--red);border-color:var(--red);color:#ffffff}
+.btn-danger:hover{background:#b04844;border-color:#b04844}
+.btn-danger-ghost{color:#8f4643;border-color:#eed9d8;background:#fff}
+.btn-danger-ghost:hover{background:#fdf3f2;border-color:#e2bab8;color:#a83834}
+.btn-small{padding:7px 11px;font-size:11.5px;min-height:34px}
+.btn-xs{padding:5px 9px;font-size:10.5px;border-radius:8px;min-height:28px}
+
+/* ===================== TOAST NOTIFICATION ===================== */
+.toast-banner{position:fixed;bottom:22px;right:24px;z-index:60;background:#143828;color:#fff;padding:12px 16px;border-radius:12px;font-size:12px;box-shadow:0 12px 30px rgba(16,44,33,.25);display:none;align-items:center;gap:10px;max-width:380px;line-height:1.5}
+.toast-banner.show{display:flex;animation:fade .2s ease}
+
+/* ===================== CONTENT & GRID ===================== */
+.content{max-width:1440px;margin:0 auto;padding:29px 34px 48px}
+.page{display:none;animation:fade .18s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px;flex-wrap:wrap}
+.page-title{font-size:25px;letter-spacing:-.8px;font-weight:780;margin:0}
+.page-desc{color:var(--muted);font-size:12px;margin:7px 0 0;line-height:1.6}
+.date-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.select,.field{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#ffffff;color:#36453b;font-size:12px;outline:none;min-height:36px}
+.select:focus,.field:focus{border-color:#8ec5a4;box-shadow:0 0 0 3px #e8f5ec}
+
+.grid{display:grid;gap:15px}
+.kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.kpi{padding:17px 18px;position:relative;overflow:hidden}
+.kpi-top{display:flex;align-items:center;justify-content:space-between}
+.kpi-label{font-size:11px;color:var(--muted);font-weight:600}
+.kpi-icon{width:31px;height:31px;border-radius:10px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:15px}
+.kpi-value{font-size:25px;font-weight:800;letter-spacing:-.8px;margin-top:12px}
+.kpi-foot{font-size:10px;color:var(--muted);margin-top:5px}
+.kpi-foot strong{color:var(--green);font-weight:700}
+
+.two-col{grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr)}
+.equal-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card-pad{padding:18px 20px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:750;margin:0}
+.card-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* ===================== DATA SETORAN UX HEADER & FILTER BAR ===================== */
+.crud-top-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.crud-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.divider-v{width:1px;height:22px;background:var(--line);margin:0 2px}
+.filter-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:12px}
+.filter-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1 1 230px;min-width:200px}
+.search-wrap .search-ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.search-wrap .field{width:100%;padding-left:30px;font-size:11.5px}
+.filter-select{font-size:11.5px;min-width:155px}
+.filter-summary-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px dashed #dce6df;font-size:11px;color:var(--muted)}
+.filter-badges{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filter-badges strong{color:var(--text)}
+
+/* ===================== CHARTS & INTERACTIVE DRILL-DOWN ===================== */
+.chart-wrap{width:100%;min-height:220px}
+.chart-svg{width:100%;height:auto;display:block;overflow:visible}
+.empty-chart{height:200px;display:grid;place-items:center;color:var(--muted);font-size:12px;background:var(--surface-2);border:1px dashed var(--line);border-radius:12px}
+.bar-clickable{cursor:pointer;transition:opacity .15s}
+.bar-clickable:hover{opacity:.88}
+.pt-clickable{cursor:pointer;transition:r .15s}
+.pt-clickable:hover{r:6}
+
+.drilldown-panel{background:var(--surface-2);border:1px solid #d7e8dd;border-radius:14px;padding:15px;display:flex;flex-direction:column;justify-content:space-between}
+.drilldown-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.drilldown-cat{font-size:16px;font-weight:800;color:var(--text);margin:2px 0}
+.drilldown-sub{font-size:11px;color:var(--muted);margin-bottom:12px}
+.drilldown-stats{display:grid;gap:7px;margin-bottom:12px}
+.dd-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dd-row:last-child{border-bottom:0}
+.dd-row span{color:var(--muted)}
+.dd-row strong{color:var(--text);font-weight:700}
+.dd-mini-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.dd-mini-title{font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between}
+
+.period-strip{margin-top:12px;padding:10px 13px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px}
+.period-strip-metrics{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.period-strip strong{color:var(--green)}
+
+/* ===================== COMPOSITION & CALLOUTS ===================== */
+.comp-track{height:9px;background:#eff3f0;border-radius:20px;overflow:hidden}
+.comp-fill{height:100%;border-radius:20px}
+.insight{background:#f0f7f2;border:1px solid #e0eee4;border-radius:12px;padding:13px 14px;color:#345b43;font-size:11px;line-height:1.6}
+.insight strong{color:#1b6845}
+.insight-title{font-size:11px;font-weight:750;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.mini-link{border:0;background:none;color:var(--green);font-size:11px;font-weight:700;padding:0}
+.mini-link:hover{text-decoration:underline}
+
+/* ===================== TABLES & PILLS ===================== */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:11.5px;white-space:nowrap}
+th{background:#f7faf8;color:#68776e;text-align:left;font-size:10.5px;letter-spacing:.2px;font-weight:700;padding:11px 13px;border-bottom:1px solid var(--line)}
+td{padding:10.5px 13px;border-bottom:1px solid #edf1ee;color:#34443a}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fbfdfb}
+.pill{display:inline-flex;align-items:center;border-radius:30px;padding:4px 8px;font-size:10px;font-weight:700}
+.pill-green{background:#e8f5ed;color:#21764e}
+.pill-amber{background:#fff4df;color:#9d6b17}
+.pill-gray{background:#eff2f0;color:#66746b}
+
+/* ===================== ACTION ICONS & PAGINATION ===================== */
+.icon-actions{display:inline-flex;align-items:center;gap:5px}
+.icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#46564b;display:inline-grid;place-items:center;font-size:12px;transition:.14s;padding:0}
+.icon-btn:hover{border-color:#b8d3c2;background:#f4faf6;color:var(--green)}
+.icon-btn.del:hover{border-color:#e5c5c3;background:#fdf4f4;color:var(--red)}
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+
+/* ===================== METRICS, FORMULAS & CONTROLS ===================== */
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff}
+.metric-label{font-size:10px;color:var(--muted)}
+.metric-value{font-size:19px;font-weight:800;margin-top:7px;letter-spacing:-.3px}
+.metric-note{font-size:9px;color:var(--muted);margin-top:4px}
+.formula-box{background:#f7faf8;border:1px solid #e8efea;padding:13px 14px;border-radius:11px;font-size:11px;line-height:1.7;color:#536259}
+.formula{font-family:Georgia,serif;font-size:15px;color:#1f4832;margin:6px 0}
+.details-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;color:var(--green);font-size:11px;font-weight:700}
+.details-body{display:none;margin-top:11px}
+.details-body.open{display:block}
+.callout{border-left:3px solid #77b58c;padding:9px 12px;background:#f6faf7;border-radius:0 9px 9px 0;color:#52645a;font-size:11px;line-height:1.6}
+.input-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.input-label{font-size:11px;color:#5e6c63;font-weight:650}
+.range-input{width:110px}
+
+/* ===================== UPLOAD & ALERTS ===================== */
+.upload-zone{border:1.5px dashed #bad4c3;border-radius:14px;background:#f8fcf9;padding:27px;text-align:center;transition:.15s}
+.upload-zone.drag{background:#edf8f0;border-color:#5eaa7c}
+.upload-icon{font-size:28px;margin-bottom:8px}
+.upload-zone h3{font-size:13px;margin:0 0 6px}
+.upload-zone p{font-size:11px;color:var(--muted);margin:0 0 13px}
+.uploaded-summary-card{border:1px solid #d8eedf;background:#f4faf6;border-radius:14px;padding:18px}
+.uploaded-meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.uploaded-meta-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+
+.alert{border-radius:10px;padding:11px 13px;font-size:11px;line-height:1.6;margin-top:12px}
+.alert-info{background:#eef5fb;color:#466480;border:1px solid #dceaf5}
+.alert-success{background:#edf8f0;color:#286a45;border:1px solid #d8eedf}
+.alert-warning{background:#fff7e9;color:#89651f;border:1px solid #f3e6c8}
+.alert-error{background:#fff0ef;color:#a44743;border:1px solid #f2d8d6}
+.muted{color:var(--muted)}
+.small{font-size:10px}
+.empty-state{text-align:center;padding:34px 18px;color:var(--muted);font-size:12px}
+.footer-note{font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:15px}
+.radio-tabs{display:inline-flex;padding:3px;border-radius:10px;background:#f0f4f1;gap:2px}
+.radio-tabs button{border:0;border-radius:8px;background:transparent;color:#637168;padding:7px 11px;font-size:11px;font-weight:650}
+.radio-tabs button.active{background:#fff;color:var(--green);box-shadow:0 1px 4px #18392312}
+
+/* ===================== REPORT PREVIEW (EXECUTIVE UX) ===================== */
+.report-preview{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:940px;box-shadow:var(--shadow)}
+.report-banner{border-top:4px solid var(--green);padding-top:16px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.report-preview h2{font-size:20px;margin:4px 0 6px;letter-spacing:-.4px}
+.report-preview h3{font-size:13px;margin:22px 0 10px;color:#144931;text-transform:uppercase;letter-spacing:.4px}
+.report-preview p{font-size:12px;color:#425248;line-height:1.7;margin:0 0 8px}
+.report-meta-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:16px 0}
+.report-meta-bar div span{display:block;font-size:10px;color:var(--muted)}
+.report-meta-bar div strong{font-size:12px;color:var(--text)}
+
+/* ===================== POP-UP MODALS ===================== */
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(16,44,33,.48);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.modal-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 48px rgba(16,44,33,.22);width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:22px;animation:fade .16s ease}
+.modal-card.confirm-card{max-width:420px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:15px;font-weight:780;margin:0}
+.close-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#526258;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.close-btn:hover{background:#f7faf8}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:11px;font-weight:650;color:#4a5a50;display:flex;justify-content:space-between;align-items:center}
+.form-group label .opt{font-size:9.5px;font-weight:500;color:var(--muted)}
+.form-group .field,.form-group .select{width:100%}
+.cart-box{margin-top:14px;padding:12px;border:1px solid #d9ebdf;background:#f7fbf8;border-radius:12px}
+.cart-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px}
+
+/* ===================== RESPONSIVE BREAKPOINTS ===================== */
+.mobile-overlay{display:none}
+@media(max-width:1100px){
+  .sidebar{width:220px}
+  .main{margin-left:220px;width:calc(100% - 220px)}
+  .content{padding:25px 24px}
+  .topbar{padding:0 24px}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two-col{grid-template-columns:1fr}
+  .metric-grid,.report-meta-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .sidebar{transform:translateX(-100%);transition:.2s;width:260px}
+  .sidebar.open{transform:translateX(0)}
+  .mobile-overlay.show{display:block;position:fixed;inset:0;background:#0b2118a8;z-index:15}
+  .main,.app.sidebar-collapsed .main{margin-left:0;width:100%}
+  .topbar{height:62px;padding:0 15px}
+  .top-actions .dataset-status{display:none}
+  .content{padding:22px 15px 38px}
+  .page-title-row{align-items:flex-start;flex-direction:column}
+  .page-title{font-size:22px}
+  .date-filter{width:100%}
+  .date-filter .select{width:100%}
+  .kpi-grid{gap:9px}
+  .kpi{padding:13px}
+  .kpi-value{font-size:21px}
+  .kpi-label{font-size:10px}
+  .equal-col,.three-col,.form-grid,.uploaded-meta-grid{grid-template-columns:1fr}
+  .metric-grid,.report-meta-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-actions .btn span.label{display:none}
+  .card-pad{padding:14px}
+  .report-preview{padding:18px}
+  .divider-v{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <!-- SIDEBAR NAVIGASI -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">♻</div>
+      <div>
+        <div class="brand-name">SIBASTA</div>
+        <div class="brand-sub">Analisis Data Bank Sampah</div>
+      </div>
+    </div>
+    <div class="nav-label">Menu utama</div>
+    <nav class="nav" id="mainNav">
+      <button class="active" data-page="dashboard"><span class="nav-left"><span class="nav-icon">▦</span>Dashboard</span></button>
+      <button data-page="data"><span class="nav-left"><span class="nav-icon">▤</span>Data setoran</span><span class="nav-badge" id="navRowCount">40</span></button>
+      <button data-page="composition"><span class="nav-left"><span class="nav-icon">◉</span>Komposisi sampah</span></button>
+      <button data-page="descriptive"><span class="nav-left"><span class="nav-icon">∑</span>Statistik deskriptif</span></button>
+      <button data-page="probability"><span class="nav-left"><span class="nav-icon">⚄</span>Analisis probabilitas</span></button>
+      <button data-page="trends"><span class="nav-left"><span class="nav-icon">⌁</span>Perkembangan setoran</span></button>
+      <button data-page="reports"><span class="nav-left"><span class="nav-icon">▧</span>Ringkasan & laporan</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-pill"><span class="dot"></span> Berjalan secara lokal</div>
+      <div>SIBASTA · Analisis Data<br/>Bank Sampah</div>
+    </div>
+  </aside>
+  <div class="mobile-overlay" id="mobileOverlay"></div>
+
+  <!-- AREA KONTEN UTAMA -->
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" title="Sembunyikan / tampilkan sidebar" aria-label="Toggle sidebar">☰</button>
+        <div>
+          <div class="page-eyebrow">Sistem Informasi Bank Sampah</div>
+          <div class="page-heading" id="headerTitle">Dashboard</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="dataset-status"><span class="dot"></span><span id="datasetLabel">40 baris tercatat</span></div>
+        <button type="button" class="btn btn-primary" id="quickRecordBtn"><span>＋</span><span class="label">Catat Setoran</span></button>
+        <button type="button" class="btn" id="topUpload"><span>⇧</span><span class="label">Unggah CSV</span></button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ==================== 1. DASHBOARD ==================== -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Ringkasan bank sampah</h1>
+            <p class="page-desc">Pantau kondisi setoran dan eksplorasi rincian statistik melalui grafik interaktif.</p>
+          </div>
+          <div class="date-filter">
+            <select class="select" id="globalPeriod" aria-label="Filter periode global">
+              <option value="all">Semua periode</option>
+              <option value="4">4 minggu terakhir</option>
+              <option value="8">8 minggu terakhir</option>
+            </select>
+            <button type="button" class="btn btn-soft" id="dashDownloadReport">↓ Ekspor Laporan PDF</button>
+          </div>
+        </div>
+
+        <div class="grid kpi-grid" id="dashboardKpis"></div>
+
+        <!-- Baris 1: Grafik Tren Setoran + Pencapaian Target -->
+        <div class="grid two-col" style="margin-bottom:16px">
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Perkembangan berat setoran</h3>
+                <div class="card-sub">Klik titik pada grafik untuk melihat rincian periode</div>
+              </div>
+              <div class="radio-tabs" id="dashTrendGranularity">
+                <button type="button" class="active" data-gran="week">Mingguan</button>
+                <button type="button" data-gran="month">Bulanan</button>
+              </div>
+            </div>
+            <div class="chart-wrap" id="dashboardTrend"></div>
+            <div id="dashboardPeriodDetail"></div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Pencapaian target pengumpulan</h3>
+                <div class="card-sub">Berdasarkan data mingguan yang tersedia</div>
+              </div>
+              <span class="pill pill-amber">Probabilitas empiris</span>
+            </div>
+            <div class="input-row" style="margin-bottom:15px">
+              <label class="input-label" for="dashTarget">Target per minggu</label>
+              <input class="field range-input" type="number" min="0" step="0.5" id="dashTarget" value="20">
+              <span class="small muted">kg</span>
+            </div>
+            <div id="dashboardTarget"></div>
+          </div>
+        </div>
+
+        <!-- Baris 2: Grafik Batang Komposisi Sampah Anorganik + Panel Drill-Down -->
+        <div class="card card-pad" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Komposisi sampah anorganik (Interaktif Drill-Down)</h3>
+              <div class="card-sub">Klik salah satu batang kategori untuk menampilkan statistik rincian dan tren mingguannya</div>
+            </div>
+            <div class="toolbar">
+              <select class="select" id="dashCompMode" style="font-size:11px;padding:7px 10px" aria-label="Dasar komposisi">
+                <option value="weight">Berdasarkan berat (kg)</option>
+                <option value="count">Berdasarkan frekuensi setoran</option>
+                <option value="units">Berdasarkan jumlah unit</option>
+              </select>
+              <button type="button" class="mini-link" data-goto="composition">Lihat detail penuh →</button>
+            </div>
+          </div>
+          <div class="grid two-col">
+            <div class="chart-wrap" id="dashboardCompChart"></div>
+            <div class="drilldown-panel" id="dashboardDrilldown"></div>
+          </div>
+        </div>
+
+        <!-- Baris 3: Ringkasan Informasi Utama -->
+        <div class="card card-pad">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Informasi utama</h3>
+              <div class="card-sub">Ringkasan otomatis berdasarkan dataset yang sedang aktif</div>
+            </div>
+            <span class="pill pill-green">Ringkasan data</span>
+          </div>
+          <div id="dashboardInsights" class="grid equal-col" style="gap:10px"></div>
+        </div>
+
+        <div class="footer-note">Catatan: hasil di atas dihitung dari dataset yang sedang aktif dan otomatis diperbarui setiap kali data ditambah, diubah, dihapus, atau diunggah.</div>
+      </section>
+
+      <!-- ==================== 2. DATA SETORAN ==================== -->
+      <section class="page" id="page-data">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Data setoran</h1>
+            <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor CSV.</p>
+          </div>
+          <div class="toolbar">
+            <div class="radio-tabs" id="dataSubTabs">
+              <button type="button" class="active" data-tab="crud">▤ Daftar Setoran</button>
+              <button type="button" class="btn-tab" data-tab="csv">⇧ Impor / Ekspor CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="globalDataAlert"></div>
+
+        <!-- SUBTAB A: DAFTAR SETORAN -->
+        <div id="subtab-crud">
+          <div class="card card-pad">
+            <!-- Baris 1: Judul & Aksi Utama / Sekunder -->
+            <div class="crud-top-bar">
+              <div>
+                <h3 class="card-title">Catatan transaksi setoran</h3>
+                <div class="card-sub" id="dataTableNote">Menampilkan rincian transaksi tersimpan</div>
+              </div>
+              <div class="crud-actions">
+                <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn">＋ Catat Setoran</button>
+                <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor CSV</button>
+                <span class="divider-v"></span>
+                <button type="button" class="btn btn-small" id="resetSample" title="Muat ulang data simulasi awal">Data Contoh</button>
+                <button type="button" class="btn btn-danger-ghost btn-small" id="clearAllDataBtn" title="Kosongkan seluruh isi tabel">Kosongkan</button>
+              </div>
+            </div>
+
+            <!-- Baris 2: Kotak Pencarian & Filter Periode / Kategori -->
+            <div class="filter-box">
+              <div class="filter-row">
+                <div class="search-wrap">
+                  <span class="search-ico">⌕</span>
+                  <input class="field" id="tableSearch" placeholder="Cari ID transaksi, nasabah, kategori, catatan...">
+                </div>
+                <select class="select filter-select" id="tablePeriodFilter" aria-label="Filter periode">
+                  <option value="all">Semua periode</option>
+                  <option value="7d">7 hari terakhir</option>
+                  <option value="30d">30 hari terakhir</option>
+                </select>
+                <select class="select filter-select" id="tableCatFilter" aria-label="Filter kategori">
+                  <option value="all">Semua kategori</option>
+                </select>
+                <button type="button" class="btn btn-xs" id="resetTableFilters" style="display:none">✕ Reset filter</button>
+              </div>
+              <div class="filter-summary-strip" id="filterSummaryStrip"></div>
+            </div>
+
+            <div id="dataTable"></div>
+            <div class="pagination" id="dataPagination"></div>
+            <div class="footer-note" id="dataTableFooter"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB B: IMPOR / EKSPOR CSV -->
+        <div id="subtab-csv" style="display:none">
+          <div class="grid equal-col">
+            <div class="card card-pad">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Unggah dataset CSV</h3>
+                  <div class="card-sub">Gunakan CSV dengan format kolom standar SIBASTA</div>
+                </div>
+              </div>
+
+              <div id="csvUploadArea">
+                <div class="input-row" style="margin-bottom:12px">
+                  <span class="input-label">Mode impor:</span>
+                  <label class="small"><input type="radio" name="importMode" value="replace" checked> Ganti seluruh data saat ini</label>
+                  <label class="small"><input type="radio" name="importMode" value="append"> Tambahkan ke data saat ini</label>
+                </div>
+                <div class="upload-zone" id="dropZone">
+                  <div class="upload-icon">⇧</div>
+                  <h3>Letakkan file CSV di sini</h3>
+                  <p>atau pilih file dari perangkat. Pemrosesan dilakukan di browser lokal.</p>
+                  <div class="toolbar" style="justify-content:center">
+                    <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file CSV</button>
+                    <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template CSV</button>
+                  </div>
+                  <input type="file" id="pageFile" accept=".csv,text/csv" hidden />
+                </div>
+              </div>
+
+              <div id="csvUploadedArea" style="display:none"></div>
+              <div id="uploadMessage"></div>
+            </div>
+
+            <div class="card card-pad">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Format kolom CSV</h3>
+                  <div class="card-sub">Satu baris mewakili satu rincian kategori dalam transaksi</div>
+                </div>
+                <span class="pill pill-green">Format standar</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Nama kolom</th><th>Status</th><th>Keterangan</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi (YYYY-MM-DD)</td></tr>
+                    <tr><td><strong>id_transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID transaksi unik</td></tr>
+                    <tr><td><strong>kategori_sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Jenis sampah</td></tr>
+                    <tr><td><strong>berat_kg</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Berat dalam kilogram (&gt; 0)</td></tr>
+                    <tr><td><strong>jumlah_unit</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Jumlah barang / unit (bilangan bulat ≥ 1)</td></tr>
+                    <tr><td><strong>kode_nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kode anonim nasabah</td></tr>
+                    <tr><td><strong>harga_per_kg</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Harga acuan per kilogram</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="footer-note">Kolom wajib harus tersedia. Unduh template CSV untuk melihat contoh struktur yang benar.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. KOMPOSISI SAMPAH ==================== -->
+      <section class="page" id="page-composition">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Komposisi sampah</h1>
+            <p class="page-desc">Ketahui jenis sampah yang paling banyak dikumpulkan berdasarkan berat, jumlah rincian setoran, atau jumlah unit.</p>
+          </div>
+          <div class="toolbar">
+            <select class="select" id="compositionPeriod" aria-label="Periode komposisi">
+              <option value="all">Semua periode</option>
+              <option value="4">4 minggu terakhir</option>
+              <option value="8">8 minggu terakhir</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card card-pad" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Dasar perhitungan komposisi</h3>
+              <div class="card-sub">Klik batang kategori untuk menyorot rincian kontribusinya</div>
+            </div>
+            <div class="radio-tabs" id="compositionMode">
+              <button type="button" class="active" data-mode="weight">Berdasarkan berat</button>
+              <button type="button" data-mode="count">Berdasarkan frekuensi</button>
+              <button type="button" data-mode="units">Berdasarkan unit</button>
+            </div>
+          </div>
+          <div class="grid two-col">
+            <div id="compositionBars"></div>
+            <div>
+              <div class="metric-grid" id="compositionMetrics" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+              <div class="insight" id="compositionInsight" style="margin-top:12px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Rincian per kategori</h3>
+              <div class="card-sub">Persentase dihitung terhadap total pada ukuran yang dipilih</div>
+            </div>
+            <button type="button" class="details-toggle" id="compositionDetailsToggle">ⓘ Lihat cara perhitungan</button>
+          </div>
+          <div class="details-body" id="compositionDetails">
+            <div class="formula-box">
+              <div class="formula">Persentase kategori = (nilai kategori ÷ total seluruh kategori) × 100%</div>
+              Jika mode berat dipilih, nilai kategori adalah total berat dalam kg. Jika mode frekuensi dipilih, nilai kategori adalah jumlah baris rincian setoran. Jika mode unit dipilih, nilai kategori adalah total jumlah unit barang.
+            </div>
+          </div>
+          <div id="compositionTable" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. STATISTIK DESKRIPTIF ==================== -->
+      <section class="page" id="page-descriptive">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Statistik deskriptif</h1>
+            <p class="page-desc">Ringkas karakteristik dan variasi berat sampah yang dikumpulkan.</p>
+          </div>
+          <div class="toolbar">
+            <select class="select" id="statsUnit" aria-label="Unit analisis statistik">
+              <option value="weekly">Total berat per minggu</option>
+              <option value="transaction">Total berat per transaksi unik</option>
+              <option value="item">Berat per rincian setoran</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="metric-grid" id="statsMetrics" style="margin-bottom:16px"></div>
+
+        <div class="grid two-col" style="margin-bottom:16px">
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Distribusi data</h3>
+                <div class="card-sub" id="statsChartSub">Sebaran total berat mingguan</div>
+              </div>
+            </div>
+            <div id="statsHistogram" class="chart-wrap"></div>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Ringkasan ukuran statistik</h3>
+                <div class="card-sub">Ukuran pemusatan dan penyebaran</div>
+              </div>
+            </div>
+            <div id="statsTable"></div>
+            <div class="insight" id="statsInsight" style="margin-top:13px"></div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Detail perhitungan</h3>
+              <div class="card-sub">Rumus dan penjelasan metode yang digunakan</div>
+            </div>
+          </div>
+          <div class="grid equal-col">
+            <div class="formula-box"><strong>Rata-rata (mean)</strong><div class="formula">x̄ = Σxᵢ / n</div>Jumlah seluruh nilai dibagi banyak observasi.</div>
+            <div class="formula-box"><strong>Median</strong><div class="formula">Me = nilai tengah data terurut</div>Nilai yang membagi data menjadi dua bagian sama banyak.</div>
+            <div class="formula-box"><strong>Varians sampel</strong><div class="formula">s² = Σ(xᵢ − x̄)² / (n − 1)</div>Mengukur penyebaran data terhadap rata-ratanya.</div>
+            <div class="formula-box"><strong>Standar deviasi sampel</strong><div class="formula">s = √s²</div>Akar dari varians, dengan satuan yang sama seperti data.</div>
+          </div>
+          <div class="footer-note">Varians dan standar deviasi ditampilkan sebagai ukuran sampel (pembagi n−1). Untuk satu observasi, ukuran sampel tertentu tidak dapat dihitung.</div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. ANALISIS PROBABILITAS ==================== -->
+      <section class="page" id="page-probability">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Analisis probabilitas</h1>
+            <p class="page-desc">Hitung peluang empiris berdasarkan kejadian yang tercatat pada periode pengamatan.</p>
+          </div>
+          <div class="pill pill-green">Berbasis data historis</div>
+        </div>
+
+        <div class="grid two-col" style="margin-bottom:16px">
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Peluang pencapaian target</h3>
+                <div class="card-sub">Kejadian: total setoran mingguan mencapai target</div>
+              </div>
+            </div>
+            <div class="input-row" style="margin-bottom:14px">
+              <label class="input-label" for="probTarget">Target per minggu</label>
+              <input class="field range-input" type="number" min="0" step="0.5" id="probTarget" value="20">
+              <span class="small muted">kg</span>
+            </div>
+            <div id="probResult"></div>
+            <button type="button" class="details-toggle" id="probFormulaToggle" style="margin-top:14px">ⓘ Lihat rumus probabilitas empiris</button>
+            <div class="details-body" id="probFormula">
+              <div class="formula-box">
+                <div class="formula">P̂(A) = jumlah kejadian A ÷ jumlah observasi</div>
+                Contoh: jika 6 dari 8 minggu mencapai target, peluang empiris pencapaian target adalah 6/8 = 0,75 atau 75%. Ini adalah proporsi historis, bukan jaminan peluang pada minggu mendatang.
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Pencapaian per minggu</h3>
+                <div class="card-sub">Bandingkan berat aktual dengan target yang dipilih</div>
+              </div>
+            </div>
+            <div id="probChart" class="chart-wrap"></div>
+          </div>
+        </div>
+
+        <div class="grid equal-col" style="margin-bottom:16px">
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Probabilitas bersyarat & korelasi</h3>
+                <div class="card-sub">Peluang mencapai target pada minggu dengan nasabah aktif relatif tinggi</div>
+              </div>
+              <span class="pill pill-gray">Opsional</span>
+            </div>
+            <div id="conditionalResult"></div>
+            <div class="footer-note">Dihitung jika kode nasabah tersedia. Ambang tinggi didefinisikan sebagai jumlah nasabah aktif ≥ median mingguan.</div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Simulasi distribusi binomial</h3>
+                <div class="card-sub">Ilustrasi model probabilitas, bukan prediksi operasional</div>
+              </div>
+              <span class="pill pill-amber">Simulasi</span>
+            </div>
+            <div class="input-row" style="margin-bottom:11px">
+              <label class="input-label" for="binomN">Jumlah percobaan (n)</label>
+              <input class="field range-input" id="binomN" type="number" min="1" max="30" value="8">
+            </div>
+            <div class="input-row" style="margin-bottom:12px">
+              <label class="input-label" for="binomK">Peluang sukses minimum (k)</label>
+              <input class="field range-input" id="binomK" type="number" min="0" max="30" value="6">
+            </div>
+            <div id="binomialResult"></div>
+            <div class="footer-note">Simulasi menggunakan p dari proporsi historis pencapaian target.</div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Konsep probabilitas yang digunakan</h3>
+              <div class="card-sub">Penjelasan singkat tanpa istilah yang berlebihan</div>
+            </div>
+          </div>
+          <div class="grid three-col">
+            <div class="formula-box"><strong>Komplemen</strong><div class="formula">P(Aᶜ) = 1 − P(A)</div>Peluang kejadian target tidak tercapai.</div>
+            <div class="formula-box"><strong>Probabilitas empiris</strong><div class="formula">P̂(A) = f(A) / n</div>Proporsi kejadian berdasarkan frekuensi pengamatan.</div>
+            <div class="formula-box"><strong>Probabilitas bersyarat</strong><div class="formula">P(A|B) = P(A∩B) / P(B)</div>Peluang A ketika kondisi B diketahui.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. PERKEMBANGAN SETORAN ==================== -->
+      <section class="page" id="page-trends">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Perkembangan setoran</h1>
+            <p class="page-desc">Bandingkan jumlah pengumpulan antarperiode dan lihat perubahannya.</p>
+          </div>
+          <div class="toolbar">
+            <select class="select" id="trendGranularity" aria-label="Granularitas tren">
+              <option value="week">Mingguan</option>
+              <option value="month">Bulanan</option>
+            </select>
+            <select class="select" id="trendPeriod" aria-label="Rentang periode tren">
+              <option value="all">Semua periode</option>
+              <option value="4">4 periode terakhir</option>
+              <option value="8">8 periode terakhir</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="metric-grid" id="trendMetrics" style="margin-bottom:16px"></div>
+
+        <div class="card card-pad" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Grafik perkembangan berat</h3>
+              <div class="card-sub">Total berat pada setiap periode pengamatan</div>
+            </div>
+          </div>
+          <div id="trendChart" class="chart-wrap"></div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Rincian per periode</h3>
+              <div class="card-sub">Perubahan dihitung terhadap periode sebelumnya</div>
+            </div>
+          </div>
+          <div id="trendTable"></div>
+          <div class="footer-note">Persentase perubahan tidak ditampilkan jika nilai periode sebelumnya nol, karena pembaginya tidak terdefinisi.</div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. RINGKASAN & LAPORAN ==================== -->
+      <section class="page" id="page-reports">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Ringkasan & laporan</h1>
+            <p class="page-desc">Pratinjau laporan terstruktur dari dataset aktif dan unduh dalam format PDF siap cetak.</p>
+          </div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="downloadReport">↓ Ekspor Laporan PDF</button>
+          </div>
+        </div>
+
+        <div id="reportContent" class="report-preview"></div>
+        <div class="footer-note">Laporan disusun dari dataset yang sedang aktif. Pada dialog cetak yang muncul, pilih tujuan <strong>Simpan sebagai PDF (Save as PDF)</strong> untuk mengunduh berkas PDF.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== MODAL CREATE DATA SETORAN (POP-UP) ==================== -->
+<div class="modal-backdrop" id="createModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3 class="modal-title">Catat Setoran Sampah Baru</h3>
+        <div class="small muted" style="margin-top:2px">Isi rincian setoran. Satu ID transaksi dapat memuat beberapa jenis sampah berbeda.</div>
+      </div>
+      <button type="button" class="close-btn" id="closeCreateModal" title="Tutup">✕</button>
+    </div>
+
+    <div id="createFormError"></div>
+
+    <form id="createForm" novalidate>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="inDate">Tanggal Setoran *</label>
+          <input class="field" type="date" id="inDate" required />
+        </div>
+        <div class="form-group">
+          <label for="inTxId">ID Transaksi * <span class="opt">Wajib unik</span></label>
+          <input class="field" type="text" id="inTxId" placeholder="Contoh: TR041" required />
+        </div>
+        <div class="form-group">
+          <label for="inCustomer">Kode Nasabah <span class="opt">Opsional</span></label>
+          <input class="field" type="text" id="inCustomer" list="customerList" placeholder="Contoh: NS001" />
+          <datalist id="customerList"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="inCategory">Kategori Sampah *</label>
+          <select class="select" id="inCategory" required></select>
+        </div>
+        <div class="form-group">
+          <label for="inWeight">Berat Sampah (kg) * <span class="opt">Wajib &gt; 0</span></label>
+          <input class="field" type="number" id="inWeight" min="0.01" step="0.01" placeholder="Contoh: 2.5" required />
+        </div>
+        <div class="form-group">
+          <label for="inUnits">Jumlah Barang / Unit <span class="opt">Opsional (≥ 1)</span></label>
+          <input class="field" type="number" id="inUnits" min="1" step="1" placeholder="Contoh: 15" />
+        </div>
+        <div class="form-group">
+          <label for="inPrice">Harga Acuan / kg (Rp) <span class="opt">Opsional</span></label>
+          <input class="field" type="number" id="inPrice" min="0" step="100" placeholder="Otomatis dari acuan" />
+        </div>
+        <div class="form-group">
+          <label for="inNote">Catatan Singkat <span class="opt">Opsional</span></label>
+          <input class="field" type="text" id="inNote" placeholder="Misal: Botol plastik bersih" />
+        </div>
+      </div>
+
+      <div class="cart-box" id="txCartBox" style="display:none">
+        <div class="cart-head">
+          <span id="txCartTitle">Rincian Transaksi (0 item)</span>
+          <button type="button" class="btn btn-xs" id="clearCartBtn">Kosongkan</button>
+        </div>
+        <div id="txCartTable"></div>
+      </div>
+
+      <div class="toolbar" style="justify-content:space-between;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)">
+        <button type="button" class="btn btn-soft btn-small" id="addToCartBtn">＋ Tambah Jenis Lain (Multi-Item)</button>
+        <div class="toolbar">
+          <button type="button" class="btn btn-small" id="cancelCreateBtn">Batal</button>
+          <button type="submit" class="btn btn-primary btn-small">Simpan Data</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL UPDATE DATA SETORAN (POP-UP) ==================== -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3 class="modal-title">Ubah Catatan Setoran</h3>
+        <div class="small muted" style="margin-top:2px">Perbarui rincian transaksi yang dipilih.</div>
+      </div>
+      <button type="button" class="close-btn" id="closeEditModal" title="Tutup">✕</button>
+    </div>
+
+    <div id="editFormError"></div>
+
+    <form id="editForm" novalidate>
+      <input type="hidden" id="editRowId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editDate">Tanggal Setoran *</label>
+          <input class="field" type="date" id="editDate" required />
+        </div>
+        <div class="form-group">
+          <label for="editTxId">ID Transaksi *</label>
+          <input class="field" type="text" id="editTxId" required />
+        </div>
+        <div class="form-group">
+          <label for="editCustomer">Kode Nasabah <span class="opt">Opsional</span></label>
+          <input class="field" type="text" id="editCustomer" list="customerList" />
+        </div>
+        <div class="form-group">
+          <label for="editCategory">Kategori Sampah *</label>
+          <select class="select" id="editCategory" required></select>
+        </div>
+        <div class="form-group">
+          <label for="editWeight">Berat Sampah (kg) * <span class="opt">Wajib &gt; 0</span></label>
+          <input class="field" type="number" id="editWeight" min="0.01" step="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="editUnits">Jumlah Barang / Unit <span class="opt">Opsional</span></label>
+          <input class="field" type="number" id="editUnits" min="1" step="1" />
+        </div>
+        <div class="form-group">
+          <label for="editPrice">Harga / kg (Rp) <span class="opt">Opsional</span></label>
+          <input class="field" type="number" id="editPrice" min="0" step="100" />
+        </div>
+        <div class="form-group">
+          <label for="editNote">Catatan <span class="opt">Opsional</span></label>
+          <input class="field" type="text" id="editNote" />
+        </div>
+      </div>
+      <div class="toolbar" style="justify-content:flex-end;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)">
+        <button type="button" class="btn btn-small" id="cancelEditBtn">Batal</button>
+        <button type="submit" class="btn btn-primary btn-small">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL KONFIRMASI KUSTOM (TANPA window.confirm) ==================== -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-card confirm-card">
+    <div class="modal-head">
+      <div>
+        <h3 class="modal-title" id="confirmModalTitle">Konfirmasi Tindakan</h3>
+      </div>
+      <button type="button" class="close-btn" id="closeConfirmModal" title="Tutup">✕</button>
+    </div>
+    <p id="confirmModalBody" style="font-size:12.5px;color:#3b4b41;line-height:1.6;margin:0 0 18px"></p>
+    <div class="toolbar" style="justify-content:flex-end">
+      <button type="button" class="btn btn-small" id="cancelConfirmBtn">Batal</button>
+      <button type="button" class="btn btn-danger btn-small" id="okConfirmBtn">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden iframe untuk ekspor cetak/PDF bersih -->
+<iframe id="pdfPrintFrame" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0" aria-hidden="true"></iframe>
+<div class="toast-banner" id="toastBanner"></div>
+
+<script>
+// ===================== MASTER DATA & STORAGE =====================
+const STORAGE_KEY = 'sibasta_rows_v4';
+const SIDEBAR_KEY = 'sibasta_sidebar_collapsed';
+
+const categoryCatalog = [
+  {name:'Plastik', price:3000, color:'#348bca'},
+  {name:'Kertas', price:1500, color:'#34a27a'},
+  {name:'Logam', price:5000, color:'#dfa443'},
+  {name:'Kaca', price:500, color:'#927dc4'},
+  {name:'Lainnya', price:1000, color:'#89968e'}
+];
+
+function getCatColor(name){
+  const found = categoryCatalog.find(c=>c.name.toLowerCase()===String(name||'').toLowerCase());
+  return found ? found.color : '#89968e';
+}
+function getCatDefaultPrice(name){
+  const found = categoryCatalog.find(c=>c.name.toLowerCase()===String(name||'').toLowerCase());
+  return found ? found.price : null;
+}
+
+const weeklyCats = [
+  {Plastik:8,Kertas:5,Logam:3,Kaca:2},
+  {Plastik:10,Kertas:7,Logam:3,Kaca:2},
+  {Plastik:9,Kertas:6,Logam:3,Kaca:2},
+  {Plastik:11,Kertas:8,Logam:4,Kaca:2},
+  {Plastik:7,Kertas:4,Logam:2,Kaca:2},
+  {Plastik:14,Kertas:9,Logam:4,Kaca:3},
+  {Plastik:11,Kertas:7,Logam:3,Kaca:3},
+  {Plastik:11,Kertas:8,Logam:5,Kaca:2}
+];
+
+function isoDate(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function todayIso(){
+  return isoDate(new Date());
+}
+function uid(){
+  return 'ROW-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6);
+}
+
+function makeSampleRows(){
+  const rows=[]; let tx=1;
+  const start=new Date('2026-09-01T12:00:00');
+  weeklyCats.forEach((cats,w)=>{
+    const d=new Date(start); d.setDate(d.getDate()+w*7);
+    const date1=isoDate(d);
+    const d2=new Date(d); d2.setDate(d2.getDate()+1);
+    const date2=isoDate(d2);
+    const p=cats.Plastik;
+    const p1=Math.round(p*.6*10)/10, p2=Math.round((p-p1)*10)/10;
+    const entries=[
+      {date:date1,cat:'Plastik',weight:p1,units:Math.round(p1*14),price:3000,note:''},
+      {date:date2,cat:'Plastik',weight:p2,units:Math.round(p2*12),price:3000,note:''},
+      {date:date1,cat:'Kertas',weight:cats.Kertas,units:Math.round(cats.Kertas*4),price:1500,note:''},
+      {date:date2,cat:'Logam',weight:cats.Logam,units:Math.round(cats.Logam*18),price:5000,note:''},
+      {date:date2,cat:'Kaca',weight:cats.Kaca,units:Math.round(cats.Kaca*5),price:500,note:''}
+    ];
+    entries.forEach((e,j)=>{
+      const cust='NS'+String(((w*5+j*3)%15)+1).padStart(3,'0');
+      rows.push({
+        _id: 'SAMPLE-' + tx,
+        tanggal: e.date,
+        id_transaksi: 'TR'+String(tx++).padStart(3,'0'),
+        kode_nasabah: cust,
+        kategori_sampah: e.cat,
+        berat_kg: e.weight,
+        jumlah_unit: e.units,
+        harga_per_kg: e.price,
+        catatan: e.note,
+        sumber: 'Contoh'
+      });
+    });
+  });
+  return rows;
+}
+
+function loadRows(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw !== null){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed)) return parsed;
+    }
+  }catch(e){}
+  return makeSampleRows();
+}
+
+function saveRows(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(allRows)); }catch(e){}
+  updateStatus();
+}
+
+let allRows = loadRows();
+let txCart = [];
+let currentPage = 'dashboard';
+let compositionMode = 'weight';
+let dashTrendGran = 'week';
+let dashCompMetric = 'weight';
+let selectedDrillCat = null;
+let selectedTrendKey = null;
+let selectedCompPageCat = null;
+let tablePage = 1;
+const PAGE_SIZE = 10;
+let lastUploadMeta = null;
+let pendingConfirmAction = null;
+
+const pageTitles = {
+  dashboard:'Dashboard',
+  data:'Data setoran',
+  composition:'Komposisi sampah',
+  descriptive:'Statistik deskriptif',
+  probability:'Analisis probabilitas',
+  trends:'Perkembangan setoran',
+  reports:'Ringkasan & laporan'
+};
+
+const $ = id => document.getElementById(id);
+const num = (v,d=1) => Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const int = v => Number(v).toLocaleString('id-ID',{maximumFractionDigits:0});
+const kg = v => `${num(v, v%1===0?0:1)} kg`;
+const pct = v => `${num(v,1)}%`;
+const sum = (arr,fn) => arr.reduce((a,x)=>a+(fn?fn(x):x),0);
+const unique = arr => [...new Set(arr)];
+const escapeHtml = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function showToast(msg, duration=4200){
+  const el = $('toastBanner');
+  if(!el) return;
+  el.innerHTML = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), duration);
+}
+
+function openConfirmDialog({title, message, okText='Ya, Hapus', onConfirm}){
+  $('confirmModalTitle').textContent = title || 'Konfirmasi Tindakan';
+  $('confirmModalBody').innerHTML = message || 'Apakah Anda yakin ingin melanjutkan?';
+  $('okConfirmBtn').textContent = okText;
+  pendingConfirmAction = onConfirm;
+  $('confirmModal').classList.add('open');
+}
+
+function closeConfirmDialog(){
+  $('confirmModal').classList.remove('open');
+  pendingConfirmAction = null;
+}
+
+$('closeConfirmModal').addEventListener('click', closeConfirmDialog);
+$('cancelConfirmBtn').addEventListener('click', closeConfirmDialog);
+$('confirmModal').addEventListener('click', e=>{ if(e.target === $('confirmModal')) closeConfirmDialog(); });
+$('okConfirmBtn').addEventListener('click', ()=>{
+  const fn = pendingConfirmAction;
+  closeConfirmDialog();
+  if(typeof fn === 'function') fn();
+});
+
+function parseDate(s){
+  if(s instanceof Date) return s;
+  const v = String(s||'').trim();
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(m){
+    const dt = new Date(+m[1],+m[2]-1,+m[3],12);
+    if(dt.getFullYear()===+m[1] && dt.getMonth()===+m[2]-1 && dt.getDate()===+m[3]) return dt;
+    return new Date(NaN);
+  }
+  m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(m){
+    const dt = new Date(+m[3],+m[2]-1,+m[1],12);
+    if(dt.getFullYear()===+m[3] && dt.getMonth()===+m[2]-1 && dt.getDate()===+m[1]) return dt;
+    return new Date(NaN);
+  }
+  return new Date(NaN);
+}
+function fmtDate(s){
+  const d = parseDate(s);
+  return isNaN(d) ? String(s) : d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
+}
+function weekStart(s){
+  const d = parseDate(s);
+  if(isNaN(d)) return 'Tidak diketahui';
+  const day = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  return isoDate(d);
+}
+
+// ===================== VALIDATION ENGINE =====================
+function validateTransactionItem(raw, opts = {}){
+  const { mode = 'create', ignoreRowId = null, currentCart = [] } = opts;
+  const errors = [];
+
+  const tanggal = String(raw.tanggal || '').trim();
+  const parsedD = parseDate(tanggal);
+  if(!tanggal || isNaN(parsedD)){
+    errors.push('Tanggal setoran wajib diisi dengan format yang valid.');
+  }else{
+    const iso = isoDate(parsedD);
+    if(iso > todayIso()){
+      errors.push(`Tanggal setoran (${fmtDate(iso)}) tidak boleh melebihi tanggal hari ini.`);
+    }
+    if(parsedD.getFullYear() < 2000){
+      errors.push('Tahun setoran tidak valid (minimal tahun 2000).');
+    }
+  }
+
+  const id_transaksi = String(raw.id_transaksi || '').trim().toUpperCase();
+  if(!id_transaksi){
+    errors.push('ID Transaksi wajib diisi.');
+  }else if(!/^[A-Z0-9_-]{2,20}$/.test(id_transaksi)){
+    errors.push('ID Transaksi hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_) sepanjang 2–20 karakter.');
+  }else{
+    if(mode === 'create'){
+      const existsInDb = allRows.some(r => String(r.id_transaksi||'').trim().toUpperCase() === id_transaksi);
+      if(existsInDb){
+        errors.push(`ID Transaksi "${id_transaksi}" sudah terdaftar. Gunakan ID unik baru (misal ${generateNextTxId()}).`);
+      }
+    }else if(mode === 'edit'){
+      const existingRow = allRows.find(r => r._id === ignoreRowId);
+      const origTxId = existingRow ? String(existingRow.id_transaksi||'').trim().toUpperCase() : '';
+      if(id_transaksi !== origTxId){
+        const usedByOther = allRows.some(r => r._id !== ignoreRowId && String(r.id_transaksi||'').trim().toUpperCase() === id_transaksi);
+        if(usedByOther){
+          errors.push(`ID Transaksi "${id_transaksi}" sudah digunakan oleh transaksi lain.`);
+        }
+      }
+    }
+  }
+
+  const kategori_sampah = String(raw.kategori_sampah || '').trim();
+  if(!kategori_sampah){
+    errors.push('Kategori sampah wajib dipilih.');
+  }else if(id_transaksi){
+    if(mode === 'create' && currentCart.length){
+      const dupInCart = currentCart.some(c => c.kategori_sampah.toLowerCase() === kategori_sampah.toLowerCase());
+      if(dupInCart){
+        errors.push(`Kategori "${kategori_sampah}" sudah ada pada rincian transaksi ${id_transaksi}.`);
+      }
+    }
+    if(mode === 'edit'){
+      const dupCatInSameTx = allRows.some(r =>
+        r._id !== ignoreRowId &&
+        String(r.id_transaksi||'').trim().toUpperCase() === id_transaksi &&
+        String(r.kategori_sampah||'').trim().toLowerCase() === kategori_sampah.toLowerCase()
+      );
+      if(dupCatInSameTx){
+        errors.push(`Kategori "${kategori_sampah}" sudah tercatat dalam transaksi ${id_transaksi}.`);
+      }
+    }
+  }
+
+  const weightVal = Number(raw.berat_kg);
+  if(raw.berat_kg === '' || raw.berat_kg === null || !Number.isFinite(weightVal) || weightVal <= 0){
+    errors.push('Berat sampah wajib diisi dengan angka lebih dari 0 kg.');
+  }else if(weightVal > 10000){
+    errors.push('Berat sampah melebihi batas wajar (maksimal 10.000 kg per rincian).');
+  }
+
+  let jumlah_unit = null;
+  if(raw.jumlah_unit !== '' && raw.jumlah_unit !== null && raw.jumlah_unit !== undefined){
+    const uNum = Number(raw.jumlah_unit);
+    if(!Number.isInteger(uNum) || uNum < 1 || uNum > 100000){
+      errors.push('Jumlah barang/unit harus berupa bilangan bulat minimal 1 (atau kosongkan jika tidak dihitung).');
+    }else{
+      jumlah_unit = uNum;
+    }
+  }
+
+  let harga_per_kg = null;
+  if(raw.harga_per_kg !== '' && raw.harga_per_kg !== null && raw.harga_per_kg !== undefined){
+    const pNum = Number(raw.harga_per_kg);
+    if(!Number.isFinite(pNum) || pNum < 0 || pNum > 10000000){
+      errors.push('Harga acuan per kg harus berupa angka ≥ 0.');
+    }else{
+      harga_per_kg = pNum;
+    }
+  }
+
+  const kode_nasabah = String(raw.kode_nasabah || '').trim().toUpperCase();
+  if(kode_nasabah && !/^[A-Z0-9_-]{2,20}$/.test(kode_nasabah)){
+    errors.push('Kode nasabah hanya boleh berisi huruf/angka (2–20 karakter) tanpa spasi.');
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    clean: {
+      tanggal: isNaN(parsedD) ? '' : isoDate(parsedD),
+      id_transaksi,
+      kode_nasabah,
+      kategori_sampah,
+      berat_kg: Math.round(weightVal * 100) / 100,
+      jumlah_unit,
+      harga_per_kg,
+      catatan: String(raw.catatan || '').trim().slice(0, 120)
+    }
+  };
+}
+
+// ===================== ANALYTICAL ENGINE =====================
+function getFilteredRows(period='all', rows=allRows){
+  if(!rows.length) return [];
+  if(period==='all') return rows.slice();
+  const weeks = groupWeekly(rows);
+  const n = Number(period);
+  const allowed = new Set(weeks.slice(-n).map(x=>x.key));
+  return rows.filter(r=>allowed.has(weekStart(r.tanggal)));
+}
+
+function groupWeekly(rows){
+  const map = new Map();
+  rows.forEach(r=>{
+    const key = weekStart(r.tanggal);
+    if(!map.has(key)) map.set(key,{key,label:fmtDate(key),weight:0,units:0,transactions:new Set(),customers:new Set(),rows:[]});
+    const g = map.get(key);
+    g.weight += Number(r.berat_kg)||0;
+    g.units += Number(r.jumlah_unit)||0;
+    g.transactions.add(r.id_transaksi);
+    if(r.kode_nasabah) g.customers.add(r.kode_nasabah);
+    g.rows.push(r);
+  });
+  return [...map.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(g=>({
+    ...g, transactions:g.transactions.size, customers:g.customers.size
+  }));
+}
+
+function groupMonthly(rows){
+  const map = new Map();
+  rows.forEach(r=>{
+    const d = parseDate(r.tanggal);
+    if(isNaN(d)) return;
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if(!map.has(key)) map.set(key,{key,label:d.toLocaleDateString('id-ID',{month:'short',year:'numeric'}),weight:0,units:0,transactions:new Set(),customers:new Set(),rows:[]});
+    const g = map.get(key);
+    g.weight += Number(r.berat_kg)||0;
+    g.units += Number(r.jumlah_unit)||0;
+    g.transactions.add(r.id_transaksi);
+    if(r.kode_nasabah) g.customers.add(r.kode_nasabah);
+    g.rows.push(r);
+  });
+  return [...map.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(g=>({
+    ...g, transactions:g.transactions.size, customers:g.customers.size
+  }));
+}
+
+function categorySummary(rows, mode='weight'){
+  const map = new Map();
+  rows.forEach(r=>{
+    const cat = r.kategori_sampah || 'Lainnya';
+    if(!map.has(cat)) map.set(cat,0);
+    const val = mode==='weight' ? (Number(r.berat_kg)||0) : mode==='units' ? (Number(r.jumlah_unit)||0) : 1;
+    map.set(cat, map.get(cat) + val);
+  });
+  const total = sum([...map.values()]);
+  return [...map.entries()].map(([name,value])=>({
+    name, value, share: total ? (value/total*100) : 0
+  })).sort((a,b)=>b.value-a.value);
+}
+
+function getMetrics(rows){
+  const total = sum(rows, r=>Number(r.berat_kg)||0);
+  const totalUnits = sum(rows, r=>Number(r.jumlah_unit)||0);
+  const tx = unique(rows.map(r=>r.id_transaksi)).length;
+  const customers = unique(rows.map(r=>r.kode_nasabah).filter(Boolean)).length;
+  const cats = categorySummary(rows, 'weight');
+  const dom = cats[0];
+  const pricedRows = rows.filter(r=>r.harga_per_kg!==null && r.harga_per_kg!=='' && Number.isFinite(Number(r.harga_per_kg)));
+  const econ = pricedRows.length ? sum(pricedRows, r=>(Number(r.berat_kg)||0)*Number(r.harga_per_kg)) : null;
+  return {total, totalUnits, tx, customers, dom, econ, cats};
+}
+
+function stats(arr){
+  const a = arr.filter(Number.isFinite).slice().sort((x,y)=>x-y);
+  const n = a.length;
+  if(!n) return null;
+  const mean = sum(a)/n;
+  const median = n%2 ? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2;
+  const variance = n>1 ? sum(a,x=>(x-mean)**2)/(n-1) : null;
+  const counts = new Map();
+  a.forEach(x=>counts.set(x,(counts.get(x)||0)+1));
+  const maxCount = Math.max(...counts.values());
+  const modes = [...counts.entries()].filter(x=>x[1]===maxCount && maxCount>1).map(x=>x[0]);
+  const quantile = p => {
+    const pos = (n-1)*p, lo = Math.floor(pos), hi = Math.ceil(pos);
+    return a[lo] + (a[hi]-a[lo])*(pos-lo);
+  };
+  return {
+    n, mean, median, min:a[0], max:a[n-1], range:a[n-1]-a[0],
+    variance, sd: variance===null ? null : Math.sqrt(variance),
+    q1: quantile(.25), q3: quantile(.75),
+    mode: modes.length ? modes.map(x=>num(x,2)).join(', ') : (maxCount===1 ? 'Tidak ada modus tunggal' : '—')
+  };
+}
+
+function median(a){
+  if(!a.length) return 0;
+  const x = a.slice().sort((p,q)=>p-q), n = x.length;
+  return n%2 ? x[(n-1)/2] : (x[n/2-1]+x[n/2])/2;
+}
+
+function pearsonCorrelation(xs, ys){
+  if(xs.length !== ys.length || xs.length < 3) return null;
+  const mx = sum(xs)/xs.length, my = sum(ys)/ys.length;
+  let numVal = 0, denX = 0, denY = 0;
+  for(let i=0;i<xs.length;i++){
+    const dx = xs[i]-mx, dy = ys[i]-my;
+    numVal += dx*dy; denX += dx*dx; denY += dy*dy;
+  }
+  if(denX===0 || denY===0) return null;
+  return numVal / Math.sqrt(denX*denY);
+}
+
+// ===================== SVG CHARTS =====================
+function svgLineChart(data,{W=680,H=230,color='#19734d',target=null,clickable=false,selectedKey=null,compact=false}={}){
+  if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
+  const L=compact?32:45,R=compact?10:16,T=compact?10:15,B=compact?24:38,iw=W-L-R,ih=H-T-B;
+  const max=Math.max(1,...data.map(d=>d.value),target||0)*1.12;
+  const x=i=>L+(data.length===1?iw/2:i*iw/(data.length-1));
+  const y=v=>T+ih-(v/max)*ih;
+  let grid='';
+  const steps = compact ? 2 : 4;
+  for(let i=0;i<=steps;i++){
+    const val=max*i/steps,yy=y(val);
+    grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#edf1ee"/><text x="${L-7}" y="${yy+3}" text-anchor="end" font-size="${compact?9:10}" fill="#8a978f">${num(val,0)}</text>`;
+  }
+  let path=data.map((d,i)=>`${i?'L':'M'} ${x(i)} ${y(d.value)}`).join(' ');
+  let area=`${path} L ${x(data.length-1)} ${T+ih} L ${x(0)} ${T+ih} Z`;
+  let pts=data.map((d,i)=>{
+    const k = d.key || d.label;
+    const isSel = clickable && selectedKey && k === selectedKey;
+    const r = isSel ? 6 : (compact ? 3.2 : 4.2);
+    const fill = isSel ? '#102c21' : color;
+    const cls = clickable ? 'pt-clickable' : '';
+    const attr = clickable ? `data-pt-key="${escapeHtml(k)}"` : '';
+    return `<circle class="${cls}" ${attr} cx="${x(i)}" cy="${y(d.value)}" r="${r}" fill="${fill}" stroke="white" stroke-width="2"><title>${escapeHtml(d.label)}: ${num(d.value,1)} kg${clickable?' (klik untuk rincian)':''}</title></circle>`;
+  }).join('');
+  let labels=data.map((d,i)=>`<text x="${x(i)}" y="${H-(compact?7:13)}" text-anchor="middle" font-size="${compact?8.5:10}" fill="#77847c">${escapeHtml(d.short||d.label)}</text>`).join('');
+  let tgt=target!==null?`<line x1="${L}" y1="${y(target)}" x2="${W-R}" y2="${y(target)}" stroke="#d69b35" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${W-R}" y="${y(target)-6}" text-anchor="end" font-size="10" fill="#a8781f">Target ${num(target,0)} kg</text>`:'';
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik garis berat setoran">${grid}${tgt}<path d="${area}" fill="${color}" opacity=".09"/><path d="${path}" fill="none" stroke="${color}" stroke-width="${compact?2.2:3}" stroke-linecap="round" stroke-linejoin="round"/>${pts}${labels}</svg>`;
+}
+
+function svgBarChart(data,{color='#348bca',horizontal=false,target=null,clickable=false,selectedKey=null}={}){
+  if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
+  const W=680,H=230,L=horizontal?125:45,R=18,T=14,B=horizontal?12:40,iw=W-L-R,ih=H-T-B;
+  const max=Math.max(1,...data.map(d=>d.value),target||0)*1.16;
+  let out='';
+  if(horizontal){
+    const rowH=ih/data.length;
+    data.forEach((d,i)=>{
+      const k = d.key || d.label;
+      const isSel = clickable && selectedKey && k === selectedKey;
+      const op = clickable && selectedKey && !isSel ? '0.62' : '1';
+      const yy=T+i*rowH+rowH*.2,bh=rowH*.55,bw=d.value/max*iw;
+      const gAttr = clickable ? `class="bar-clickable" data-bar-key="${escapeHtml(k)}"` : '';
+      const stroke = isSel ? `stroke="#102c21" stroke-width="1.8"` : '';
+      out+=`<g ${gAttr} opacity="${op}"><text x="${L-10}" y="${yy+bh*.72}" text-anchor="end" font-size="11" font-weight="${isSel?'700':'500'}" fill="${isSel?'#102c21':'#65736a'}">${escapeHtml(d.label)}</text><rect x="${L}" y="${yy}" width="${iw}" height="${bh}" rx="5" fill="#f0f4f1"/><rect x="${L}" y="${yy}" width="${bw}" height="${bh}" rx="5" fill="${d.color||color}" ${stroke}/><text x="${Math.min(L+bw+7,W-R)}" y="${yy+bh*.72}" font-size="10" font-weight="700" fill="#46564b">${num(d.value,d.value%1?1:0)}</text></g>`;
+    });
+  }else{
+    const n=data.length,step=iw/n,bw=Math.min(48,step*.56);
+    for(let i=0;i<=4;i++){
+      const v=max*i/4,yy=T+ih-v/max*ih;
+      out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#edf1ee"/><text x="${L-8}" y="${yy+3}" text-anchor="end" font-size="10" fill="#8a978f">${num(v,0)}</text>`;
+    }
+    if(target!==null){
+      const ty=T+ih-(target/max)*ih;
+      out+=`<line x1="${L}" y1="${ty}" x2="${W-R}" y2="${ty}" stroke="#d69b35" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    }
+    data.forEach((d,i)=>{
+      const k = d.key || d.label;
+      const isSel = clickable && selectedKey && k === selectedKey;
+      const op = clickable && selectedKey && !isSel ? '0.62' : '1';
+      const bh=d.value/max*ih,xx=L+i*step+(step-bw)/2,yy=T+ih-bh;
+      const gAttr = clickable ? `class="bar-clickable" data-bar-key="${escapeHtml(k)}"` : '';
+      const stroke = isSel ? `stroke="#102c21" stroke-width="2"` : '';
+      out+=`<g ${gAttr} opacity="${op}"><rect x="${xx}" y="${yy}" width="${bw}" height="${bh}" rx="6" fill="${d.color||color}" ${stroke}/><text x="${xx+bw/2}" y="${Math.max(T+10,yy-6)}" text-anchor="middle" font-size="10" font-weight="700" fill="#34443a">${num(d.value,d.value%1?1:0)}</text><text x="${xx+bw/2}" y="${H-13}" text-anchor="middle" font-size="10.5" font-weight="${isSel?'700':'500'}" fill="${isSel?'#102c21':'#77847c'}">${escapeHtml(d.short||d.label)}</text></g>`;
+    });
+  }
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik batang">${out}</svg>`;
+}
+
+function makeTable(headers, rows){
+  if(!rows.length) return '<div class="empty-state">Tidak ada data yang sesuai dengan kriteria pencarian atau filter.</div>';
+  return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+// ===================== NAVIGATION, SIDEBAR TOGGLE & STATUS =====================
+function currentRows(){ return getFilteredRows($('globalPeriod')?.value||'all'); }
+
+function navigate(page){
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));
+  document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  $('headerTitle').textContent = pageTitles[page] || 'SIBASTA';
+  $('sidebar').classList.remove('open');
+  $('mobileOverlay').classList.remove('show');
+  renderAll();
+}
+
+function switchDataSubTab(tab){
+  $('dataSubTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.tab === tab));
+  ['crud','csv'].forEach(t=>{
+    const el = $(`subtab-${t}`);
+    if(el) el.style.display = (t === tab ? 'block' : 'none');
+  });
+  if(tab === 'csv') renderCsvPanelState();
+}
+
+function initSidebarState(){
+  try{
+    if(window.innerWidth > 760 && localStorage.getItem(SIDEBAR_KEY) === '1'){
+      $('appRoot').classList.add('sidebar-collapsed');
+    }
+  }catch(e){}
+}
+
+$('sidebarToggle').addEventListener('click', ()=>{
+  if(window.innerWidth <= 760){
+    $('sidebar').classList.toggle('open');
+    $('mobileOverlay').classList.toggle('show');
+  }else{
+    const collapsed = $('appRoot').classList.toggle('sidebar-collapsed');
+    try{ localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); }catch(e){}
+  }
+});
+
+$('mobileOverlay').addEventListener('click', ()=>{
+  $('sidebar').classList.remove('open');
+  $('mobileOverlay').classList.remove('show');
+});
+
+function updateStatus(){
+  $('datasetLabel').textContent = `${int(allRows.length)} baris tercatat`;
+  $('navRowCount').textContent = int(allRows.length);
+  syncFormHelpers();
+}
+
+function generateNextTxId(){
+  let maxNum = 0;
+  allRows.forEach(r=>{
+    const m = String(r.id_transaksi||'').match(/(\d+)$/);
+    if(m) maxNum = Math.max(maxNum, parseInt(m[1],10));
+  });
+  return 'TR' + String(maxNum + 1).padStart(3,'0');
+}
+
+function syncFormHelpers(){
+  const catOpts = categoryCatalog.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+  if($('inCategory')){
+    const prev = $('inCategory').value;
+    $('inCategory').innerHTML = catOpts;
+    if(prev && categoryCatalog.some(c=>c.name===prev)) $('inCategory').value = prev;
+  }
+  if($('editCategory')) $('editCategory').innerHTML = catOpts;
+
+  if($('tableCatFilter')){
+    const prevF = $('tableCatFilter').value;
+    const allCats = unique([...categoryCatalog.map(c=>c.name), ...allRows.map(r=>r.kategori_sampah).filter(Boolean)]);
+    $('tableCatFilter').innerHTML = `<option value="all">Semua kategori</option>` + allCats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if(prevF && (prevF==='all' || allCats.includes(prevF))) $('tableCatFilter').value = prevF;
+  }
+
+  if($('tablePeriodFilter')){
+    const prevP = $('tablePeriodFilter').value;
+    const monthMap = new Map();
+    allRows.forEach(r=>{
+      const d = parseDate(r.tanggal);
+      if(!isNaN(d)){
+        const ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        if(!monthMap.has(ym)) monthMap.set(ym, d.toLocaleDateString('id-ID',{month:'long',year:'numeric'}));
+      }
+    });
+    const sortedMonths = [...monthMap.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+    $('tablePeriodFilter').innerHTML = `
+      <option value="all">Semua periode</option>
+      <option value="7d">7 hari terakhir</option>
+      <option value="30d">30 hari terakhir</option>
+      ${sortedMonths.length ? `<optgroup label="Berdasarkan Bulan">${sortedMonths.map(([k,lbl])=>`<option value="month:${k}">${escapeHtml(lbl)}</option>`).join('')}</optgroup>` : ''}`;
+    if(prevP && [...$('tablePeriodFilter').options].some(o=>o.value===prevP)){
+      $('tablePeriodFilter').value = prevP;
+    }
+  }
+
+  if($('customerList')){
+    const custs = unique(allRows.map(r=>r.kode_nasabah).filter(Boolean)).sort();
+    $('customerList').innerHTML = custs.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+  }
+}
+
+function showDataFlash(msg, type='success'){
+  $('globalDataAlert').innerHTML = `<div class="alert alert-${type}" style="margin-top:0;margin-bottom:14px">${msg}</div>`;
+  setTimeout(()=>{ if($('globalDataAlert')) $('globalDataAlert').innerHTML=''; }, 4500);
+}
+
+// ===================== 1. RENDER DASHBOARD =====================
+function kpiCard(label,value,foot,icon){
+  return `<div class="card kpi"><div class="kpi-top"><div class="kpi-label">${label}</div><div class="kpi-icon">${icon}</div></div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
+}
+
+function renderDashboard(){
+  const rows = currentRows();
+  const m = getMetrics(rows);
+  const weeks = groupWeekly(rows);
+  const months = groupMonthly(rows);
+  const trendSeries = dashTrendGran === 'month' ? months : weeks;
+  const target = Math.max(0, Number($('dashTarget').value)||0);
+  const hit = weeks.filter(w=>w.weight>=target).length;
+  const p = weeks.length ? hit/weeks.length*100 : 0;
+
+  $('dashboardKpis').innerHTML = [
+    kpiCard('Total berat sampah', kg(m.total), 'Akumulasi berat dari dataset aktif', '⚖'),
+    kpiCard('Jumlah transaksi', int(m.tx), 'ID transaksi unik', '▤'),
+    kpiCard('Nasabah aktif', m.customers ? int(m.customers) : '—', m.customers ? 'Kode nasabah unik yang tercatat' : 'Kode nasabah tidak tersedia', '♙'),
+    kpiCard('Kategori dominan', m.dom ? m.dom.name : '—', m.dom ? `${pct(m.dom.share)} dari total berat` : 'Belum ada kategori', '◉')
+  ].join('');
+
+  if(!trendSeries.some(t=>t.key === selectedTrendKey)){
+    selectedTrendKey = trendSeries.at(-1)?.key || null;
+  }
+  $('dashboardTrend').innerHTML = svgLineChart(
+    trendSeries.map(t=>({key:t.key, label:t.label, short:t.label.slice(0,6), value:t.weight})),
+    {clickable:true, selectedKey:selectedTrendKey}
+  );
+  const activePeriod = trendSeries.find(t=>t.key === selectedTrendKey);
+  if(activePeriod){
+    const topCatInPeriod = categorySummary(activePeriod.rows || [], 'weight')[0];
+    $('dashboardPeriodDetail').innerHTML = `
+      <div class="period-strip">
+        <div><span class="pill pill-green" style="margin-right:6px">Detail ${dashTrendGran==='month'?'Bulan':'Minggu'}</span><strong>${escapeHtml(activePeriod.label)}</strong></div>
+        <div class="period-strip-metrics">
+          <span>Berat: <strong>${kg(activePeriod.weight)}</strong></span>
+          <span>Transaksi: <strong>${int(activePeriod.transactions)}</strong></span>
+          <span>Nasabah: <strong>${activePeriod.customers?int(activePeriod.customers):'—'}</strong></span>
+          <span>Dominan: <strong>${topCatInPeriod?escapeHtml(topCatInPeriod.name):'—'}</strong></span>
+        </div>
+      </div>`;
+  }else{
+    $('dashboardPeriodDetail').innerHTML = '';
+  }
+
+  $('dashboardTarget').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="font-size:30px;font-weight:800;color:var(--green);letter-spacing:-1px">${pct(p)}</div>
+      <div>
+        <div style="font-size:12px;font-weight:700">${hit} dari ${weeks.length} minggu mencapai target</div>
+        <div class="small muted">${weeks.length-hit} minggu belum mencapai target</div>
+      </div>
+    </div>
+    <div class="comp-track" style="height:10px;margin-top:13px"><div class="comp-fill" style="width:${p}%;background:var(--green)"></div></div>
+    <div class="small muted" style="margin-top:8px">Target acuan: ${kg(target)} per minggu · Rata-rata mingguan: ${weeks.length?kg(sum(weeks,w=>w.weight)/weeks.length):'0 kg'}.</div>`;
+
+  const compSeries = categorySummary(rows, dashCompMetric);
+  if(!compSeries.some(c=>c.name === selectedDrillCat)){
+    selectedDrillCat = compSeries[0]?.name || null;
+  }
+  $('dashboardCompChart').innerHTML = svgBarChart(
+    compSeries.map(c=>({key:c.name, label:c.name, value:c.value, color:getCatColor(c.name)})),
+    {clickable:true, selectedKey:selectedDrillCat}
+  );
+
+  if(selectedDrillCat && rows.length){
+    const catRows = rows.filter(r=>(r.kategori_sampah||'Lainnya') === selectedDrillCat);
+    const cWeight = sum(catRows, r=>Number(r.berat_kg)||0);
+    const cFreq = catRows.length;
+    const cTx = unique(catRows.map(r=>r.id_transaksi)).length;
+    const cUnits = sum(catRows, r=>Number(r.jumlah_unit)||0);
+    const weightShare = m.total ? (cWeight / m.total * 100) : 0;
+    const cEcon = sum(catRows, r=>{
+      const pr = (r.harga_per_kg!==null && r.harga_per_kg!=='' && Number.isFinite(Number(r.harga_per_kg)))
+        ? Number(r.harga_per_kg)
+        : (getCatDefaultPrice(r.kategori_sampah) || 0);
+      return (Number(r.berat_kg)||0) * pr;
+    });
+
+    const catWeeklySeries = weeks.map(w=>{
+      const wCatWeight = sum(w.rows.filter(r=>(r.kategori_sampah||'Lainnya')===selectedDrillCat), r=>Number(r.berat_kg)||0);
+      return {label:w.label, short:w.label.slice(0,5), value:wCatWeight};
+    });
+
+    $('dashboardDrilldown').innerHTML = `
+      <div>
+        <div class="drilldown-head">
+          <span class="pill pill-green">Detail Drill-Down</span>
+          <span class="small muted">Klik batang lain untuk ganti</span>
+        </div>
+        <div class="drilldown-cat" style="color:${getCatColor(selectedDrillCat)}">${escapeHtml(selectedDrillCat)}</div>
+        <div class="drilldown-sub">Kontribusi <strong>${pct(weightShare)}</strong> dari total berat seluruh sampah</div>
+        <div class="drilldown-stats">
+          <div class="dd-row"><span>Total berat terkumpul</span><strong>${kg(cWeight)}</strong></div>
+          <div class="dd-row"><span>Frekuensi setoran</span><strong>${int(cFreq)} rincian (${int(cTx)} transaksi)</strong></div>
+          <div class="dd-row"><span>Jumlah unit / barang</span><strong>${cUnits ? int(cUnits)+' pcs' : '—'}</strong></div>
+          <div class="dd-row"><span>Estimasi nilai ekonomi</span><strong style="color:var(--green)">Rp ${int(cEcon)}</strong></div>
+        </div>
+      </div>
+      <div class="dd-mini-wrap">
+        <div class="dd-mini-title"><span>Tren mingguan ${escapeHtml(selectedDrillCat)}</span><span>kg / minggu</span></div>
+        ${svgLineChart(catWeeklySeries, {W:340, H:115, color:getCatColor(selectedDrillCat), compact:true})}
+      </div>`;
+  }else{
+    $('dashboardDrilldown').innerHTML = '<div class="empty-state">Belum ada data kategori untuk ditampilkan.</div>';
+  }
+
+  const change = weeks.length>1 ? ((weeks.at(-1).weight - weeks[0].weight)/Math.max(weeks[0].weight,0.00001))*100 : null;
+  const insight = [];
+  if(m.dom) insight.push(`<div class="callout"><strong>${escapeHtml(m.dom.name)}</strong> menjadi kategori dengan kontribusi berat terbesar (${pct(m.dom.share)}).</div>`);
+  if(weeks.length) insight.push(`<div class="callout">Rata-rata pengumpulan sebesar <strong>${kg(sum(weeks,w=>w.weight)/weeks.length)}</strong> per minggu pada periode terpilih.</div>`);
+  if(weeks.length>1) insight.push(`<div class="callout">Berat pada periode terakhir ${change>=0?'lebih tinggi':'lebih rendah'} ${pct(Math.abs(change))} dibanding periode pertama dalam rentang yang dipilih.</div>`);
+  if(m.econ!==null) insight.push(`<div class="callout">Estimasi nilai kotor berdasarkan harga yang tercatat: <strong>Rp ${int(m.econ)}</strong>. Ini bukan laba atau pendapatan aktual.</div>`);
+  $('dashboardInsights').innerHTML = insight.join('') || '<div class="empty-state">Belum cukup data untuk membuat ringkasan.</div>';
+}
+
+// ===================== 2. RENDER DATA & CRUD =====================
+function renderTxCart(){
+  const box = $('txCartBox');
+  if(!txCart.length){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const totalW = sum(txCart, x=>x.berat_kg);
+  $('txCartTitle').textContent = `Rincian Transaksi ${txCart[0].id_transaksi} (${txCart.length} kategori · Total ${kg(totalW)})`;
+  $('txCartTable').innerHTML = makeTable(
+    ['Kategori','Berat (kg)','Unit','Harga/kg','Aksi'],
+    txCart.map((item, idx)=>[
+      escapeHtml(item.kategori_sampah),
+      kg(item.berat_kg),
+      item.jumlah_unit ? int(item.jumlah_unit)+' pcs' : '—',
+      item.harga_per_kg!==null ? 'Rp '+int(item.harga_per_kg) : '—',
+      `<button type="button" class="icon-btn del" title="Hapus dari rincian" onclick="removeCartItem(${idx})">✕</button>`
+    ])
+  );
+}
+
+window.removeCartItem = function(idx){
+  txCart.splice(idx, 1);
+  renderTxCart();
+};
+
+function renderCsvPanelState(){
+  const uploadArea = $('csvUploadArea');
+  const uploadedArea = $('csvUploadedArea');
+  if(!uploadArea || !uploadedArea) return;
+
+  if(lastUploadMeta){
+    uploadArea.style.display = 'none';
+    uploadedArea.style.display = 'block';
+    uploadedArea.innerHTML = `
+      <div class="uploaded-summary-card">
+        <div>
+          <span class="pill pill-green" style="margin-bottom:6px">Dataset CSV aktif</span>
+          <h4 style="margin:4px 0 2px;font-size:14px;color:#143e2a">${escapeHtml(lastUploadMeta.fileName)}</h4>
+          <div class="small muted">Mode: ${lastUploadMeta.mode==='append'?'Ditambahkan ke database':'Menggantikan dataset sebelumnya'} · Diunggah ${lastUploadMeta.time}</div>
+        </div>
+        <div class="uploaded-meta-grid">
+          <div class="uploaded-meta-item">
+            <div class="small muted">Baris valid dimuat</div>
+            <div style="font-size:16px;font-weight:800;margin-top:2px">${int(lastUploadMeta.validCount)} baris</div>
+          </div>
+          <div class="uploaded-meta-item">
+            <div class="small muted">Total berat diimpor</div>
+            <div style="font-size:16px;font-weight:800;margin-top:2px">${kg(lastUploadMeta.totalWeight)}</div>
+          </div>
+          <div class="uploaded-meta-item">
+            <div class="small muted">Transaksi unik</div>
+            <div style="font-size:16px;font-weight:800;margin-top:2px">${int(lastUploadMeta.uniqueTx)} transaksi</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary btn-small" id="goToTableAfterCsv">Lihat Data di Tabel →</button>
+          <button type="button" class="btn btn-small" id="reuploadCsvBtn">⇧ Unggah File CSV Lain</button>
+        </div>
+      </div>`;
+
+    $('goToTableAfterCsv').addEventListener('click', ()=>switchDataSubTab('crud'));
+    $('reuploadCsvBtn').addEventListener('click', ()=>{
+      lastUploadMeta = null;
+      $('uploadMessage').innerHTML = '';
+      renderCsvPanelState();
+    });
+  }else{
+    uploadArea.style.display = 'block';
+    uploadedArea.style.display = 'none';
+  }
+}
+
+function applyDataTableFilters(rows){
+  const q = ($('tableSearch').value||'').trim().toLowerCase();
+  const catF = $('tableCatFilter').value || 'all';
+  const perF = $('tablePeriodFilter').value || 'all';
+
+  let refMaxDate = null;
+  if(perF === '7d' || perF === '30d'){
+    const validDates = rows.map(r=>parseDate(r.tanggal)).filter(d=>!isNaN(d));
+    if(validDates.length){
+      refMaxDate = new Date(Math.max(...validDates.map(d=>d.getTime())));
+    }
+  }
+
+  return rows.slice().reverse().filter(r=>{
+    if(catF !== 'all' && r.kategori_sampah !== catF) return false;
+
+    if(perF !== 'all'){
+      const d = parseDate(r.tanggal);
+      if(isNaN(d)) return false;
+      if(perF === '7d' && refMaxDate){
+        const diffDays = (refMaxDate - d) / (1000*60*60*24);
+        if(diffDays > 7) return false;
+      }else if(perF === '30d' && refMaxDate){
+        const diffDays = (refMaxDate - d) / (1000*60*60*24);
+        if(diffDays > 30) return false;
+      }else if(perF.startsWith('month:')){
+        const targetYm = perF.slice(6);
+        const rowYm = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        if(rowYm !== targetYm) return false;
+      }
+    }
+
+    if(q){
+      const hay = [r.tanggal, fmtDate(r.tanggal), r.id_transaksi, r.kode_nasabah, r.kategori_sampah, r.catatan, r.sumber].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderData(){
+  syncFormHelpers();
+  renderTxCart();
+  renderCsvPanelState();
+
+  const q = ($('tableSearch').value||'').trim();
+  const catF = $('tableCatFilter').value || 'all';
+  const perF = $('tablePeriodFilter').value || 'all';
+  const hasFilter = Boolean(q || catF !== 'all' || perF !== 'all');
+  $('resetTableFilters').style.display = hasFilter ? 'inline-flex' : 'none';
+
+  const filtered = applyDataTableFilters(allRows);
+  const filteredWeight = sum(filtered, r=>Number(r.berat_kg)||0);
+  const filteredTx = unique(filtered.map(r=>r.id_transaksi)).length;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if(tablePage > totalPages) tablePage = totalPages;
+  const startIdx = (tablePage - 1) * PAGE_SIZE;
+  const slice = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+  $('filterSummaryStrip').innerHTML = `
+    <span>${hasFilter ? `Menampilkan <strong>${int(filtered.length)}</strong> dari ${int(allRows.length)} baris sesuai filter` : `Menampilkan seluruh <strong>${int(allRows.length)}</strong> baris setoran`}</span>
+    <div class="filter-badges">
+      <span>Total Berat: <strong>${kg(filteredWeight)}</strong></span>
+      <span>Transaksi Unik: <strong>${int(filteredTx)}</strong></span>
+    </div>`;
+
+  $('dataTable').innerHTML = makeTable(
+    ['Tanggal','ID transaksi','Kode nasabah','Kategori','Berat','Unit','Harga/kg','Sumber','Aksi'],
+    slice.map(r=>[
+      fmtDate(r.tanggal),
+      `<strong>${escapeHtml(r.id_transaksi)}</strong>`,
+      escapeHtml(r.kode_nasabah||'—'),
+      escapeHtml(r.kategori_sampah),
+      kg(r.berat_kg),
+      r.jumlah_unit ? int(r.jumlah_unit)+' pcs' : '—',
+      r.harga_per_kg!==null && r.harga_per_kg!=='' ? `Rp ${int(r.harga_per_kg)}` : '—',
+      `<span class="pill pill-gray">${escapeHtml(r.sumber||'Contoh')}</span>`,
+      `<div class="icon-actions">
+        <button type="button" class="icon-btn" title="Ubah data setoran" aria-label="Ubah" onclick="openEditModal('${escapeHtml(r._id)}')">✎</button>
+        <button type="button" class="icon-btn del" title="Hapus data setoran" aria-label="Hapus" onclick="deleteRow('${escapeHtml(r._id)}')">✕</button>
+      </div>`
+    ])
+  );
+
+  $('dataTableNote').textContent = `Total ${int(allRows.length)} baris rincian dari ${int(unique(allRows.map(r=>r.id_transaksi)).length)} transaksi unik`;
+  $('dataPagination').innerHTML = `
+    <span>Halaman ${tablePage} dari ${totalPages}</span>
+    <div class="toolbar">
+      <button type="button" class="btn btn-xs" ${tablePage<=1?'disabled':''} onclick="changeTablePage(-1)">← Sebelumnya</button>
+      <button type="button" class="btn btn-xs" ${tablePage>=totalPages?'disabled':''} onclick="changeTablePage(1)">Berikutnya →</button>
+    </div>`;
+  $('dataTableFooter').textContent = `Baris dengan ID transaksi yang sama menunjukkan beberapa jenis sampah yang disetor dalam satu kali kunjungan nasabah.`;
+}
+
+window.changeTablePage = function(delta){
+  tablePage += delta;
+  renderData();
+};
+
+window.deleteRow = function(rowId){
+  const target = allRows.find(r=>r._id === rowId);
+  if(!target) return;
+  openConfirmDialog({
+    title: 'Hapus Catatan Setoran',
+    message: `Apakah Anda yakin ingin menghapus catatan setoran <strong>${escapeHtml(target.id_transaksi)}</strong> (${escapeHtml(target.kategori_sampah)} · ${kg(target.berat_kg)})? Tindakan ini tidak dapat dibatalkan.`,
+    okText: 'Ya, Hapus Catatan',
+    onConfirm: ()=>{
+      allRows = allRows.filter(r=>r._id !== rowId);
+      saveRows();
+      renderAll();
+      showDataFlash(`Catatan <strong>${escapeHtml(target.id_transaksi)}</strong> (${escapeHtml(target.kategori_sampah)}) berhasil dihapus.`, 'warning');
+    }
+  });
+};
+
+// ===================== POP-UP MODALS (CREATE & UPDATE) =====================
+function openCreateModal(){
+  syncFormHelpers();
+  txCart = [];
+  renderTxCart();
+  $('createFormError').innerHTML = '';
+  const latest = allRows.map(r=>r.tanggal).sort().at(-1) || todayIso();
+  $('inDate').value = latest <= todayIso() ? latest : todayIso();
+  $('inDate').max = todayIso();
+  $('inTxId').value = generateNextTxId();
+  $('inCustomer').value = '';
+  $('inWeight').value = '';
+  $('inUnits').value = '';
+  $('inNote').value = '';
+  delete $('inPrice').dataset.userEdited;
+  const defP = getCatDefaultPrice($('inCategory').value);
+  $('inPrice').value = defP !== null ? defP : '';
+  $('createModal').classList.add('open');
+  setTimeout(()=>$('inWeight').focus(), 80);
+}
+
+function closeCreateModal(){
+  $('createModal').classList.remove('open');
+}
+
+window.openEditModal = function(rowId){
+  const r = allRows.find(x=>x._id === rowId);
+  if(!r) return;
+  syncFormHelpers();
+  $('editFormError').innerHTML = '';
+  $('editRowId').value = r._id;
+  $('editDate').value = r.tanggal;
+  $('editDate').max = todayIso();
+  $('editTxId').value = r.id_transaksi;
+  $('editCustomer').value = r.kode_nasabah || '';
+  if(!categoryCatalog.some(c=>c.name===r.kategori_sampah)){
+    $('editCategory').innerHTML += `<option value="${escapeHtml(r.kategori_sampah)}">${escapeHtml(r.kategori_sampah)}</option>`;
+  }
+  $('editCategory').value = r.kategori_sampah;
+  $('editWeight').value = r.berat_kg;
+  $('editUnits').value = r.jumlah_unit || '';
+  $('editPrice').value = r.harga_per_kg !== null ? r.harga_per_kg : '';
+  $('editNote').value = r.catatan || '';
+  $('editModal').classList.add('open');
+};
+
+function closeEditModal(){
+  $('editModal').classList.remove('open');
+}
+
+// ===================== 3. RENDER COMPOSITION =====================
+function renderComposition(){
+  const rows = getFilteredRows($('compositionPeriod').value);
+  const mode = compositionMode;
+  const s = categorySummary(rows, mode);
+  const total = sum(s, x=>x.value);
+
+  if(!s.some(x=>x.name === selectedCompPageCat)){
+    selectedCompPageCat = s[0]?.name || null;
+  }
+
+  $('compositionBars').innerHTML = svgBarChart(
+    s.map(x=>({key:x.name, label:x.name, value:x.value, color:getCatColor(x.name)})),
+    {horizontal:true, clickable:true, selectedKey:selectedCompPageCat}
+  );
+  const m = getMetrics(rows);
+  const unitLabel = mode==='weight' ? kg(total) : mode==='units' ? int(total)+' pcs' : int(total)+' baris';
+  $('compositionMetrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total kategori</div><div class="metric-value">${s.length}</div></div>
+    <div class="metric"><div class="metric-label">Ukuran total</div><div class="metric-value">${unitLabel}</div></div>`;
+
+  const focused = s.find(x=>x.name === selectedCompPageCat) || s[0];
+  if(focused && focused.value > 0){
+    const cr = rows.filter(r=>r.kategori_sampah===focused.name);
+    const fWeight = sum(cr, r=>Number(r.berat_kg)||0);
+    const fUnits = sum(cr, r=>Number(r.jumlah_unit)||0);
+    $('compositionInsight').innerHTML = `<div class="insight-title">✦ Rincian kategori: ${escapeHtml(focused.name)}</div>Kontribusi <strong>${pct(focused.share)}</strong> berdasarkan ${mode==='weight'?'berat':mode==='units'?'jumlah unit':'frekuensi rincian'} (${kg(fWeight)} · ${int(cr.length)} rincian${fUnits?` · ${int(fUnits)} pcs`:''}).`;
+  }else{
+    $('compositionInsight').innerHTML = 'Belum ada data kategori.';
+  }
+
+  $('compositionTable').innerHTML = makeTable(
+    ['Kategori','Total berat','Jumlah unit','Jumlah rincian','Kontribusi berat','Kontribusi frekuensi'],
+    s.map(x=>{
+      const cr = rows.filter(r=>r.kategori_sampah===x.name);
+      const weight = sum(cr, r=>Number(r.berat_kg)||0);
+      const units = sum(cr, r=>Number(r.jumlah_unit)||0);
+      return [
+        escapeHtml(x.name),
+        kg(weight),
+        units ? int(units)+' pcs' : '—',
+        int(cr.length),
+        pct(m.total ? weight/m.total*100 : 0),
+        pct(rows.length ? cr.length/rows.length*100 : 0)
+      ];
+    })
+  );
+}
+
+// ===================== 4. RENDER DESCRIPTIVE =====================
+function histogram(arr, bins){
+  const min = Math.min(...arr), max = Math.max(...arr);
+  if(min===max) return [{label:`${num(min,1)}`, short:'Sama', count:arr.length}];
+  const width = (max-min)/bins;
+  const out = Array.from({length:bins},(_,i)=>({
+    label:`${num(min+i*width,1)}–${num(i===bins-1?max:min+(i+1)*width,1)}`,
+    short:`K${i+1}`,
+    count:0
+  }));
+  arr.forEach(v=>{
+    const i = Math.min(bins-1, Math.floor((v-min)/width));
+    out[i].count++;
+  });
+  return out;
+}
+
+function renderDescriptive(){
+  const rows = currentRows(), unit = $('statsUnit').value;
+  let arr, label;
+  if(unit==='weekly'){
+    arr = groupWeekly(rows).map(x=>x.weight);
+    label = 'total berat per minggu';
+  }else if(unit==='transaction'){
+    const map = new Map();
+    rows.forEach(r=>map.set(r.id_transaksi, (map.get(r.id_transaksi)||0) + (Number(r.berat_kg)||0)));
+    arr = [...map.values()];
+    label = 'total berat per transaksi unik';
+  }else{
+    arr = rows.map(r=>Number(r.berat_kg)||0);
+    label = 'berat per rincian setoran';
+  }
+  const s = stats(arr);
+  $('statsChartSub').textContent = `Distribusi ${label}`;
+  if(!s){
+    $('statsMetrics').innerHTML='';
+    $('statsHistogram').innerHTML='<div class="empty-chart">Tidak ada data.</div>';
+    $('statsTable').innerHTML='';
+    $('statsInsight').innerHTML='Belum ada data untuk dihitung.';
+    return;
+  }
+  const metric = (l,v,n) => `<div class="metric"><div class="metric-label">${l}</div><div class="metric-value">${v}</div><div class="metric-note">${n||''}</div></div>`;
+  $('statsMetrics').innerHTML = [
+    metric('Jumlah observasi', int(s.n), 'Data yang dianalisis'),
+    metric('Rata-rata', kg(s.mean), 'Mean'),
+    metric('Median', kg(s.median), 'Nilai tengah'),
+    metric('Standar deviasi', s.sd===null?'—':kg(s.sd), 'Ukuran penyebaran sampel')
+  ].join('');
+
+  $('statsTable').innerHTML = makeTable(['Ukuran','Hasil'],[
+    ['Mean', kg(s.mean)],
+    ['Median', kg(s.median)],
+    ['Modus nilai berat', s.mode],
+    ['Minimum', kg(s.min)],
+    ['Maksimum', kg(s.max)],
+    ['Range', kg(s.range)],
+    ['Varians sampel', s.variance===null?'Tidak dapat dihitung':num(s.variance,3)+' kg²'],
+    ['Standar deviasi sampel', s.sd===null?'Tidak dapat dihitung':kg(s.sd)],
+    ['Kuartil 1 (Q1)', kg(s.q1)],
+    ['Kuartil 3 (Q3)', kg(s.q3)],
+    ['IQR', kg(s.q3-s.q1)]
+  ]);
+
+  $('statsInsight').innerHTML = `Rata-rata ${label} adalah <strong>${kg(s.mean)}</strong>. Nilai minimum–maksimum berada pada rentang ${kg(s.min)} hingga ${kg(s.max)}. ${s.sd!==null?`Standar deviasi ${kg(s.sd)} menggambarkan variasi data terhadap rata-ratanya.`:'Standar deviasi sampel membutuhkan minimal dua observasi.'}`;
+  const hist = histogram(arr, Math.min(7, Math.max(3, Math.ceil(Math.sqrt(arr.length)))));
+  $('statsHistogram').innerHTML = svgBarChart(hist.map(x=>({label:x.label, short:x.short, value:x.count, color:'#68a982'})));
+}
+
+// ===================== 5. RENDER PROBABILITY =====================
+function choose(n,k){
+  if(k<0||k>n) return 0;
+  k = Math.min(k,n-k);
+  let c=1;
+  for(let i=1;i<=k;i++) c = c*(n-k+i)/i;
+  return c;
+}
+function binomPmf(n,k,p){ return choose(n,k)*Math.pow(p,k)*Math.pow(1-p,n-k); }
+
+function renderProbability(){
+  const rows = currentRows(), weeks = groupWeekly(rows);
+  const target = Math.max(0, Number($('probTarget').value)||0);
+  const hit = weeks.filter(w=>w.weight>=target).length;
+  const n = weeks.length, p = n ? hit/n : 0, fail = n - hit;
+
+  $('probResult').innerHTML = `
+    <div class="grid three-col">
+      <div class="metric"><div class="metric-label">Mencapai target</div><div class="metric-value">${int(hit)} minggu</div></div>
+      <div class="metric"><div class="metric-label">Tidak mencapai</div><div class="metric-value">${int(fail)} minggu</div></div>
+      <div class="metric"><div class="metric-label">Peluang empiris</div><div class="metric-value" style="color:var(--green)">${pct(p*100)}</div></div>
+    </div>
+    <div class="insight" style="margin-top:12px">Dari ${n} minggu yang diamati, ${hit} minggu memiliki berat setoran minimal ${kg(target)}. Proporsi historis pencapaian target adalah <strong>${pct(p*100)}</strong>, sedangkan proporsi tidak mencapai target adalah <strong>${pct((1-p)*100)}</strong>.</div>`;
+
+  $('probChart').innerHTML = svgBarChart(
+    weeks.map(w=>({label:w.label, short:w.label.slice(0,6), value:w.weight, color:w.weight>=target?'#2e9365':'#d7a348'})),
+    {target}
+  );
+
+  const hasCustomer = rows.some(r=>r.kode_nasabah);
+  if(!hasCustomer){
+    $('conditionalResult').innerHTML = '<div class="empty-state">Kode nasabah tidak tersedia pada dataset ini. Probabilitas bersyarat berdasarkan jumlah nasabah aktif tidak dapat dihitung.</div>';
+  }else{
+    const mid = median(weeks.map(w=>w.customers));
+    const eligible = weeks.filter(w=>w.customers>=mid);
+    const success = eligible.filter(w=>w.weight>=target).length;
+    const cp = eligible.length ? success/eligible.length : 0;
+    const rCorr = pearsonCorrelation(weeks.map(w=>w.customers), weeks.map(w=>w.weight));
+    $('conditionalResult').innerHTML = `
+      <div class="metric-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="metric"><div class="metric-label">Ambang nasabah aktif</div><div class="metric-value">≥ ${num(mid,1)}</div></div>
+        <div class="metric"><div class="metric-label">Minggu memenuhi kondisi</div><div class="metric-value">${eligible.length}</div></div>
+        <div class="metric"><div class="metric-label">Korelasi Pearson (r)</div><div class="metric-value">${rCorr===null?'—':num(rCorr,2)}</div></div>
+      </div>
+      <div class="insight" style="margin-top:12px">Pada ${eligible.length} minggu dengan nasabah aktif ≥ median, ${success} minggu mencapai target. Proporsi empiris bersyarat: <strong>${pct(cp*100)}</strong>.${rCorr!==null?` Koefisien korelasi antara nasabah aktif dan berat setoran adalah <strong>r = ${num(rCorr,2)}</strong>.`:''}</div>`;
+  }
+
+  let bn = Math.max(1, Math.min(30, parseInt($('binomN').value)||1));
+  let bk = Math.max(0, Math.min(bn, parseInt($('binomK').value)||0));
+  $('binomN').value = bn; $('binomK').value = bk;
+  let probAtLeastK = 0;
+  for(let i=bk;i<=bn;i++) probAtLeastK += binomPmf(bn,i,p);
+  const bData = Array.from({length:bn+1},(_,i)=>({label:String(i), short:String(i), value:binomPmf(bn,i,p)}));
+  $('binomialResult').innerHTML = `
+    <div class="metric-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="metric"><div class="metric-label">Parameter p</div><div class="metric-value">${pct(p*100)}</div><div class="metric-note">Dari data historis target</div></div>
+      <div class="metric"><div class="metric-label">Peluang X ≥ ${bk}</div><div class="metric-value">${pct(probAtLeastK*100)}</div><div class="metric-note">Model binomial</div></div>
+    </div>
+    <div class="small muted" style="margin:10px 0 4px">Distribusi peluang untuk X = jumlah keberhasilan dari ${bn} percobaan.</div>
+    <div style="height:120px;overflow:hidden">${svgBarChart(bData.map(d=>({label:d.label, short:d.short, value:d.value, color:'#7d9fce'})))}</div>`;
+}
+
+// ===================== 6. RENDER TRENDS =====================
+function renderTrends(){
+  const rows = currentRows(), gran = $('trendGranularity').value;
+  let data = gran==='month' ? groupMonthly(rows) : groupWeekly(rows);
+  const lim = $('trendPeriod').value;
+  if(lim!=='all') data = data.slice(-Number(lim));
+
+  $('trendChart').innerHTML = svgLineChart(data.map(d=>({label:d.label, short:d.label.slice(0,7), value:d.weight})));
+  const avg = data.length ? sum(data,d=>d.weight)/data.length : 0;
+  const first = data[0], last = data.at(-1);
+  const change = first && last && first.weight!==0 ? (last.weight-first.weight)/first.weight*100 : null;
+  const kpi = (l,v,n) => `<div class="metric"><div class="metric-label">${l}</div><div class="metric-value">${v}</div><div class="metric-note">${n}</div></div>`;
+
+  $('trendMetrics').innerHTML = [
+    kpi('Jumlah periode', int(data.length), 'Periode yang ditampilkan'),
+    kpi('Rata-rata', kg(avg), 'Berat per periode'),
+    kpi('Periode tertinggi', data.length?kg(Math.max(...data.map(d=>d.weight))):'—', 'Berat paling tinggi'),
+    kpi('Perubahan awal–akhir', change===null?'—':`${change>=0?'+':''}${pct(change)}`, 'Perbandingan periode pertama dan terakhir')
+  ].join('');
+
+  $('trendTable').innerHTML = makeTable(
+    ['Periode','Total berat','Jumlah transaksi','Nasabah aktif','Perubahan'],
+    data.map((d,i)=>{
+      const prev = data[i-1];
+      const ch = prev && prev.weight!==0 ? (d.weight-prev.weight)/prev.weight*100 : null;
+      return [escapeHtml(d.label), kg(d.weight), int(d.transactions), int(d.customers), i===0?'—':ch===null?'—':`${ch>=0?'+':''}${pct(ch)}`];
+    })
+  );
+}
+
+// ===================== 7. RINGKASAN & EKSPOR LAPORAN PDF =====================
+function buildReportData(){
+  const rows = currentRows(), m = getMetrics(rows), weeks = groupWeekly(rows);
+  const target = Math.max(0, Number($('dashTarget').value)||20);
+  const hit = weeks.filter(w=>w.weight>=target).length;
+  const p = weeks.length ? hit/weeks.length*100 : 0;
+  const s = stats(weeks.map(w=>w.weight));
+  const periodSelect = $('globalPeriod');
+  const periodLabel = periodSelect ? periodSelect.options[periodSelect.selectedIndex].text : 'Semua periode';
+  const sortedDates = rows.map(r=>r.tanggal).filter(Boolean).sort();
+  const dateRange = sortedDates.length ? `${fmtDate(sortedDates[0])} – ${fmtDate(sortedDates.at(-1))}` : '—';
+
+  const catDetails = m.cats.map(c=>{
+    const cr = rows.filter(r=>(r.kategori_sampah||'Lainnya')===c.name);
+    const units = sum(cr, r=>Number(r.jumlah_unit)||0);
+    const econ = sum(cr, r=>{
+      const pr = (r.harga_per_kg!==null && r.harga_per_kg!=='' && Number.isFinite(Number(r.harga_per_kg)))
+        ? Number(r.harga_per_kg) : (getCatDefaultPrice(r.kategori_sampah) || 0);
+      return (Number(r.berat_kg)||0)*pr;
+    });
+    return { name:c.name, weight:c.value, units, freq:cr.length, share:c.share, econ };
+  });
+
+  const totalEcon = sum(catDetails, x=>x.econ);
+  return { rows, m, weeks, target, hit, p, s, periodLabel, dateRange, catDetails, totalEcon };
+}
+
+function renderReport(){
+  const d = buildReportData();
+  const cat = d.m.dom;
+
+  $('reportContent').innerHTML = `
+    <div class="report-banner">
+      <div>
+        <div style="font-size:10px;letter-spacing:1.3px;color:var(--green);font-weight:800">SIBASTA · DOKUMEN LAPORAN RESMI</div>
+        <h2>Laporan Ringkasan Analisis Bank Sampah</h2>
+        <p style="margin:0;color:var(--muted)">Ringkasan kinerja pengumpulan, komposisi sampah anorganik, dan evaluasi target mingguan.</p>
+      </div>
+      <span class="pill pill-green">Siap Ekspor PDF</span>
+    </div>
+
+    <div class="report-meta-bar">
+      <div><span>Cakupan Filter</span><strong>${escapeHtml(d.periodLabel)}</strong></div>
+      <div><span>Rentang Tanggal Data</span><strong>${escapeHtml(d.dateRange)}</strong></div>
+      <div><span>Volume Rekaman</span><strong>${int(d.rows.length)} rincian (${int(d.m.tx)} transaksi)</strong></div>
+      <div><span>Tanggal Cetak</span><strong>${new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'})}</strong></div>
+    </div>
+
+    <h3>1. Ringkasan Indikator Utama</h3>
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">Total Berat Terkumpul</div><div class="metric-value">${kg(d.m.total)}</div></div>
+      <div class="metric"><div class="metric-label">Transaksi Unik</div><div class="metric-value">${int(d.m.tx)} transaksi</div></div>
+      <div class="metric"><div class="metric-label">Nasabah Aktif</div><div class="metric-value">${d.m.customers?int(d.m.customers)+' nasabah':'—'}</div></div>
+      <div class="metric"><div class="metric-label">Kategori Dominan</div><div class="metric-value">${cat?escapeHtml(cat.name):'—'}</div></div>
+    </div>
+
+    <h3>2. Rincian Komposisi Sampah</h3>
+    ${makeTable(
+      ['Kategori Sampah','Total Berat','Jumlah Unit','Frekuensi','Kontribusi','Estimasi Nilai Kotor'],
+      d.catDetails.map(c=>[
+        `<strong>${escapeHtml(c.name)}</strong>`,
+        kg(c.weight),
+        c.units ? int(c.units)+' pcs' : '—',
+        int(c.freq)+' rincian',
+        pct(c.share),
+        'Rp '+int(c.econ)
+      ])
+    )}
+
+    <h3>3. Ringkasan Statistik & Evaluasi Target</h3>
+    <div class="insight">
+      <p style="margin-bottom:6px">• <strong>Dominasi Kategori:</strong> ${cat?`${escapeHtml(cat.name)} menyumbang porsi terbesar sebanyak ${kg(cat.weight)} (${pct(cat.share)} dari total berat).`:'Belum tersedia data kategori.'}</p>
+      <p style="margin-bottom:6px">• <strong>Rata-rata & Variasi Mingguan:</strong> ${d.s?`Rata-rata pengumpulan mingguan sebesar ${kg(d.s.mean)} (median ${kg(d.s.median)}), dengan standar deviasi sampel ${d.s.sd===null?'—':kg(d.s.sd)}.`:'Data belum mencukupi.'}</p>
+      <p style="margin:0">• <strong>Capaian Target (${kg(d.target)}/minggu):</strong> Tercapai pada <strong>${d.hit} dari ${d.weeks.length} minggu</strong> (${pct(d.p)}). Estimasi total nilai ekonomi kotor tercatat sebesar <strong>Rp ${int(d.totalEcon)}</strong>.</p>
+    </div>`;
+}
+
+function exportReportPDF(){
+  const d = buildReportData();
+  const cat = d.m.dom;
+  const printDate = new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+  const docCode = 'RPT-' + new Date().toISOString().slice(0,10).replace(/-/g,'');
+
+  const pdfHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Laporan_Analisis_SIBASTA_${docCode}</title>
+<style>
+  @page { size: A4 portrait; margin: 14mm 15mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Inter, Arial, sans-serif; color: #1b2821; margin: 0; font-size: 10.5pt; line-height: 1.5; background: #fff; }
+  .header { border-top: 4px solid #19734d; padding-top: 12px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #dbe4de; padding-bottom: 12px; }
+  .brand-tag { font-size: 8.5pt; font-weight: 800; letter-spacing: 1.2px; color: #19734d; text-transform: uppercase; }
+  h1 { font-size: 16pt; margin: 3px 0 4px; color: #102c21; letter-spacing: -0.3px; }
+  .subtitle { font-size: 9.5pt; color: #5b6b62; margin: 0; }
+  .doc-badge { text-align: right; font-size: 8.5pt; color: #5b6b62; }
+  .doc-badge strong { display: block; font-size: 9.5pt; color: #102c21; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #f6faf7; border: 1px solid #e1ebe4; border-radius: 8px; padding: 9px 12px; margin: 12px 0 16px; }
+  .meta-item span { display: block; font-size: 8pt; color: #67776e; }
+  .meta-item strong { font-size: 9.5pt; color: #17231d; }
+
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.5px; color: #15593c; margin: 16px 0 8px; border-bottom: 1px solid #e6eee9; padding-bottom: 4px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 14px; }
+  .kpi-box { border: 1px solid #dce6df; border-radius: 8px; padding: 9px 11px; background: #fff; }
+  .kpi-box .lbl { font-size: 8pt; color: #67776e; }
+  .kpi-box .val { font-size: 13.5pt; font-weight: 800; color: #102c21; margin-top: 3px; }
+  .kpi-box .sub { font-size: 7.8pt; color: #75847b; margin-top: 2px; }
+
+  .summary-box { background: #f3f9f5; border-left: 3.5px solid #19734d; border-radius: 0 8px 8px 0; padding: 10px 13px; margin-bottom: 14px; font-size: 9.5pt; color: #243b2e; }
+  .summary-box ul { margin: 0; padding-left: 16px; }
+  .summary-box li { margin-bottom: 4px; }
+  .summary-box li:last-child { margin-bottom: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 14px; }
+  th { background: #eef5f0; color: #234734; font-weight: 700; text-align: left; padding: 7px 9px; border-top: 1px solid #cfe0d5; border-bottom: 1px solid #cfe0d5; }
+  td { padding: 6.5px 9px; border-bottom: 1px solid #e9efeb; color: #2a3930; }
+  tr:nth-child(even) td { background: #fbfdfb; }
+  tfoot td { background: #f2f7f4 !important; font-weight: 800; border-top: 1.5px solid #bdd3c5; border-bottom: 1.5px solid #bdd3c5; color: #102c21; }
+  .num { text-align: right; }
+  .status-ok { color: #19734d; font-weight: 700; }
+  .status-no { color: #9d6b17; font-weight: 600; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; page-break-inside: avoid; }
+  .note-box { font-size: 8.3pt; color: #5f6f66; background: #f9fbfa; border: 1px solid #e5ece7; border-radius: 7px; padding: 8px 11px; margin-top: 6px; }
+
+  .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 22px; page-break-inside: avoid; font-size: 9pt; }
+  .sign-box { text-align: center; }
+  .sign-line { margin-top: 46px; border-top: 1px solid #8da095; padding-top: 4px; font-weight: 700; color: #17231d; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand-tag">SIBASTA · Sistem Informasi Bank Sampah</div>
+      <h1>Laporan Analisis Data Setoran Sampah</h1>
+      <p class="subtitle">Evaluasi Volume Pengumpulan, Komposisi Anorganik, dan Capaian Target</p>
+    </div>
+    <div class="doc-badge">
+      <strong>Kode: ${docCode}</strong>
+      Dicetak: ${escapeHtml(printDate)}
+    </div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-item"><span>Periode Analisis</span><strong>${escapeHtml(d.periodLabel)}</strong></div>
+    <div class="meta-item"><span>Rentang Tanggal Data</span><strong>${escapeHtml(d.dateRange)}</strong></div>
+    <div class="meta-item"><span>Total Rekaman</span><strong>${int(d.rows.length)} rincian setoran</strong></div>
+    <div class="meta-item"><span>Target Mingguan</span><strong>${kg(d.target)} / minggu</strong></div>
+  </div>
+
+  <h2>1. Ringkasan Indikator Utama</h2>
+  <div class="kpi-row">
+    <div class="kpi-box"><div class="lbl">Total Berat Sampah</div><div class="val">${kg(d.m.total)}</div><div class="sub">Akumulasi bersih</div></div>
+    <div class="kpi-box"><div class="lbl">Jumlah Transaksi</div><div class="val">${int(d.m.tx)}</div><div class="sub">ID transaksi unik</div></div>
+    <div class="kpi-box"><div class="lbl">Nasabah Aktif</div><div class="val">${d.m.customers?int(d.m.customers):'—'}</div><div class="sub">Partisipan tercatat</div></div>
+    <div class="kpi-box"><div class="lbl">Kategori Dominan</div><div class="val">${cat?escapeHtml(cat.name):'—'}</div><div class="sub">${cat?pct(cat.share)+' total berat':'—'}</div></div>
+  </div>
+
+  <h2>2. Kesimpulan & Temuan Utama</h2>
+  <div class="summary-box">
+    <ul>
+      <li><strong>Komposisi Utama:</strong> ${cat?`Jenis sampah <strong>${escapeHtml(cat.name)}</strong> mendominasi pengumpulan sebesar <strong>${kg(cat.weight)}</strong> (${pct(cat.share)} dari keseluruhan berat).`:'Belum tersedia data kategori.'}</li>
+      <li><strong>Kinerja Mingguan:</strong> ${d.s?`Rata-rata pengumpulan mencapai <strong>${kg(d.s.mean)}</strong> per minggu (nilai tengah/median <strong>${kg(d.s.median)}</strong>) dengan rentang ${kg(d.s.min)} hingga ${kg(d.s.max)}.`:'Data mingguan belum mencukupi.'}</li>
+      <li><strong>Pencapaian Target:</strong> Dari ${int(d.weeks.length)} minggu pengamatan, sebanyak <strong>${int(d.hit)} minggu (${pct(d.p)})</strong> berhasil memenuhi target minimal ${kg(d.target)}.</li>
+      <li><strong>Estimasi Nilai Ekonomi:</strong> Total estimasi nilai kotor berdasarkan harga acuan tercatat adalah <strong>Rp ${int(d.totalEcon)}</strong>.</li>
+    </ul>
+  </div>
+
+  <h2>3. Komposisi Sampah Berdasarkan Kategori</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Kategori Sampah</th>
+        <th class="num">Total Berat</th>
+        <th class="num">Jumlah Unit</th>
+        <th class="num">Frekuensi</th>
+        <th class="num">Kontribusi</th>
+        <th class="num">Estimasi Nilai (Rp)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${d.catDetails.map(c=>`
+        <tr>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td class="num">${kg(c.weight)}</td>
+          <td class="num">${c.units?int(c.units)+' pcs':'—'}</td>
+          <td class="num">${int(c.freq)} rincian</td>
+          <td class="num">${pct(c.share)}</td>
+          <td class="num">Rp ${int(c.econ)}</td>
+        </tr>`).join('')}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>Total Keseluruhan</td>
+        <td class="num">${kg(d.m.total)}</td>
+        <td class="num">${d.m.totalUnits?int(d.m.totalUnits)+' pcs':'—'}</td>
+        <td class="num">${int(d.rows.length)} rincian</td>
+        <td class="num">100,0%</td>
+        <td class="num">Rp ${int(d.totalEcon)}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <h2>4. Rekapitulasi Mingguan</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Minggu</th>
+            <th class="num">Berat</th>
+            <th class="num">Tx</th>
+            <th>Status Target</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${d.weeks.map(w=>`
+            <tr>
+              <td>${escapeHtml(w.label)}</td>
+              <td class="num">${kg(w.weight)}</td>
+              <td class="num">${int(w.transactions)}</td>
+              <td class="${w.weight>=d.target?'status-ok':'status-no'}">${w.weight>=d.target?'✓ Tercapai':'Belum'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>5. Statistik Deskriptif Mingguan</h2>
+      <table>
+        <thead>
+          <tr><th>Ukuran Statistik</th><th class="num">Nilai</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Jumlah Minggu Diamati (n)</td><td class="num">${d.s?int(d.s.n)+' minggu':'—'}</td></tr>
+          <tr><td>Rata-rata (Mean)</td><td class="num">${d.s?kg(d.s.mean):'—'}</td></tr>
+          <tr><td>Nilai Tengah (Median)</td><td class="num">${d.s?kg(d.s.median):'—'}</td></tr>
+          <tr><td>Minimum – Maksimum</td><td class="num">${d.s?`${kg(d.s.min)} – ${kg(d.s.max)}`:'—'}</td></tr>
+          <tr><td>Standar Deviasi Sampel (s)</td><td class="num">${d.s&&d.s.sd!==null?kg(d.s.sd):'—'}</td></tr>
+          <tr><td>Peluang Empiris Target</td><td class="num">${pct(d.p)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>Catatan Metodologi:</strong> Laporan ini dihasilkan secara otomatis dari dataset aktif pada aplikasi SIBASTA. Persentase capaian target merupakan proporsi empiris historis selama periode pengamatan. Estimasi nilai ekonomi merupakan nilai kotor berdasarkan harga acuan per kilogram dan bukan merupakan laporan laba bersih.
+  </div>
+
+  <div class="sign-grid">
+    <div class="sign-box">
+      <div>Disusun oleh,</div>
+      <div class="sign-line">Pengelola Data Bank Sampah</div>
+    </div>
+    <div class="sign-box">
+      <div>Mengetahui,</div>
+      <div class="sign-line">Ketua Pengurus Bank Sampah</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const frame = $('pdfPrintFrame');
+  const doc = frame.contentWindow.document;
+  doc.open();
+  doc.write(pdfHtml);
+  doc.close();
+
+  showToast('📄 Menyiapkan dokumen PDF — pilih <strong>"Simpan sebagai PDF" (Save as PDF)</strong> pada dialog cetak.');
+  setTimeout(()=>{
+    try{
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    }catch(err){
+      showToast('⚠️ Dialog cetak tidak dapat dibuka otomatis di pratinjau tersemat.');
+    }
+  }, 220);
+}
+
+// ===================== CRUD EVENT HANDLERS =====================
+$('inCategory').addEventListener('change', ()=>{
+  if(!$('inPrice').dataset.userEdited){
+    const p = getCatDefaultPrice($('inCategory').value);
+    $('inPrice').value = p !== null ? p : '';
+  }
+});
+$('inPrice').addEventListener('input', ()=>{ $('inPrice').dataset.userEdited = '1'; });
+
+function showFormErrors(containerId, errors){
+  $(containerId).innerHTML = `<div class="alert alert-error" style="margin-top:0;margin-bottom:12px"><strong>Periksa kembali input Anda:</strong><ul style="margin:5px 0 0 18px;padding:0">${errors.map(e=>`<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`;
+}
+
+function resetItemInputs(keepTxHeader=false){
+  $('inWeight').value = '';
+  $('inUnits').value = '';
+  $('inNote').value = '';
+  delete $('inPrice').dataset.userEdited;
+  const defP = getCatDefaultPrice($('inCategory').value);
+  $('inPrice').value = defP !== null ? defP : '';
+  if(!keepTxHeader){
+    $('inTxId').value = generateNextTxId();
+  }
+}
+
+$('addToCartBtn').addEventListener('click', ()=>{
+  $('createFormError').innerHTML = '';
+  const raw = {
+    tanggal: $('inDate').value,
+    id_transaksi: txCart.length ? txCart[0].id_transaksi : $('inTxId').value,
+    kode_nasabah: $('inCustomer').value,
+    kategori_sampah: $('inCategory').value,
+    berat_kg: $('inWeight').value,
+    jumlah_unit: $('inUnits').value,
+    harga_per_kg: $('inPrice').value,
+    catatan: $('inNote').value
+  };
+  const res = validateTransactionItem(raw, { mode:'create', currentCart: txCart });
+  if(!res.valid){
+    showFormErrors('createFormError', res.errors);
+    return;
+  }
+  txCart.push({ _id: uid(), ...res.clean, sumber: 'Manual' });
+  $('inTxId').value = res.clean.id_transaksi;
+  renderTxCart();
+  resetItemInputs(true);
+});
+
+$('clearCartBtn').addEventListener('click', ()=>{
+  txCart = [];
+  renderTxCart();
+  $('createFormError').innerHTML = '';
+});
+
+$('createForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  $('createFormError').innerHTML = '';
+
+  const hasCurrentWeight = String($('inWeight').value||'').trim() !== '';
+  if(txCart.length && !hasCurrentWeight){
+    const txId = txCart[0].id_transaksi;
+    const count = txCart.length;
+    allRows.push(...txCart);
+    txCart = [];
+    saveRows();
+    closeCreateModal();
+    tablePage = 1;
+    renderAll();
+    showDataFlash(`Transaksi multi-item <strong>${escapeHtml(txId)}</strong> (${count} kategori) berhasil disimpan.`);
+    return;
+  }
+
+  const raw = {
+    tanggal: $('inDate').value,
+    id_transaksi: txCart.length ? txCart[0].id_transaksi : $('inTxId').value,
+    kode_nasabah: $('inCustomer').value,
+    kategori_sampah: $('inCategory').value,
+    berat_kg: $('inWeight').value,
+    jumlah_unit: $('inUnits').value,
+    harga_per_kg: $('inPrice').value,
+    catatan: $('inNote').value
+  };
+  const res = validateTransactionItem(raw, { mode:'create', currentCart: txCart });
+  if(!res.valid){
+    showFormErrors('createFormError', res.errors);
+    return;
+  }
+
+  const newItem = { _id: uid(), ...res.clean, sumber: 'Manual' };
+  if(txCart.length){
+    txCart.push(newItem);
+    const txId = txCart[0].id_transaksi;
+    const count = txCart.length;
+    allRows.push(...txCart);
+    txCart = [];
+    saveRows();
+    closeCreateModal();
+    tablePage = 1;
+    renderAll();
+    showDataFlash(`Transaksi multi-item <strong>${escapeHtml(txId)}</strong> (${count} kategori) berhasil disimpan.`);
+  }else{
+    allRows.push(newItem);
+    saveRows();
+    closeCreateModal();
+    tablePage = 1;
+    renderAll();
+    showDataFlash(`Setoran <strong>${escapeHtml(newItem.id_transaksi)}</strong> (${escapeHtml(newItem.kategori_sampah)} · ${kg(newItem.berat_kg)}) berhasil dicatat.`);
+  }
+});
+
+$('editForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  $('editFormError').innerHTML = '';
+  const rowId = $('editRowId').value;
+  const idx = allRows.findIndex(r=>r._id === rowId);
+  if(idx === -1) return;
+
+  const raw = {
+    tanggal: $('editDate').value,
+    id_transaksi: $('editTxId').value,
+    kode_nasabah: $('editCustomer').value,
+    kategori_sampah: $('editCategory').value,
+    berat_kg: $('editWeight').value,
+    jumlah_unit: $('editUnits').value,
+    harga_per_kg: $('editPrice').value,
+    catatan: $('editNote').value
+  };
+  const res = validateTransactionItem(raw, { mode:'edit', ignoreRowId: rowId });
+  if(!res.valid){
+    showFormErrors('editFormError', res.errors);
+    return;
+  }
+
+  allRows[idx] = { ...allRows[idx], ...res.clean };
+  saveRows();
+  closeEditModal();
+  renderAll();
+  showDataFlash(`Perubahan pada transaksi <strong>${escapeHtml(res.clean.id_transaksi)}</strong> berhasil disimpan.`);
+});
+
+$('openCreateModalBtn').addEventListener('click', openCreateModal);
+$('closeCreateModal').addEventListener('click', closeCreateModal);
+$('cancelCreateBtn').addEventListener('click', closeCreateModal);
+$('createModal').addEventListener('click', e=>{ if(e.target === $('createModal')) closeCreateModal(); });
+
+$('closeEditModal').addEventListener('click', closeEditModal);
+$('cancelEditBtn').addEventListener('click', closeEditModal);
+$('editModal').addEventListener('click', e=>{ if(e.target === $('editModal')) closeEditModal(); });
+
+$('clearAllDataBtn').addEventListener('click', ()=>{
+  openConfirmDialog({
+    title: 'Kosongkan Seluruh Data Setoran',
+    message: 'Apakah Anda yakin ingin mengosongkan seluruh isi tabel setoran agar dapat memulai pencatatan dari nol? Data yang dihapus tidak dapat dipulihkan kecuali memuat ulang Data Contoh.',
+    okText: 'Ya, Kosongkan Tabel',
+    onConfirm: ()=>{
+      allRows = [];
+      txCart = [];
+      lastUploadMeta = null;
+      saveRows();
+      tablePage = 1;
+      renderAll();
+      showDataFlash('Tabel dikosongkan (0 baris). Klik "+ Catat Setoran" atau unggah CSV untuk mengisi data.', 'info');
+    }
+  });
+});
+
+$('resetSample').addEventListener('click', ()=>{
+  allRows = makeSampleRows();
+  txCart = [];
+  lastUploadMeta = null;
+  saveRows();
+  tablePage = 1;
+  renderAll();
+  showDataFlash('Dataset contoh (40 baris) berhasil dimuat kembali.');
+});
+
+$('dataSubTabs').querySelectorAll('button').forEach(btn=>{
+  btn.addEventListener('click', ()=>switchDataSubTab(btn.dataset.tab));
+});
+
+// ===================== CSV IMPORT / EXPORT =====================
+function parseCSV(text){
+  const rows=[]; let row=[], field='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c==='"'&&text[i+1]==='"'){field+='"';i++;}
+      else if(c==='"'){quoted=false;}
+      else field+=c;
+    }else{
+      if(c==='"') quoted=true;
+      else if(c===','){row.push(field);field='';}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+      else if(c==='\r'){if(text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+  }
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  return rows.filter(r=>r.some(x=>String(x).trim()!==''));
+}
+
+function normalizeHeader(s){ return String(s||'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[\s-]+/g,'_'); }
+
+function parseUpload(text, importMode){
+  const raw = parseCSV(text);
+  if(raw.length<2) throw new Error('File CSV tidak memiliki baris data.');
+  const headers = raw[0].map(normalizeHeader);
+  const aliases = {
+    tanggal:['tanggal','date'],
+    id_transaksi:['id_transaksi','transaksi_id','transaction_id','id'],
+    kategori_sampah:['kategori_sampah','jenis_sampah','kategori','jenis'],
+    berat_kg:['berat_kg','berat','weight_kg','weight'],
+    jumlah_unit:['jumlah_unit','jumlah_barang','unit','pcs','qty'],
+    kode_nasabah:['kode_nasabah','id_nasabah','nasabah_id','customer_id'],
+    harga_per_kg:['harga_per_kg','harga_kg','harga_per_kilogram','price_per_kg']
+  };
+  const idx = {};
+  Object.entries(aliases).forEach(([key,opts])=>{ idx[key] = headers.findIndex(h=>opts.includes(h)); });
+  const required = ['tanggal','id_transaksi','kategori_sampah','berat_kg'];
+  const missing = required.filter(k=>idx[k]===-1);
+  if(missing.length) throw new Error('Kolom wajib belum ditemukan: ' + missing.join(', ') + '. Unduh template CSV untuk melihat format yang benar.');
+
+  const valid=[], errors=[];
+  const seenTxCat = new Set();
+  const existingTxIds = new Set(allRows.map(r=>String(r.id_transaksi||'').trim().toUpperCase()));
+
+  for(let i=1;i<raw.length;i++){
+    const r = raw[i];
+    const get = k => idx[k]===-1 ? '' : String(r[idx[k]]??'').trim();
+    const d = parseDate(get('tanggal'));
+    const weight = Number(get('berat_kg').replace(',','.'));
+    const cat = get('kategori_sampah');
+    const id = get('id_transaksi').toUpperCase();
+    const err = [];
+
+    if(!get('tanggal')||isNaN(d)) err.push('tanggal tidak valid');
+    else if(isoDate(d) > todayIso()) err.push('tanggal melebihi hari ini');
+
+    if(!id) err.push('id_transaksi kosong');
+    else if(importMode === 'append' && existingTxIds.has(id)) err.push(`id_transaksi "${id}" sudah ada di database`);
+
+    if(!cat) err.push('kategori_sampah kosong');
+    if(get('berat_kg')===''||!Number.isFinite(weight)||weight<=0) err.push('berat_kg harus > 0');
+
+    const pairKey = `${id}::${cat.toLowerCase()}`;
+    if(id && cat && seenTxCat.has(pairKey)) err.push(`duplikasi kategori "${cat}" pada transaksi "${id}"`);
+
+    const uRaw = get('jumlah_unit');
+    const units = uRaw==='' ? null : Number(uRaw);
+    if(uRaw!=='' && (!Number.isInteger(units) || units < 1)) err.push('jumlah_unit harus bilangan bulat ≥ 1');
+
+    const pRaw = get('harga_per_kg').replace(',','.');
+    const price = pRaw==='' ? null : Number(pRaw);
+    if(pRaw!=='' && (!Number.isFinite(price) || price < 0)) err.push('harga_per_kg harus ≥ 0');
+
+    if(err.length){ errors.push(`Baris ${i+1}: ${err.join(', ')}`); continue; }
+
+    seenTxCat.add(pairKey);
+    valid.push({
+      _id: uid(),
+      tanggal: isoDate(d),
+      id_transaksi: id,
+      kode_nasabah: get('kode_nasabah').toUpperCase(),
+      kategori_sampah: cat,
+      berat_kg: Math.round(weight * 100) / 100,
+      jumlah_unit: units,
+      harga_per_kg: price,
+      catatan: '',
+      sumber: 'CSV'
+    });
+  }
+  if(!valid.length) throw new Error('Tidak ada baris valid pada CSV. ' + (errors[0] || ''));
+  return {rows:valid, errors, total:raw.length-1};
+}
+
+function handleFile(file){
+  if(!file) return;
+  if(!file.name.toLowerCase().endsWith('.csv')){
+    $('uploadMessage').innerHTML = '<div class="alert alert-error">File harus berformat CSV.</div>';
+    return;
+  }
+  const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'replace';
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const result = parseUpload(reader.result, mode);
+      if(mode === 'append') allRows.push(...result.rows);
+      else allRows = result.rows;
+      saveRows();
+      tablePage = 1;
+
+      lastUploadMeta = {
+        fileName: file.name,
+        mode,
+        validCount: result.rows.length,
+        skippedCount: result.errors.length,
+        totalWeight: sum(result.rows, r=>r.berat_kg),
+        uniqueTx: unique(result.rows.map(r=>r.id_transaksi)).length,
+        time: new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})
+      };
+
+      renderAll();
+      $('uploadMessage').innerHTML = result.errors.length
+        ? `<div class="alert alert-warning"><strong>${int(result.errors.length)} baris dilewati</strong> karena tidak valid:<br>${result.errors.slice(0,4).map(escapeHtml).join('<br>')}</div>`
+        : '';
+    }catch(e){
+      $('uploadMessage').innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
+    }
+  };
+  reader.onerror = ()=>{ $('uploadMessage').innerHTML = '<div class="alert alert-error">File tidak dapat dibaca.</div>'; };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function downloadBlob(content, name, type='text/plain;charset=utf-8'){
+  const blob = new Blob([content],{type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function rowsToCSV(rows){
+  const headers = ['tanggal','id_transaksi','kode_nasabah','kategori_sampah','berat_kg','jumlah_unit','harga_per_kg'];
+  const quote = v => { const s = v===null||v===undefined?'':String(v); return /[",\n\r]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+  return [headers.join(','), ...rows.map(r=>headers.map(h=>quote(r[h])).join(','))].join('\n');
+}
+
+function downloadTemplate(){
+  const sample = [
+    {tanggal:'2026-11-24',id_transaksi:'TR001',kode_nasabah:'NS001',kategori_sampah:'Plastik',berat_kg:3.5,jumlah_unit:45,harga_per_kg:3000},
+    {tanggal:'2026-11-24',id_transaksi:'TR001',kode_nasabah:'NS001',kategori_sampah:'Kertas',berat_kg:2.0,jumlah_unit:8,harga_per_kg:1500},
+    {tanggal:'2026-11-25',id_transaksi:'TR002',kode_nasabah:'NS002',kategori_sampah:'Logam',berat_kg:1.2,jumlah_unit:22,harga_per_kg:5000}
+  ];
+  downloadBlob(rowsToCSV(sample), 'template_data_setoran_sibasta.csv', 'text/csv;charset=utf-8');
+}
+
+function renderAll(){
+  if(currentPage==='dashboard') renderDashboard();
+  if(currentPage==='data') renderData();
+  if(currentPage==='composition') renderComposition();
+  if(currentPage==='descriptive') renderDescriptive();
+  if(currentPage==='probability') renderProbability();
+  if(currentPage==='trends') renderTrends();
+  if(currentPage==='reports') renderReport();
+}
+
+// ===================== GENERAL & INTERACTIVE LISTENERS =====================
+document.querySelectorAll('#mainNav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.goto)));
+
+// Header "+ Catat Setoran": Redirect ke halaman Data Setoran & buka modal pencatatan
+$('quickRecordBtn').addEventListener('click', ()=>{
+  if(currentPage !== 'data'){
+    navigate('data');
+  }
+  switchDataSubTab('crud');
+  openCreateModal();
+});
+
+$('topUpload').addEventListener('click', ()=>{
+  navigate('data');
+  switchDataSubTab('csv');
+});
+
+$('chooseFile').addEventListener('click', ()=>$('pageFile').click());
+$('pageFile').addEventListener('change', e=>{handleFile(e.target.files[0]); e.target.value='';});
+$('dropZone').addEventListener('dragover', e=>{e.preventDefault(); $('dropZone').classList.add('drag');});
+$('dropZone').addEventListener('dragleave', ()=>$('dropZone').classList.remove('drag'));
+$('dropZone').addEventListener('drop', e=>{e.preventDefault(); $('dropZone').classList.remove('drag'); handleFile(e.dataTransfer.files[0]);});
+
+$('globalPeriod').addEventListener('change', renderAll);
+$('dashDownloadReport').addEventListener('click', exportReportPDF);
+$('dashTrendGranularity').querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{
+  dashTrendGran = b.dataset.gran;
+  selectedTrendKey = null;
+  $('dashTrendGranularity').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
+  renderDashboard();
+}));
+$('dashCompMode').addEventListener('change', e=>{
+  dashCompMetric = e.target.value;
+  renderDashboard();
+});
+
+$('dashboardCompChart').addEventListener('click', e=>{
+  const bar = e.target.closest('[data-bar-key]');
+  if(!bar) return;
+  selectedDrillCat = bar.dataset.barKey;
+  renderDashboard();
+});
+
+$('dashboardTrend').addEventListener('click', e=>{
+  const pt = e.target.closest('[data-pt-key]');
+  if(!pt) return;
+  selectedTrendKey = pt.dataset.ptKey;
+  renderDashboard();
+});
+
+$('compositionBars').addEventListener('click', e=>{
+  const bar = e.target.closest('[data-bar-key]');
+  if(!bar) return;
+  selectedCompPageCat = bar.dataset.barKey;
+  renderComposition();
+});
+
+$('dashTarget').addEventListener('input', ()=>{ $('probTarget').value=$('dashTarget').value; renderDashboard(); if(currentPage==='probability')renderProbability(); if(currentPage==='reports')renderReport(); });
+$('probTarget').addEventListener('input', ()=>{ $('dashTarget').value=$('probTarget').value; renderProbability(); if(currentPage==='dashboard')renderDashboard(); if(currentPage==='reports')renderReport(); });
+
+// Filter & Search Listeners pada Halaman Data Setoran
+$('tableSearch').addEventListener('input', ()=>{ tablePage=1; renderData(); });
+$('tableCatFilter').addEventListener('change', ()=>{ tablePage=1; renderData(); });
+$('tablePeriodFilter').addEventListener('change', ()=>{ tablePage=1; renderData(); });
+$('resetTableFilters').addEventListener('click', ()=>{
+  $('tableSearch').value = '';
+  $('tableCatFilter').value = 'all';
+  $('tablePeriodFilter').value = 'all';
+  tablePage = 1;
+  renderData();
+});
+
+$('downloadTemplate').addEventListener('click', downloadTemplate);
+$('exportData').addEventListener('click', ()=>downloadBlob(rowsToCSV(allRows), 'data_setoran_sibasta.csv', 'text/csv;charset=utf-8'));
+
+$('compositionPeriod').addEventListener('change', renderComposition);
+$('compositionMode').querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{
+  compositionMode = b.dataset.mode;
+  $('compositionMode').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
+  renderComposition();
+}));
+$('compositionDetailsToggle').addEventListener('click', ()=>$('compositionDetails').classList.toggle('open'));
+$('statsUnit').addEventListener('change', renderDescriptive);
+$('probFormulaToggle').addEventListener('click', ()=>$('probFormula').classList.toggle('open'));
+$('binomN').addEventListener('input', renderProbability);
+$('binomK').addEventListener('input', renderProbability);
+$('trendGranularity').addEventListener('change', renderTrends);
+$('trendPeriod').addEventListener('change', renderTrends);
+$('downloadReport').addEventListener('click', exportReportPDF);
+
+// Init
+initSidebarState();
+updateStatus();
+renderAll();
+</script>
+</body>
+</html>
