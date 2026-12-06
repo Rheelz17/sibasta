@@ -1,0 +1,56 @@
+<!-- Modul Anggota 3. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page" id="page-descriptive">
+                <div class="page-title-row">
+                <div>
+                    <h1 class="page-title">Statistik deskriptif</h1>
+                    <p class="page-desc">Ringkas karakteristik dan variasi berat sampah yang dikumpulkan.</p>
+                </div>
+                <div class="toolbar">
+                    <select class="select" id="statsUnit" aria-label="Unit analisis statistik">
+                    <option value="weekly">Total berat per minggu</option>
+                    <option value="transaction">Total berat per transaksi unik</option>
+                    <option value="item">Berat per rincian setoran</option>
+                    </select>
+                </div>
+                </div>
+
+                <div class="metric-grid" id="statsMetrics" style="margin-bottom:16px"></div>
+
+                <div class="grid two-col" style="margin-bottom:16px">
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Distribusi data</h3>
+                        <div class="card-sub" id="statsChartSub">Sebaran total berat mingguan</div>
+                    </div>
+                    </div>
+                    <div id="statsHistogram" class="chart-wrap"></div>
+                </div>
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Ringkasan ukuran statistik</h3>
+                        <div class="card-sub">Ukuran pemusatan dan penyebaran</div>
+                    </div>
+                    </div>
+                    <div id="statsTable"></div>
+                    <div class="insight" id="statsInsight" style="margin-top:13px"></div>
+                </div>
+                </div>
+
+                <div class="card card-pad">
+                <div class="card-head">
+                    <div>
+                    <h3 class="card-title">Detail perhitungan</h3>
+                    <div class="card-sub">Rumus dan penjelasan metode yang digunakan</div>
+                    </div>
+                </div>
+                <div class="grid equal-col">
+                    <div class="formula-box"><strong>Rata-rata (mean)</strong><div class="formula">x̄ = Σxᵢ / n</div>Jumlah seluruh nilai dibagi banyak observasi.</div>
+                    <div class="formula-box"><strong>Median</strong><div class="formula">Me = nilai tengah data terurut</div>Nilai yang membagi data menjadi dua bagian sama banyak.</div>
+                    <div class="formula-box"><strong>Varians sampel</strong><div class="formula">s² = Σ(xᵢ − x̄)² / (n − 1)</div>Mengukur penyebaran data terhadap rata-ratanya.</div>
+                    <div class="formula-box"><strong>Standar deviasi sampel</strong><div class="formula">s = √s²</div>Akar dari varians, dengan satuan yang sama seperti data.</div>
+                </div>
+                <div class="footer-note">Varians dan standar deviasi ditampilkan sebagai ukuran sampel (pembagi n−1). Untuk satu observasi, ukuran sampel tertentu tidak dapat dihitung.</div>
+                </div>
+            </section>

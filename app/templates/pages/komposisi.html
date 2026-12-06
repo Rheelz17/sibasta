@@ -1,0 +1,54 @@
+<!-- Modul Anggota 2. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page" id="page-composition">
+                <div class="page-title-row">
+                <div>
+                    <h1 class="page-title">Komposisi sampah</h1>
+                    <p class="page-desc">Ketahui jenis sampah yang paling banyak dikumpulkan berdasarkan berat, jumlah rincian setoran, atau jumlah unit.</p>
+                </div>
+                <div class="toolbar">
+                    <select class="select" id="compositionPeriod" aria-label="Periode komposisi">
+                    <option value="all">Semua periode</option>
+                    <option value="4">4 minggu terakhir</option>
+                    <option value="8">8 minggu terakhir</option>
+                    </select>
+                </div>
+                </div>
+
+                <div class="card card-pad" style="margin-bottom:16px">
+                <div class="card-head">
+                    <div>
+                    <h3 class="card-title">Dasar perhitungan komposisi</h3>
+                    <div class="card-sub">Klik batang kategori untuk menyorot rincian kontribusinya</div>
+                    </div>
+                    <div class="radio-tabs" id="compositionMode">
+                    <button type="button" class="active" data-mode="weight">Berdasarkan berat</button>
+                    <button type="button" data-mode="count">Berdasarkan frekuensi</button>
+                    <button type="button" data-mode="units">Berdasarkan unit</button>
+                    </div>
+                </div>
+                <div class="grid two-col">
+                    <div id="compositionBars"></div>
+                    <div>
+                    <div class="metric-grid" id="compositionMetrics" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+                    <div class="insight" id="compositionInsight" style="margin-top:12px"></div>
+                    </div>
+                </div>
+                </div>
+
+                <div class="card card-pad">
+                <div class="card-head">
+                    <div>
+                    <h3 class="card-title">Rincian per kategori</h3>
+                    <div class="card-sub">Persentase dihitung terhadap total pada ukuran yang dipilih</div>
+                    </div>
+                    <button type="button" class="details-toggle" id="compositionDetailsToggle">ⓘ Lihat cara perhitungan</button>
+                </div>
+                <div class="details-body" id="compositionDetails">
+                    <div class="formula-box">
+                    <div class="formula">Persentase kategori = (nilai kategori ÷ total seluruh kategori) × 100%</div>
+                    Jika mode berat dipilih, nilai kategori adalah total berat dalam kg. Jika mode frekuensi dipilih, nilai kategori adalah jumlah baris rincian setoran. Jika mode unit dipilih, nilai kategori adalah total jumlah unit barang.
+                    </div>
+                </div>
+                <div id="compositionTable" style="margin-top:14px"></div>
+                </div>
+            </section>

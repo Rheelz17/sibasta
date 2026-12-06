@@ -1,0 +1,68 @@
+<div class="modal-backdrop" id="createModal">
+    <div class="modal-card">
+        <div class="modal-head">
+        <div>
+            <h3 class="modal-title">Catat Setoran Sampah Baru</h3>
+            <div class="small muted" style="margin-top:2px">Isi rincian setoran. Satu ID transaksi dapat memuat beberapa jenis sampah berbeda.</div>
+        </div>
+        <button type="button" class="close-btn" id="closeCreateModal" title="Tutup">✕</button>
+        </div>
+
+        <div id="createFormError"></div>
+
+        <form id="createForm" novalidate>
+        <div class="form-grid">
+            <div class="form-group">
+            <label for="inDate">Tanggal Setoran *</label>
+            <input class="field" type="date" id="inDate" required />
+            </div>
+            <div class="form-group">
+            <label for="inTxId">ID Transaksi * <span class="opt">Otomatis</span></label>
+            <input class="field" type="text" id="inTxId" placeholder="Dibuat otomatis, misalnya TR041" required readonly />
+            <small class="muted">    ID dibuat otomatis berdasarkan jumlah transaksi yang saat ini tersimpan, termasuk data hasil impor.</small>
+            </div>
+            <div class="form-group">
+            <label for="inCustomer">Kode Nasabah <span class="opt">Opsional</span></label>
+            <input class="field" type="text" id="inCustomer" list="customerList" placeholder="Contoh: NS001" />
+            <datalist id="customerList"></datalist>
+            </div>
+            <div class="form-group">
+            <label for="inCategory">Kategori Sampah *</label>
+            <select class="select" id="inCategory" required></select>
+            </div>
+            <div class="form-group">
+            <label for="inWeight">Berat Sampah (kg) * <span class="opt">Wajib &gt; 0</span></label>
+            <input class="field" type="number" id="inWeight" min="0.01" step="0.01" placeholder="Contoh: 2.5" required />
+            </div>
+            <div class="form-group">
+            <label for="inUnits">Jumlah Barang / Unit <span class="opt">Opsional (≥ 1)</span></label>
+            <input class="field" type="number" id="inUnits" min="1" step="1" placeholder="Contoh: 15" />
+            </div>
+            <div class="form-group">
+            <label for="inPrice">Harga Acuan / kg (Rp) <span class="opt">Opsional</span></label>
+            <input class="field" type="number" id="inPrice" min="0" step="100" placeholder="Otomatis dari acuan" />
+            </div>
+            <div class="form-group">
+            <label for="inNote">Catatan Singkat <span class="opt">Opsional</span></label>
+            <input class="field" type="text" id="inNote" placeholder="Misal: Botol plastik bersih" />
+            </div>
+        </div>
+
+        <div class="cart-box" id="txCartBox" style="display:none">
+            <div class="cart-head">
+            <span id="txCartTitle">Rincian Transaksi (0 item)</span>
+            <button type="button" class="btn btn-xs" id="clearCartBtn">Kosongkan</button>
+            </div>
+            <div id="txCartTable"></div>
+        </div>
+
+        <div class="toolbar" style="justify-content:space-between;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)">
+            <button type="button" class="btn btn-soft btn-small" id="addToCartBtn">＋ Tambah Jenis Lain (Multi-Item)</button>
+            <div class="toolbar">
+            <button type="button" class="btn btn-small" id="cancelCreateBtn">Batal</button>
+            <button type="submit" class="btn btn-primary btn-small">Simpan Data</button>
+            </div>
+        </div>
+        </form>
+    </div>
+    </div>

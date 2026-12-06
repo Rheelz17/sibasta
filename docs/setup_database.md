@@ -142,3 +142,24 @@ PERINGATAN: `--reset` menghapus database lokal yang ada sebelum membuat ulang. S
 - Jangan meletakkan file SQLite di folder sinkronisasi cloud atau network drive untuk diakses langsung oleh beberapa komputer.
 - Untuk akses beberapa perangkat, satu komputer menjalankan Flask dan SQLite; perangkat lain mengakses Flask lewat jaringan lokal. Jangan biarkan setiap perangkat membuka file `.db` yang sama secara langsung.
 - Jangan commit `.db`, `.db-wal`, atau `.db-shm` ke GitHub.
+
+## 11. Menjalankan pengujian
+
+Pengujian menggunakan pytest dan database sementara
+yang dibuat dari database/schema.sql.
+
+Jalankan seluruh pengujian:
+
+python -m pytest tests/ -v
+
+Database pengujian tidak menggunakan
+instance/sibasta.db sehingga data pengembangan
+tidak terpengaruh.
+
+Struktur folder pengujian:
+
+tests/
+├── conftest.py
+├── test_health_categories.py
+├── test_transactions.py
+└── test_csv.py
