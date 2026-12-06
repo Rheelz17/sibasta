@@ -53,7 +53,7 @@ http://127.0.0.1:5000/api/v1
 - Berat menggunakan kilogram (kg).
 - Harga menggunakan rupiah per kg (integer).
 - ID pada path (`{transaction_id}`) adalah primary key internal SQLite (`transaksi.id`), bukan `id_transaksi` yang terlihat pengguna.
-- Endpoint GET untuk daftar mendukung `page` (default 1) dan `per_page` (default 20, maksimum 100) jika relevan.
+- Endpoint GET untuk daftar mendukung `page` (default 1) dan `per_page` (default 10, maksimum 100) jika relevan.
 - Seluruh query analitik membaca data dari database yang sama; frontend tidak menghitung ulang indikator utama.
 
 ## 2. Health dan kategori
@@ -141,7 +141,43 @@ Contoh respons:
         ]
       }
     ],
-    "pagination": {"page": 1, "per_page": 20, "total": 1, "pages": 1}
+    "pagination": {"page": 1, "per_page": 10, "total": 1, "pages": 1, "detail_total": 2}
+  }
+}
+```
+Keterangan pagination:
+- total: jumlah header transaksi yang sesuai filter.
+- detail_total: jumlah seluruh detail dari transaksi
+  yang sesuai filter.
+- page: halaman transaksi yang sedang ditampilkan.
+- per_page: jumlah transaksi per halaman.
+
+Pagination dilakukan berdasarkan transaksi,
+bukan jumlah baris detail yang ditampilkan frontend.
+
+### GET `/api/v1/transactions/next-code`
+Menghasilkan saran ID transaksi otomatis dengan format TR001,
+TR002, dan seterusnya.
+
+Nomor ditentukan berdasarkan jumlah transaksi yang saat ini
+tersimpan di database, termasuk transaksi manual dan hasil impor CSV.
+
+Jumlah yang dihitung adalah jumlah header transaksi unik,
+bukan jumlah detail kategori.
+
+Contoh:
+- 0 transaksi: TR001
+- 40 transaksi: TR041
+
+Endpoint hanya memberikan saran ID, bukan reservasi.
+Constraint UNIQUE pada database tetap menjadi pengaman duplikasi.
+
+Respons sukses:
+```json
+{
+  "success": true,
+  "data": {
+    "id_transaksi": "TR041"
   }
 }
 ```
@@ -209,6 +245,8 @@ Ekspor mengikuti filter tanggal/kategori jika parameter diberikan.
 Field:
 - `file`: file CSV.
 - `mode`: `replace` atau `append`.
+- `confirm_replace`: wajib bernilai `true` jika mode `replace`.
+Mode `replace` ditolak jika konfirmasi tidak diberikan.
 
 Ketentuan:
 
@@ -339,3 +377,4 @@ Mengembalikan objek gabungan yang dibutuhkan halaman laporan: metadata periode, 
 - Tanggal dikirim sebagai string ISO `YYYY-MM-DD`.
 - Nilai opsional yang tidak tersedia dikirim sebagai `null`, bukan angka 0.
 - Error tidak boleh mengungkap traceback atau path lokal kepada pengguna.
+

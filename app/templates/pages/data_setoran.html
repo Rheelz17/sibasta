@@ -1,0 +1,120 @@
+<!-- Modul Anggota 1. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page active" id="page-data">
+    <div class="page-title-row">
+    <div>
+        <h1 class="page-title">Data setoran</h1>
+        <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor CSV.</p>
+    </div>
+    <div class="toolbar">
+        <div class="radio-tabs" id="dataSubTabs">
+        <button type="button" class="active" data-tab="crud">▤ Daftar Setoran</button>
+        <button type="button" class="btn-tab" data-tab="csv">⇧ Impor / Ekspor CSV</button>
+        </div>
+    </div>
+    </div>
+
+    <div id="globalDataAlert"></div>
+
+    <!-- SUBTAB A: DAFTAR SETORAN -->
+    <div id="subtab-crud">
+    <div class="card card-pad">
+        <!-- Baris 1: Judul & Aksi Utama / Sekunder -->
+        <div class="crud-top-bar">
+        <div>
+            <h3 class="card-title">Catatan transaksi setoran</h3>
+            <div class="card-sub" id="dataTableNote">Menampilkan rincian transaksi tersimpan</div>
+        </div>
+        <div class="crud-actions">
+            <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn">＋ Catat Setoran</button>
+            <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor CSV</button>
+            <span class="divider-v"></span>
+        </div>
+        </div>
+
+        <!-- Baris 2: Kotak Pencarian & Filter Periode / Kategori -->
+        <div class="filter-box">
+        <div class="filter-row">
+            <div class="search-wrap">
+            <span class="search-ico">⌕</span>
+            <input class="field" id="tableSearch" placeholder="Cari ID transaksi, nasabah, atau catatan...">
+            </div>
+            <select class="select filter-select" id="tablePeriodFilter" aria-label="Filter periode">
+            <option value="all">Semua periode</option>
+            <option value="7d">7 hari terakhir</option>
+            <option value="30d">30 hari terakhir</option>
+            </select>
+            <select class="select filter-select" id="tableCatFilter" aria-label="Filter kategori">
+            <option value="all">Semua kategori</option>
+            </select>
+            <button type="button" class="btn btn-xs" id="resetTableFilters" style="display:none">✕ Reset filter</button>
+        </div>
+        <div class="filter-summary-strip" id="filterSummaryStrip"></div>
+        </div>
+
+        <div id="dataTable"></div>
+        <div class="pagination" id="dataPagination"></div>
+        <div class="footer-note" id="dataTableFooter"></div>
+    </div>
+    </div>
+
+    <!-- SUBTAB B: IMPOR / EKSPOR CSV -->
+    <div id="subtab-csv" style="display:none">
+    <div class="grid equal-col">
+        <div class="card card-pad">
+        <div class="card-head">
+            <div>
+            <h3 class="card-title">Unggah dataset CSV</h3>
+            <div class="card-sub">Gunakan CSV dengan format kolom standar SIBASTA</div>
+            </div>
+        </div>
+
+        <div id="csvUploadArea">
+            <div class="input-row" style="margin-bottom:12px">
+            <span class="input-label">Mode impor:</span>
+            <label class="small"><input type="radio" name="importMode" value="replace"> Ganti seluruh data saat ini</label>
+            <label class="small"><input type="radio" name="importMode" value="append" checked> Tambahkan ke data saat ini</label>
+            </div>
+            <div class="upload-zone" id="dropZone">
+            <div class="upload-icon">⇧</div>
+            <h3>Letakkan file CSV di sini</h3>
+            <p>atau pilih file dari perangkat. File akan dikirim ke server SIBASTA untuk divalidasi dan diproses menggunakan database.</p>
+            <div class="toolbar" style="justify-content:center">
+                <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file CSV</button>
+                <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template CSV</button>
+            </div>
+            <input type="file" id="pageFile" accept=".csv,text/csv" hidden />
+            </div>
+        </div>
+
+        <div id="csvUploadedArea" style="display:none"></div>
+        <div id="uploadMessage"></div>
+        </div>
+
+        <div class="card card-pad">
+        <div class="card-head">
+            <div>
+            <h3 class="card-title">Format kolom CSV</h3>
+            <div class="card-sub">Satu baris mewakili satu rincian kategori dalam transaksi</div>
+            </div>
+            <span class="pill pill-green">Format standar</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+            <thead><tr><th>Nama kolom</th><th>Status</th><th>Keterangan</th></tr></thead>
+            <tbody>
+                <tr><td><strong>tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi (YYYY-MM-DD)</td></tr>
+                <tr><td><strong>id_transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID transaksi unik</td></tr>
+                <tr><td><strong>kategori_sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Jenis sampah</td></tr>
+                <tr><td><strong>berat_kg</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Berat dalam kilogram (&gt; 0)</td></tr>
+                <tr><td><strong>jumlah_unit</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Jumlah barang / unit (bilangan bulat ≥ 1)</td></tr>
+                <tr><td><strong>kode_nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kode anonim nasabah</td></tr>
+                <tr><td><strong>harga_per_kg</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Harga acuan per kilogram</td></tr>
+                <tr><td><strong>catatan</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Catatan singkat, maksimal 120 karakter</td></tr>
+            </tbody>
+            </table>
+        </div>
+        <div class="footer-note">Kolom wajib harus tersedia. Unduh template CSV untuk melihat contoh struktur yang benar.</div>
+        </div>
+    </div>
+    </div>
+</section>

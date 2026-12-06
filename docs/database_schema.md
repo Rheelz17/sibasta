@@ -71,7 +71,7 @@ Constraint `UNIQUE(transaksi_id, kategori_id)` mengikuti prototipe: satu kategor
 
 Constraint database membantu menjaga integritas, tetapi validasi lengkap tetap dilakukan di backend Python:
 
-1. `id_transaksi` wajib, diubah menjadi huruf kapital, 2–20 karakter, hanya huruf A–Z, angka, `_`, dan `-`, serta unik.
+1. `id_transaksi` wajib, diubah menjadi huruf kapital, 2–20 karakter, hanya huruf A–Z, angka, `_`, dan `-`, serta unik. ID transaksi yang terlihat pengguna memiliki format saran otomatis TR001, TR002, dan seterusnya. Nomor saran dihitung oleh service backend berdasarkan jumlah header transaksi yang saat ini tersimpan, termasuk hasil impor CSV. Penghitungan tersebut merupakan aturan aplikasi, bukan mekanisme autoincrement pada id_transaksi. Primary key internal transaksi.id tetap menggunakan autoincrement SQLite.
 2. Tanggal wajib dalam format valid `YYYY-MM-DD`, tidak sebelum tahun 2000, dan tidak boleh di masa depan.
 3. `kode_nasabah` opsional; jika diisi gunakan huruf kapital, 2–20 karakter, hanya huruf A–Z, angka, `_`, dan `-`.
 4. Berat wajib angka > 0 dan maksimal 10.000 kg per rincian.

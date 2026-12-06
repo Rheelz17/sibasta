@@ -1,0 +1,212 @@
+
+from flask import Blueprint, jsonify, request, current_app
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from ..extensions import db
+
+from ..services.errors import ApiError
+
+from ..services.validators import (
+    validate_transaction_filters
+)
+
+from ..services.transaction_service import (
+    get_transaction_list,
+    get_transaction_by_id,
+    create_transaction,
+    update_transaction,
+    delete_transaction,
+    get_next_transaction_code
+)
+
+
+bp = Blueprint(
+    "transactions",
+    __name__,
+    url_prefix="/api/v1"
+)
+
+
+def _error_response(error):
+    """Membuat response error sesuai kontrak API."""
+
+    return jsonify({
+        "success": False,
+        "error": {
+            "code": error.error_code,
+            "message": error.message,
+            "details": error.details
+        }
+    }), error.status_code
+
+
+def _internal_error_response():
+    """Menangani kesalahan internal database/server."""
+
+    db.session.rollback()
+
+    current_app.logger.exception(
+        "Terjadi kesalahan internal pada API transaksi."
+    )
+
+    return jsonify({
+        "success": False,
+        "error": {
+            "code": "INTERNAL_ERROR",
+            "message": "Terjadi kesalahan internal pada server.",
+            "details": []
+        }
+    }), 500
+
+
+# =====================================================
+# GET /api/v1/transactions
+# =====================================================
+
+@bp.route("/transactions", methods=["GET"])
+def list_transactions():
+
+    try:
+        filters = validate_transaction_filters(
+            request.args
+        )
+
+        result = get_transaction_list(filters)
+
+        return jsonify({
+            "success": True,
+            "data": result
+        }), 200
+
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+
+# =====================================================
+# GET /api/v1/transactions/next-code
+# =====================================================
+
+@bp.route("/transactions/next-code", methods=["GET"])
+def next_transaction_code():
+    try:
+        return jsonify({
+            "success": True,
+            "data": {
+                "id_transaksi": get_next_transaction_code()
+            }
+        }), 200
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# GET /api/v1/transactions/<id>
+# =====================================================
+
+@bp.route("/transactions/<int:transaction_id>", methods=["GET"])
+def show_transaction(transaction_id):
+
+    try:
+        result = get_transaction_by_id(
+            transaction_id
+        )
+
+        return jsonify({
+            "success": True,
+            "data": result
+        }), 200
+
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# POST /api/v1/transactions
+# =====================================================
+
+@bp.route("/transactions", methods=["POST"])
+def store_transaction():
+
+    try:
+        payload = request.get_json(silent=True)
+
+        result = create_transaction(payload)
+
+        return jsonify({
+            "success": True,
+            "message": "Transaksi berhasil dibuat.",
+            "data": result
+        }), 201
+
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# PUT /api/v1/transactions/<id>
+# =====================================================
+
+@bp.route("/transactions/<int:transaction_id>", methods=["PUT"])
+def edit_transaction(transaction_id):
+
+    try:
+        payload = request.get_json(silent=True)
+
+        result = update_transaction(
+            transaction_id,
+            payload
+        )
+
+        return jsonify({
+            "success": True,
+            "message": "Transaksi berhasil diperbarui.",
+            "data": result
+        }), 200
+
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# DELETE /api/v1/transactions/<id>
+# =====================================================
+
+@bp.route("/transactions/<int:transaction_id>", methods=["DELETE"])
+def remove_transaction(transaction_id):
+
+    try:
+        result = delete_transaction(
+            transaction_id
+        )
+
+        return jsonify({
+            "success": True,
+            "message": "Transaksi berhasil dihapus.",
+            "data": result
+        }), 200
+
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()

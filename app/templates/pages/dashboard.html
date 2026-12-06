@@ -1,0 +1,89 @@
+<!-- Modul Anggota 2. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page" id="page-dashboard">
+    <div class="page-title-row">
+    <div>
+        <h1 class="page-title">Ringkasan bank sampah</h1>
+        <p class="page-desc">Pantau kondisi setoran dan eksplorasi rincian statistik melalui grafik interaktif.</p>
+    </div>
+    <div class="date-filter">
+        <select class="select" id="globalPeriod" aria-label="Filter periode global">
+        <option value="all">Semua periode</option>
+        <option value="4">4 minggu terakhir</option>
+        <option value="8">8 minggu terakhir</option>
+        </select>
+        <button type="button" class="btn btn-soft" id="dashDownloadReport">↓ Ekspor Laporan PDF</button>
+    </div>
+    </div>
+
+    <div class="grid kpi-grid" id="dashboardKpis"></div>
+
+    <!-- Baris 1: Grafik Tren Setoran + Pencapaian Target -->
+    <div class="grid two-col" style="margin-bottom:16px">
+    <div class="card card-pad">
+        <div class="card-head">
+        <div>
+            <h3 class="card-title">Perkembangan berat setoran</h3>
+            <div class="card-sub">Klik titik pada grafik untuk melihat rincian periode</div>
+        </div>
+        <div class="radio-tabs" id="dashTrendGranularity">
+            <button type="button" class="active" data-gran="week">Mingguan</button>
+            <button type="button" data-gran="month">Bulanan</button>
+        </div>
+        </div>
+        <div class="chart-wrap" id="dashboardTrend"></div>
+        <div id="dashboardPeriodDetail"></div>
+    </div>
+
+    <div class="card card-pad">
+        <div class="card-head">
+        <div>
+            <h3 class="card-title">Pencapaian target pengumpulan</h3>
+            <div class="card-sub">Berdasarkan data mingguan yang tersedia</div>
+        </div>
+        <span class="pill pill-amber">Probabilitas empiris</span>
+        </div>
+        <div class="input-row" style="margin-bottom:15px">
+        <label class="input-label" for="dashTarget">Target per minggu</label>
+        <input class="field range-input" type="number" min="0" step="0.5" id="dashTarget" value="20">
+        <span class="small muted">kg</span>
+        </div>
+        <div id="dashboardTarget"></div>
+    </div>
+    </div>
+
+    <!-- Baris 2: Grafik Batang Komposisi Sampah Anorganik + Panel Drill-Down -->
+    <div class="card card-pad" style="margin-bottom:16px">
+    <div class="card-head">
+        <div>
+        <h3 class="card-title">Komposisi sampah anorganik (Interaktif Drill-Down)</h3>
+        <div class="card-sub">Klik salah satu batang kategori untuk menampilkan statistik rincian dan tren mingguannya</div>
+        </div>
+        <div class="toolbar">
+        <select class="select" id="dashCompMode" style="font-size:11px;padding:7px 10px" aria-label="Dasar komposisi">
+            <option value="weight">Berdasarkan berat (kg)</option>
+            <option value="count">Berdasarkan frekuensi setoran</option>
+            <option value="units">Berdasarkan jumlah unit</option>
+        </select>
+        <button type="button" class="mini-link" data-goto="composition">Lihat detail penuh →</button>
+        </div>
+    </div>
+    <div class="grid two-col">
+        <div class="chart-wrap" id="dashboardCompChart"></div>
+        <div class="drilldown-panel" id="dashboardDrilldown"></div>
+    </div>
+    </div>
+
+    <!-- Baris 3: Ringkasan Informasi Utama -->
+    <div class="card card-pad">
+    <div class="card-head">
+        <div>
+        <h3 class="card-title">Informasi utama</h3>
+        <div class="card-sub">Ringkasan otomatis berdasarkan dataset yang sedang aktif</div>
+        </div>
+        <span class="pill pill-green">Ringkasan data</span>
+    </div>
+    <div id="dashboardInsights" class="grid equal-col" style="gap:10px"></div>
+    </div>
+
+    <div class="footer-note">Catatan: hasil di atas dihitung dari dataset yang sedang aktif dan otomatis diperbarui setiap kali data ditambah, diubah, dihapus, atau diunggah.</div>
+</section>
