@@ -12,12 +12,8 @@
         <div class="content">
             {% include "pages/dashboard.html" %}
             {% include "pages/data_setoran.html" %}
-            {% for key, title, container in [('customers', 'Nasabah', 'customerDirectory'), ('categories', 'Jenis sampah', 'categoryDirectory')] %}
-            <section class="page" id="page-{{ key }}">
-                <div class="page-title-row"><h1 class="page-title">{{ title }}</h1></div>
-                <div class="card card-pad" id="{{ container }}"></div>
-            </section>
-            {% endfor %}
+            {% include "pages/nasabah.html" %}
+            {% include "pages/jenis_sampah.html" %}
             {% include "pages/komposisi.html" %}
             {% include "pages/statistik.html" %}
             {% include "pages/probabilitas.html" %}
@@ -29,6 +25,8 @@
 
 {% include "components/modals/create_transaction.html" %}
 {% include "components/modals/edit_transaction.html" %}
+{% include "components/modals/customer_form.html" %}
+{% include "components/modals/category_form.html" %}
 {% include "components/modals/confirmation.html" %}
 {% include "components/print_frame.html" %}
 {% include "components/toast.html" %}

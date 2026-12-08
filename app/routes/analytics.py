@@ -47,7 +47,7 @@ def dashboard():
 
 @bp.get("/composition")
 def composition():
-    return jsonify(success=True, data=analytics.composition(dataset(), option("metric", ("weight", "count", "units"))))
+    return jsonify(success=True, data=analytics.composition(dataset(), option("metric", ("weight", "count"))))
 
 
 @bp.get("/trends")

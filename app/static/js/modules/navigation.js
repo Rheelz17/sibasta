@@ -1,4 +1,4 @@
-import { exportCSV } from "../api.js";
+import { exportExcel } from "../api.js";
 
 const mobile = window.matchMedia("(max-width: 760px)");
 const PAGE_TITLES = {
@@ -77,7 +77,7 @@ export function initNavigation(notify) {
     byId("topUpload").addEventListener("click", openImport);
     byId("sidebarImport").addEventListener("click", openImport);
     byId("sidebarExport").addEventListener("click", async () => {
-        try { await exportCSV(); }
+        try { await exportExcel(); }
         catch (error) { notify(error.message); }
     });
 

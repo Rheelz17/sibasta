@@ -1,4 +1,4 @@
-"""Inisialisasi atau migrasikan SQLite lokal beserta data contoh prototipe v5."""
+"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v3."""
 from __future__ import annotations
 
 import argparse
@@ -33,7 +33,7 @@ def load_customers(db):
 
 
 def migrate_v1(db):
-    # Gunakan definisi tabel transaksi v2 yang sama dengan instalasi baru.
+    # Gunakan definisi skema terbaru yang sama dengan instalasi baru.
     seq = db.execute("SELECT seq FROM sqlite_sequence WHERE name='transaksi'").fetchone()
     db.execute("CREATE TEMP TABLE transaksi_v1 AS SELECT * FROM transaksi")
     db.execute("DROP TABLE transaksi")
@@ -59,6 +59,92 @@ def migrate_v1(db):
         ("#8a877d", "Lainnya", "#89968e"),
     ])
 
+
+
+def migrate_v2_to_v3(db):
+    """
+    Migrasikan detail_transaksi v2 ke v3 dengan menghapus jumlah_unit.
+
+    Seluruh kolom lain, ID detail, foreign key, constraint, dan index
+    dipertahankan. Migrasi dijalankan di dalam transaksi oleh
+    initialize_database(), dengan foreign key sementara dinonaktifkan.
+    """
+
+    columns = {
+        row[1]
+        for row in db.execute("PRAGMA table_info(detail_transaksi)").fetchall()
+    }
+
+    if not columns:
+        raise RuntimeError("Tabel detail_transaksi tidak ditemukan pada database v2.")
+
+    if "jumlah_unit" not in columns:
+        raise RuntimeError(
+            "Database ditandai v2 tetapi kolom jumlah_unit tidak ditemukan. "
+            "Periksa skema database sebelum melanjutkan migrasi."
+        )
+
+    old_sequence_row = db.execute(
+        "SELECT seq FROM sqlite_sequence WHERE name = 'detail_transaksi'"
+    ).fetchone()
+    old_sequence = old_sequence_row[0] if old_sequence_row else 0
+
+    db.execute("""
+        CREATE TABLE detail_transaksi_v3 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            transaksi_id INTEGER NOT NULL,
+            kategori_id INTEGER NOT NULL,
+            berat_kg NUMERIC NOT NULL CHECK (berat_kg > 0 AND berat_kg <= 10000),
+            harga_per_kg INTEGER,
+            catatan TEXT NOT NULL DEFAULT '',
+            FOREIGN KEY (transaksi_id) REFERENCES transaksi(id) ON DELETE CASCADE,
+            FOREIGN KEY (kategori_id) REFERENCES kategori_sampah(id) ON DELETE RESTRICT,
+            UNIQUE (transaksi_id, kategori_id),
+            CHECK (harga_per_kg IS NULL OR harga_per_kg BETWEEN 0 AND 10000000),
+            CHECK (length(catatan) <= 120)
+        )
+    """)
+
+    db.execute("""
+        INSERT INTO detail_transaksi_v3
+            (id, transaksi_id, kategori_id, berat_kg, harga_per_kg, catatan)
+        SELECT id, transaksi_id, kategori_id, berat_kg, harga_per_kg, catatan
+        FROM detail_transaksi
+        ORDER BY id
+    """)
+
+    db.execute("DROP TABLE detail_transaksi")
+    db.execute("ALTER TABLE detail_transaksi_v3 RENAME TO detail_transaksi")
+
+    db.execute("""
+        CREATE INDEX idx_detail_transaksi_transaksi_id
+        ON detail_transaksi(transaksi_id)
+    """)
+    db.execute("""
+        CREATE INDEX idx_detail_transaksi_kategori_id
+        ON detail_transaksi(kategori_id)
+    """)
+
+    # Mempertahankan sqlite_sequence lama, termasuk bila pernah ada baris
+    # detail yang dihapus sehingga seq lebih besar daripada MAX(id).
+    current_sequence = db.execute(
+        "SELECT seq FROM sqlite_sequence WHERE name = 'detail_transaksi'"
+    ).fetchone()
+    if current_sequence:
+        db.execute(
+            "UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name = 'detail_transaksi'",
+            (old_sequence,),
+        )
+    elif old_sequence:
+        db.execute(
+            "INSERT INTO sqlite_sequence(name, seq) VALUES ('detail_transaksi', ?)",
+            (old_sequence,),
+        )
+
+    db.execute(
+        "INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', '3')"
+    )
+    db.execute("PRAGMA user_version = 3")
 
 def load_sample_transactions(db):
     categories = dict(db.execute("SELECT lower(nama), id FROM kategori_sampah"))
@@ -109,7 +195,9 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
             apply_schema(db)
         elif version == 1:
             migrate_v1(db)
-        elif version != 2:
+        elif version == 2:
+            migrate_v2_to_v3(db)
+        elif version != 3:
             raise ValueError(f"Versi skema database tidak dikenali: {version}")
 
         seeded = db.execute("SELECT 1 FROM schema_meta WHERE key='contoh_v5'").fetchone()
@@ -123,7 +211,7 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
         if errors:
             raise RuntimeError(f"Foreign key check gagal: {errors}")
 
-    print(f"Database SIBASTA v2 siap digunakan: {db_file}")
+    print(f"Database SIBASTA v3 siap digunakan: {db_file}")
 
 
 if __name__ == "__main__":

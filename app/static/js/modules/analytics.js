@@ -1,4 +1,4 @@
-import { getAnalytics, getCategories, getCustomers } from "../api.js";
+import { getAnalytics } from "../api.js";
 import { $, escapeHtml as esc, formatWeight as kg, formatPrice as rp } from "./data-state.js";
 import { lineChart, barChart, table, emptyChart, number, color } from "./analytics-charts.js";
 
@@ -117,10 +117,6 @@ const pages = {
     dashboard: {load: () => getAnalytics("dashboard", {weeks:$("globalPeriod").value}), render:renderDashboard},
     composition: {load: () => getAnalytics("composition", {weeks:$("compositionPeriod").value, metric:state.compositionMetric}), render:renderComposition},
     trends: {load: () => getAnalytics("trends", {weeks:$("globalPeriod").value, periods:$("trendPeriod").value, granularity:$("trendGranularity").value}), render:renderTrends},
-    customers: {load:getCustomers, render: rows => { $("customerDirectory").innerHTML = table(["Kode","Nama","Alamat","Telepon","Status"],
-        rows.map(c => [c.kode,c.nama,c.alamat || "—",c.telepon || "—",c.status])); }},
-    categories: {load:getCategories, render: rows => { $("categoryDirectory").innerHTML = table(["Jenis sampah","Harga acuan per kg"],
-        rows.map(c => [c.nama,rp(c.harga_default_per_kg)])); }},
 };
 
 async function refresh() {

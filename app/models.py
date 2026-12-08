@@ -227,11 +227,6 @@ class TransactionDetail(db.Model):
         nullable=False
     )
 
-    jumlah_unit = db.Column(
-        db.Integer,
-        nullable=True
-    )
-
     harga_per_kg = db.Column(
         db.Integer,
         nullable=True
@@ -264,11 +259,6 @@ class TransactionDetail(db.Model):
 
         db.CheckConstraint(
             "berat_kg > 0 AND berat_kg <= 10000"
-        ),
-
-        db.CheckConstraint(
-            "jumlah_unit IS NULL OR "
-            "jumlah_unit BETWEEN 1 AND 100000"
         ),
 
         db.CheckConstraint(

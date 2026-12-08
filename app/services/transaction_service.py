@@ -4,7 +4,6 @@ from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import Category, Customer, Transaction, TransactionDetail
-from .customer_service import ensure_customer
 
 from .errors import (
     ValidationError,
@@ -27,6 +26,33 @@ def _transaction_query():
         )
     )
 
+def _validate_transaction_customer(
+    customer_code,
+    current_code=None
+):
+    """
+    Memastikan nasabah tersedia dan aktif.
+
+    Nasabah nonaktif hanya boleh dipertahankan
+    jika merupakan nasabah transaksi sebelumnya.
+    """
+
+    customer = db.session.get(Customer, customer_code)
+
+    if customer is None:
+        raise ValidationError(
+            "Nasabah tidak ditemukan."
+        )
+
+    if (
+        customer.status != "Aktif"
+        and customer_code != current_code
+    ):
+        raise ValidationError(
+            "Nasabah sudah tidak aktif dan tidak dapat dipilih untuk transaksi baru."
+        )
+
+    return customer
 
 def _serialize_transaction(transaction):
     """Mengubah model transaksi menjadi dictionary JSON."""
@@ -34,19 +60,42 @@ def _serialize_transaction(transaction):
     details = []
 
     for detail in transaction.details:
+        weight = float(detail.berat_kg)
+        price = detail.harga_per_kg
+
+        item_value = (
+            round(weight * price, 2)
+            if price is not None
+            else None
+        )
+
         details.append({
             "id": detail.id,
             "kategori_id": detail.kategori_id,
             "kategori_sampah": detail.category.nama,
             "warna": detail.category.warna,
-            "berat_kg": float(detail.berat_kg),
-            "jumlah_unit": detail.jumlah_unit,
-            "harga_per_kg": detail.harga_per_kg,
+            "berat_kg": weight,
+            "harga_per_kg": price,
+            "nilai_setoran": item_value,
             "catatan": detail.catatan
         })
 
     total_weight = sum(
         detail["berat_kg"] for detail in details
+    )
+
+    priced_values = [
+        detail["nilai_setoran"]
+        for detail in details
+        if detail["nilai_setoran"] is not None
+    ]
+
+    # Total hanya ditampilkan jika seluruh detail
+    # memiliki harga yang tersedia.
+    total_value = (
+        sum(priced_values)
+        if len(priced_values) == len(details)
+        else None
     )
 
     return {
@@ -57,15 +106,25 @@ def _serialize_transaction(transaction):
         "nama_nasabah": transaction.customer.nama if transaction.customer else None,
         "sumber": transaction.sumber,
         "total_berat_kg": total_weight,
+        "total_nilai": total_value,
         "details": details
     }
 
 
-def _validate_active_categories(items):
+def _resolve_transaction_items(
+    items,
+    allowed_inactive_category_ids=None
+):
     """
-    Memastikan semua kategori yang dipilih tersedia
-    dan masih aktif.
+    Memvalidasi kategori dan menentukan harga per kg.
+
+    Kategori nonaktif hanya boleh dipertahankan
+    apabila sudah digunakan pada transaksi yang diedit.
     """
+
+    allowed_inactive_category_ids = (
+        allowed_inactive_category_ids or set()
+    )
 
     category_ids = [
         item["kategori_id"]
@@ -83,6 +142,7 @@ def _validate_active_categories(items):
         for category in categories
     }
 
+    resolved_items = []
     errors = []
 
     for index, item in enumerate(items):
@@ -93,21 +153,51 @@ def _validate_active_categories(items):
         if category is None:
             errors.append({
                 "field": f"items[{index}].kategori_id",
-                "message": "Kategori tidak ditemukan."
+                "message": "Jenis sampah tidak ditemukan."
             })
+            continue
 
-        elif category.aktif != 1:
+        # Kategori nonaktif tidak boleh digunakan
+        # kecuali kategori yang memang sudah ada
+        # pada transaksi lama yang sedang diedit.
+        if (
+            category.aktif != 1
+            and category.id not in allowed_inactive_category_ids
+        ):
             errors.append({
                 "field": f"items[{index}].kategori_id",
-                "message": "Kategori sudah tidak aktif."
+                "message": "Jenis sampah sudah tidak aktif."
             })
+
+        # Harga yang diinput pengguna menjadi prioritas.
+        price = item["harga_per_kg"]
+
+        # Jika kosong, gunakan harga default kategori.
+        if price is None:
+            price = category.harga_default_per_kg
+
+        # Jika keduanya tidak tersedia, tolak.
+        if price is None:
+            errors.append({
+                "field": f"items[{index}].harga_per_kg",
+                "message": (
+                    "Harga per kg wajib diisi karena "
+                    "harga default jenis sampah belum tersedia."
+                )
+            })
+
+        resolved_items.append({
+            **item,
+            "harga_per_kg": price
+        })
 
     if errors:
         raise ValidationError(
-            "Terdapat kategori yang tidak valid.",
+            "Terdapat data kategori atau harga yang tidak valid.",
             details=errors
         )
 
+    return resolved_items
 
 def get_transaction_list(filters):
     """
@@ -137,6 +227,13 @@ def get_transaction_list(filters):
                 == filters["category_id"]
             )
         )
+        
+    # Filter nasabah
+    if filters["kode_nasabah"]:
+        conditions.append(
+            Transaction.kode_nasabah
+            == filters["kode_nasabah"]
+        )
 
     # Pencarian ID transaksi, nasabah, dan catatan
     keyword = filters["q"]
@@ -152,7 +249,9 @@ def get_transaction_list(filters):
                 Transaction.customer.has(Customer.nama.ilike(pattern)),
 
                 Transaction.details.any(
-                    TransactionDetail.catatan.ilike(pattern)
+                    TransactionDetail.category.has(
+                        Category.nama.ilike(pattern)
+                    )
                 )
             )
         )
@@ -278,7 +377,13 @@ def create_transaction(payload):
 
     data = validate_transaction_payload(payload)
 
-    _validate_active_categories(data["items"])
+    _validate_transaction_customer(
+        data["kode_nasabah"]
+    )
+
+    data["items"] = _resolve_transaction_items(
+        data["items"]
+    )
 
     # Periksa ID transaksi duplikat
     existing = db.session.execute(
@@ -301,7 +406,6 @@ def create_transaction(payload):
 
     try:
         # Tambahkan header
-        ensure_customer(data["kode_nasabah"])
         db.session.add(transaction)
 
         db.session.flush()
@@ -313,7 +417,6 @@ def create_transaction(payload):
                 transaksi_id=transaction.id,
                 kategori_id=item["kategori_id"],
                 berat_kg=item["berat_kg"],
-                jumlah_unit=item["jumlah_unit"],
                 harga_per_kg=item["harga_per_kg"],
                 catatan=item["catatan"]
             )
@@ -349,7 +452,22 @@ def update_transaction(transaction_id, payload):
 
     data = validate_transaction_payload(payload)
 
-    _validate_active_categories(data["items"])
+    # Kategori yang sudah digunakan transaksi lama
+    # boleh dipertahankan meskipun sekarang nonaktif.
+    allowed_inactive_category_ids = {
+        detail.kategori_id
+        for detail in transaction.details
+    }
+
+    _validate_transaction_customer(
+        data["kode_nasabah"],
+        current_code=transaction.kode_nasabah
+    )
+
+    data["items"] = _resolve_transaction_items(
+        data["items"],
+        allowed_inactive_category_ids=allowed_inactive_category_ids
+    )
 
     # Periksa ID duplikat, kecuali transaksi yang sedang diedit
     existing = db.session.execute(
@@ -366,7 +484,6 @@ def update_transaction(transaction_id, payload):
 
     try:
         # Perbarui header
-        ensure_customer(data["kode_nasabah"])
         transaction.id_transaksi = data["id_transaksi"]
         transaction.tanggal = data["tanggal"]
         transaction.kode_nasabah = data["kode_nasabah"]
@@ -387,7 +504,6 @@ def update_transaction(transaction_id, payload):
                 transaksi_id=transaction.id,
                 kategori_id=item["kategori_id"],
                 berat_kg=item["berat_kg"],
-                jumlah_unit=item["jumlah_unit"],
                 harga_per_kg=item["harga_per_kg"],
                 catatan=item["catatan"]
             )

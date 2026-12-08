@@ -23,7 +23,6 @@ def make_payload(code, category_ids, items=None, transaction_date=None):
             {
                 "kategori_id": category_ids["Plastik"],
                 "berat_kg": 2.5,
-                "jumlah_unit": 10,
                 "harga_per_kg": 3000,
                 "catatan": "Botol plastik",
             }
@@ -60,14 +59,12 @@ def test_a1_02_create_transaction_with_multiple_details(client, category_ids):
             {
                 "kategori_id": category_ids["Plastik"],
                 "berat_kg": 2.5,
-                "jumlah_unit": 10,
                 "harga_per_kg": 3000,
                 "catatan": "Botol plastik",
             },
             {
                 "kategori_id": category_ids["Kertas"],
                 "berat_kg": 1.5,
-                "jumlah_unit": None,
                 "harga_per_kg": 1500,
                 "catatan": "Kertas bekas",
             },

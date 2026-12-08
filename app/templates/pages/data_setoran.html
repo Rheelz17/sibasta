@@ -3,12 +3,12 @@
     <div class="page-title-row">
     <div>
         <h1 class="page-title">Data setoran</h1>
-        <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor CSV.</p>
+        <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor Excel.</p>
     </div>
     <div class="toolbar">
         <div class="radio-tabs" id="dataSubTabs">
         <button type="button" class="active" data-tab="crud">Daftar setoran</button>
-        <button type="button" class="btn-tab" data-tab="csv">Impor dan ekspor CSV</button>
+        <button type="button" class="btn-tab" data-tab="csv">Impor dan ekspor Excel</button>
         </div>
     </div>
     </div>
@@ -26,7 +26,7 @@
         </div>
         <div class="crud-actions">
             <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Catat setoran</button>
-            <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor CSV</button>
+            <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor Excel</button>
 
         </div>
         </div>
@@ -37,6 +37,21 @@
             <div class="search-wrap">
             <span class="search-ico"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span>
             <input class="field" id="tableSearch" aria-label="Cari setoran" placeholder="Cari ID transaksi, nasabah, atau catatan...">
+            </div>
+            <div class="filter-combo">
+                <div class="combo" id="cbCustFilter">
+                    <input
+                        class="field"
+                        type="text"
+                        role="combobox"
+                        aria-label="Filter nasabah"
+                        aria-expanded="false"
+                        autocomplete="off"
+                        placeholder="Semua nasabah"
+                        value="Semua nasabah"
+                    >
+                    <div class="combo-list" hidden></div>
+                </div>
             </div>
             <select class="select filter-select" id="tablePeriodFilter" aria-label="Filter periode">
             <option value="all">Semua periode</option>
@@ -57,14 +72,14 @@
     </div>
     </div>
 
-    <!-- SUBTAB B: IMPOR / EKSPOR CSV -->
+    <!-- SUBTAB B: IMPOR / EKSPOR EXCEL -->
     <div id="subtab-csv" style="display:none">
     <div class="grid equal-col">
         <div class="card card-pad">
         <div class="card-head">
             <div>
-            <h3 class="card-title">Unggah dataset CSV</h3>
-            <div class="card-sub">Gunakan CSV dengan format kolom standar SIBASTA</div>
+            <h3 class="card-title">Unggah dataset Excel</h3>
+            <div class="card-sub">Gunakan template Excel (.xlsx) dengan format kolom standar SIBASTA</div>
             </div>
         </div>
 
@@ -76,13 +91,13 @@
             </div>
             <div class="upload-zone" id="dropZone">
             <div class="upload-icon">⇧</div>
-            <h3>Letakkan file CSV di sini</h3>
+            <h3>Letakkan file Excel (.xlsx) di sini</h3>
             <p>atau pilih file dari perangkat. File akan dikirim ke server SIBASTA untuk divalidasi dan diproses menggunakan database.</p>
             <div class="toolbar" style="justify-content:center">
-                <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file CSV</button>
-                <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template CSV</button>
+                <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file Excel</button>
+                <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template Excel</button>
             </div>
-            <input type="file" id="pageFile" accept=".csv,text/csv" hidden />
+            <input type="file" id="pageFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
             </div>
         </div>
 
@@ -93,8 +108,8 @@
         <div class="card card-pad">
         <div class="card-head">
             <div>
-            <h3 class="card-title">Format kolom CSV</h3>
-            <div class="card-sub">Satu baris mewakili satu rincian kategori dalam transaksi</div>
+            <h3 class="card-title">Format kolom Excel</h3>
+            <div class="card-sub">Satu baris mewakili satu rincian jenis sampah dalam transaksi</div>
             </div>
             <span class="pill pill-green">Format standar</span>
         </div>
@@ -102,18 +117,18 @@
             <table>
             <thead><tr><th>Nama kolom</th><th>Status</th><th>Keterangan</th></tr></thead>
             <tbody>
-                <tr><td><strong>tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi (YYYY-MM-DD)</td></tr>
-                <tr><td><strong>id_transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID transaksi unik</td></tr>
-                <tr><td><strong>kategori_sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Jenis sampah</td></tr>
-                <tr><td><strong>berat_kg</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Berat dalam kilogram (&gt; 0)</td></tr>
-                <tr><td><strong>jumlah_unit</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Jumlah barang / unit (bilangan bulat ≥ 1)</td></tr>
-                <tr><td><strong>kode_nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kode anonim nasabah</td></tr>
-                <tr><td><strong>harga_per_kg</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Harga acuan per kilogram</td></tr>
-                <tr><td><strong>catatan</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Catatan singkat, maksimal 120 karakter</td></tr>
+                <tr><td><strong>Tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi, format YYYY-MM-DD</td></tr>
+                <tr><td><strong>ID Transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID unik; gunakan ID yang sama untuk detail dalam satu transaksi</td></tr>
+                <tr><td><strong>Kode Nasabah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Kode terdaftar atau kode baru yang akan dibuat otomatis</td></tr>
+                <tr><td><strong>Nama Nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Digunakan jika kode nasabah belum terdaftar</td></tr>
+                <tr><td><strong>Jenis Sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih jenis terdaftar atau ketik jenis baru</td></tr>
+                <tr><td><strong>Berat (kg)</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Angka lebih dari 0 dan maksimal 10.000 kg</td></tr>
+                <tr><td><strong>Harga per kg (Rp)</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kosong berarti menggunakan harga default jenis sampah</td></tr>
+                <tr><td><strong>Catatan</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Catatan untuk masing-masing rincian, maksimal 120 karakter</td></tr>
             </tbody>
             </table>
         </div>
-        <div class="footer-note">Kolom wajib harus tersedia. Unduh template CSV untuk melihat contoh struktur yang benar.</div>
+        <div class="footer-note">Workbook berisi sheet Setoran, Petunjuk, Daftar Nasabah, dan Daftar Jenis Sampah. Dua sheet daftar berfungsi sebagai referensi dan tidak ikut diimpor.</div>
         </div>
     </div>
     </div>

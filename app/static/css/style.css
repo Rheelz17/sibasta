@@ -173,7 +173,7 @@ tbody tr:hover{background:#eff5f1}
 .range-input{width:120px}
 
 /* Unggah dan peringatan */
-.upload-zone{border:2px dashed #aab5a8;border-radius:12px;background:var(--surface-2);padding:30px 20px;text-align:center}
+.upload-zone{border:2px dashed #aab5a8;border-radius:12px;background:var(--surface-2);padding:30px 20px;text-align:center;margin-bottom: 16px;}
 .upload-zone.drag{background:#e3f0e9;border-color:var(--green)}
 .upload-icon{color:var(--green);display:grid;place-items:center;margin-bottom:8px}
 .upload-icon .i{width:36px;height:36px}
@@ -185,7 +185,7 @@ tbody tr:hover{background:#eff5f1}
 .alert{border-radius:8px;padding:12px 14px;font-size:14.5px;line-height:1.6;margin-top:12px;border-left:5px solid}
 .alert-info{background:#eaf3fa;color:#24506f;border-color:#2f7fbf}
 .alert-success{background:#e6f3eb;color:#1d5a3a;border-color:#2e9a68}
-.alert-warning{background:#fbf0d9;color:#6e4706;border-color:#c98a1b}
+.alert-warning{background:#fbf0d9;color:#6e4706;border-color:#c98a1b;margin-bottom:16px;}
 .alert-error{background:#fbe9e7;color:#8f2f28;border-color:var(--red)}
 .muted{color:var(--muted)}
 .small{font-size:13px}

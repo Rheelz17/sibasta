@@ -3,14 +3,21 @@ import pytest
 
 @pytest.fixture
 def deposits(client, category_ids):
-    def item(category, weight, price=None, units=None):
+    def item(category, weight, price=None):
         return {"kategori_id": category_ids[category], "berat_kg": weight,
-                "harga_per_kg": price, "jumlah_unit": units}
+                "harga_per_kg": price}
 
     rows = [
-        ("2024-03-31", "NS01", [item("Plastik", 2, 3000, 10), item("Kertas", 4)]),
-        ("2024-04-01", "NS01", [item("Plastik", 3, 0)]),
-        ("2024-04-01", None, [item("Kertas", 3, 1000)]),
+        ("2024-03-31", "NS01", [
+            item("Plastik", 2, 3000),
+            item("Kertas", 4)
+        ]),
+        ("2024-04-01", "NS01", [
+            item("Plastik", 3, 0)
+        ]),
+        ("2024-04-01", "NS01", [
+            item("Kertas", 3, 1000)
+        ]),
     ]
     for i, (day, customer, items) in enumerate(rows):
         response = client.post("/api/v1/transactions", json={
@@ -23,23 +30,21 @@ def test_dashboard_aggregates(client, deposits):
     data = client.get("/api/v1/dashboard?start_date=2024-03-31&end_date=2024-04-01").json["data"]
     assert (data["total_berat_kg"], data["jumlah_transaksi"], data["nasabah_aktif"]) == (12, 3, 1)
     assert data["kategori_dominan"] == "Kertas"
-    assert data["estimasi_nilai_kotor"] == 9000
-    assert data["berat_dengan_harga"] == 8
-    assert data["saldo_nasabah"] == 6000
-    assert data["penyetor_terbanyak"][0]["berat_kg"] == 9
+    assert data["estimasi_nilai_kotor"] == 15000
+    assert data["berat_dengan_harga"] == 12
+    assert data["penyetor_terbanyak"][0]["berat_kg"] == 12
     filtered = client.get("/api/v1/dashboard?start_date=2024-04-01").json["data"]
     assert filtered["total_berat_kg"] == 6
-    assert filtered["saldo_nasabah"] == 6000
 
 
-@pytest.mark.parametrize("metric,counts", [("weight", (5, 7)), ("count", (2, 2)), ("units", (10, 0))])
+@pytest.mark.parametrize("metric,counts", [("weight", (5, 7)), ("count", (2, 2))])
 def test_composition_metrics(client, deposits, metric, counts):
     rows = client.get(f"/api/v1/composition?metric={metric}").json["data"]
     by_name = {row["nama"]: row for row in rows}
     assert (by_name["Plastik"]["value"], by_name["Kertas"]["value"]) == counts
     assert sum(row["share_percent"] for row in rows) == pytest.approx(100)
-    zero = client.get("/api/v1/composition?metric=units&start_date=2024-04-01").json["data"]
-    assert all(c["share_percent"] == 0 for c in zero)
+    invalid_units = client.get("/api/v1/composition?metric=units")
+    assert invalid_units.status_code == 400
 
 
 @pytest.mark.parametrize("granularity,starts", [
@@ -54,7 +59,7 @@ def test_calendar_periods(client, deposits, granularity, starts):
 def test_last_recorded_weeks_across_gaps(client, category_ids):
     for i, month in enumerate(["01", "02", "03", "05", "06"]):
         assert client.post("/api/v1/transactions", json={
-            "id_transaksi": f"T{i}", "tanggal": f"2024-{month}-01",
+            "id_transaksi": f"T{i}", "tanggal": f"2024-{month}-01", "kode_nasabah": "NS01",
             "items": [{"kategori_id": category_ids["Plastik"], "berat_kg": i+1}],
         }).status_code == 201
     assert client.get("/api/v1/dashboard?weeks=4").json["data"]["total_berat_kg"] == 14

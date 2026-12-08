@@ -1,6 +1,8 @@
 import { initNavigation } from "./modules/navigation.js";
 import { initAnalytics } from "./modules/analytics.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
+import { initCustomers } from "./modules/customers.js";
+import { initCategories } from "./modules/categories.js";
 
 let toastTimer = null;
 
@@ -22,13 +24,24 @@ export function showToast(message) {
 
 async function initApp() {
     initAnalytics();
+
+    // Inisialisasi master data sebelum navigasi.
+    initCustomers({ notify: showToast });
+    initCategories({ notify: showToast });
+
     initNavigation(showToast);
 
     try {
         await initDataSetoran({ notify: showToast });
     } catch (error) {
-        console.error("Gagal menginisialisasi Data Setoran:", error);
-        showToast(error.message || "Data Setoran gagal dimuat.");
+        console.error(
+            "Gagal menginisialisasi Data Setoran:",
+            error
+        );
+
+        showToast(
+            error.message || "Data Setoran gagal dimuat."
+        );
     }
 }
 
