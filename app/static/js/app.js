@@ -1,5 +1,6 @@
 import { initNavigation } from "./modules/navigation.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
+import { initStatistik, refreshStatistik } from "./modules/statistik.js";
 
 let toastTimer = null;
 
@@ -28,6 +29,11 @@ async function initApp() {
         console.error("Gagal menginisialisasi Data Setoran:", error);
         showToast(error.message || "Data Setoran gagal dimuat.");
     }
+
+    initStatistik();
+    document.querySelectorAll('#mainNav [data-page="descriptive"]').forEach((btn) => {
+        btn.addEventListener("click", () => refreshStatistik().catch(console.error));
+    });
 }
 
 if (document.readyState === "loading") {

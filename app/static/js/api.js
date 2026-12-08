@@ -207,3 +207,8 @@ export async function exportCSV(filters = {}) {
 
     return filename;
 }
+
+export async function getDescriptiveStats(params = {}) {
+    const response = await request(`/analytics/descriptive${buildQuery(params)}`);
+    return response.data;
+}

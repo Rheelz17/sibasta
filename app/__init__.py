@@ -48,5 +48,9 @@ def create_app(test_config=None):
     # Daftarkan API CSV
     from .routes.csv_io import bp as csv_io_bp
     app.register_blueprint(csv_io_bp)
-
+    
+    # Daftarkan API Analytics
+    from .routes.analytics import bp as analytics_bp
+    app.register_blueprint(analytics_bp)
+    
     return app
