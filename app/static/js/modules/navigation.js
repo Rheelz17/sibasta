@@ -1,16 +1,31 @@
+import { exportCSV } from "../api.js";
+
+const mobile = window.matchMedia("(max-width: 760px)");
 const PAGE_TITLES = {
     dashboard: "Dashboard",
     data: "Data Setoran",
     composition: "Komposisi Sampah",
-    descriptive: "Statistik Deskriptif",
-    probability: "Analisis Probabilitas",
+    customers: "Nasabah",
+    categories: "Jenis sampah",
+    descriptive: "Ringkasan statistik",
+    probability: "Peluang capai target",
     trends: "Perkembangan Setoran",
-    reports: "Ringkasan & Laporan"
+    reports: "Laporan"
 };
 
 const byId = (id) => document.getElementById(id);
 
-export function navigate(page) {
+function updateSidebar(open = false) {
+    const sidebar = byId("sidebar");
+    sidebar.classList.toggle("open", mobile.matches && open);
+    byId("mobileOverlay").classList.toggle("show", mobile.matches && open);
+    const visible = mobile.matches ? open : !byId("appRoot").classList.contains("sidebar-collapsed");
+    byId("sidebarToggle").setAttribute("aria-expanded", String(visible));
+    sidebar.inert = !visible;
+    document.querySelector("main").inert = mobile.matches && open;
+}
+
+export function navigate(page, push = true) {
     const target = byId(`page-${page}`);
     if (!target) {
         console.warn(`Halaman "${page}" tidak ditemukan.`);
@@ -23,13 +38,17 @@ export function navigate(page) {
 
     document.querySelectorAll("#mainNav [data-page]").forEach((button) => {
         button.classList.toggle("active", button.dataset.page === page);
+        if (button.dataset.page === page) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
     });
 
     const title = byId("headerTitle");
     if (title) title.textContent = PAGE_TITLES[page] || "SIBASTA";
 
-    byId("sidebar")?.classList.remove("open");
-    byId("mobileOverlay")?.classList.remove("show");
+    if (push && location.hash !== "#" + page) history.pushState(null, "", "#" + page);
+    updateSidebar();
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new CustomEvent("sibasta:navigate", {detail:page}));
     return true;
 }
 
@@ -37,7 +56,7 @@ function emit(name) {
     window.dispatchEvent(new CustomEvent(name));
 }
 
-export function initNavigation() {
+export function initNavigation(notify) {
     document.querySelectorAll("#mainNav [data-page]").forEach((button) => {
         button.addEventListener("click", () => navigate(button.dataset.page));
     });
@@ -51,30 +70,44 @@ export function initNavigation() {
         emit("sibasta:open-create");
     });
 
-    byId("topUpload")?.addEventListener("click", () => {
+    const openImport = () => {
         navigate("data");
         emit("sibasta:open-csv");
+    };
+    byId("topUpload").addEventListener("click", openImport);
+    byId("sidebarImport").addEventListener("click", openImport);
+    byId("sidebarExport").addEventListener("click", async () => {
+        try { await exportCSV(); }
+        catch (error) { notify(error.message); }
     });
 
     byId("sidebarToggle")?.addEventListener("click", () => {
         const sidebar = byId("sidebar");
-        const overlay = byId("mobileOverlay");
         const appRoot = byId("appRoot");
 
-        if (window.innerWidth <= 760) {
-            sidebar?.classList.toggle("open");
-            overlay?.classList.toggle("show");
+        if (mobile.matches) {
+            updateSidebar(!sidebar.classList.contains("open"));
+            if (sidebar.classList.contains("open")) sidebar.querySelector(".active").focus();
         } else {
-            appRoot?.classList.toggle("sidebar-collapsed");
+            const collapsed = appRoot.classList.toggle("sidebar-collapsed");
+            try { localStorage.setItem("sibasta_sidebar_collapsed", collapsed ? "1" : "0"); } catch {}
+            updateSidebar();
         }
     });
 
-    byId("mobileOverlay")?.addEventListener("click", () => {
-        byId("sidebar")?.classList.remove("open");
-        byId("mobileOverlay")?.classList.remove("show");
+    const closeDrawer = () => { updateSidebar(); byId("sidebarToggle").focus(); };
+    byId("mobileOverlay").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && byId("sidebar").classList.contains("open")) closeDrawer();
     });
-
-    // Hormati halaman aktif dari template. Jika tidak ada, gunakan Data Setoran.
-    const activePage = document.querySelector(".page.active")?.id?.replace("page-", "") || "data";
-    navigate(activePage);
+    mobile.addEventListener("change", () => updateSidebar());
+    try {
+        byId("appRoot").classList.toggle("sidebar-collapsed", localStorage.getItem("sibasta_sidebar_collapsed") === "1");
+    } catch {}
+    const fromLocation = () => {
+        const page = location.hash.slice(1);
+        navigate(Object.hasOwn(PAGE_TITLES, page) ? page : "dashboard", false);
+    };
+    window.addEventListener("hashchange", fromLocation);
+    fromLocation();
 }

@@ -1,4 +1,5 @@
 import { initNavigation } from "./modules/navigation.js";
+import { initAnalytics } from "./modules/analytics.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
 
 let toastTimer = null;
@@ -20,7 +21,8 @@ export function showToast(message) {
 }
 
 async function initApp() {
-    initNavigation();
+    initAnalytics();
+    initNavigation(showToast);
 
     try {
         await initDataSetoran({ notify: showToast });

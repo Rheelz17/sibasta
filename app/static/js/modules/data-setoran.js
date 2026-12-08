@@ -29,6 +29,7 @@ async function loadCategories() {
 }
 
 async function refreshAfterMutation(message = "") {
+    window.dispatchEvent(new Event("sibasta:data-changed"));
     state.pagination.page = 1;
     const results = await Promise.allSettled([loadTransactions(), refreshGlobalCounter()]);
     const failed = results.some((result) => result.status === "rejected");

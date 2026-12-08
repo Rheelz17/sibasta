@@ -1,0 +1,73 @@
+import pytest
+
+
+@pytest.fixture
+def deposits(client, category_ids):
+    def item(category, weight, price=None, units=None):
+        return {"kategori_id": category_ids[category], "berat_kg": weight,
+                "harga_per_kg": price, "jumlah_unit": units}
+
+    rows = [
+        ("2024-03-31", "NS01", [item("Plastik", 2, 3000, 10), item("Kertas", 4)]),
+        ("2024-04-01", "NS01", [item("Plastik", 3, 0)]),
+        ("2024-04-01", None, [item("Kertas", 3, 1000)]),
+    ]
+    for i, (day, customer, items) in enumerate(rows):
+        response = client.post("/api/v1/transactions", json={
+            "id_transaksi": f"TEST{i}", "tanggal": day, "kode_nasabah": customer, "items": items,
+        })
+        assert response.status_code == 201
+
+
+def test_dashboard_aggregates(client, deposits):
+    data = client.get("/api/v1/dashboard?start_date=2024-03-31&end_date=2024-04-01").json["data"]
+    assert (data["total_berat_kg"], data["jumlah_transaksi"], data["nasabah_aktif"]) == (12, 3, 1)
+    assert data["kategori_dominan"] == "Kertas"
+    assert data["estimasi_nilai_kotor"] == 9000
+    assert data["berat_dengan_harga"] == 8
+    assert data["saldo_nasabah"] == 6000
+    assert data["penyetor_terbanyak"][0]["berat_kg"] == 9
+    filtered = client.get("/api/v1/dashboard?start_date=2024-04-01").json["data"]
+    assert filtered["total_berat_kg"] == 6
+    assert filtered["saldo_nasabah"] == 6000
+
+
+@pytest.mark.parametrize("metric,counts", [("weight", (5, 7)), ("count", (2, 2)), ("units", (10, 0))])
+def test_composition_metrics(client, deposits, metric, counts):
+    rows = client.get(f"/api/v1/composition?metric={metric}").json["data"]
+    by_name = {row["nama"]: row for row in rows}
+    assert (by_name["Plastik"]["value"], by_name["Kertas"]["value"]) == counts
+    assert sum(row["share_percent"] for row in rows) == pytest.approx(100)
+    zero = client.get("/api/v1/composition?metric=units&start_date=2024-04-01").json["data"]
+    assert all(c["share_percent"] == 0 for c in zero)
+
+
+@pytest.mark.parametrize("granularity,starts", [
+    ("week", ["2024-03-25", "2024-04-01"]), ("month", ["2024-03-01", "2024-04-01"]),
+])
+def test_calendar_periods(client, deposits, granularity, starts):
+    rows = client.get(f"/api/v1/trends?granularity={granularity}").json["data"]
+    assert [r["period_start"] for r in rows] == starts
+    assert [(r["total_berat_kg"], r["jumlah_transaksi"], r["nasabah_aktif"]) for r in rows] == [(6, 1, 1), (6, 2, 1)]
+
+
+def test_last_recorded_weeks_across_gaps(client, category_ids):
+    for i, month in enumerate(["01", "02", "03", "05", "06"]):
+        assert client.post("/api/v1/transactions", json={
+            "id_transaksi": f"T{i}", "tanggal": f"2024-{month}-01",
+            "items": [{"kategori_id": category_ids["Plastik"], "berat_kg": i+1}],
+        }).status_code == 201
+    assert client.get("/api/v1/dashboard?weeks=4").json["data"]["total_berat_kg"] == 14
+    assert client.get("/api/v1/composition?weeks=4").json["data"][0]["value"] == 14
+    periods = client.get("/api/v1/trends?granularity=month&periods=4").json["data"]
+    assert [p["total_berat_kg"] for p in periods] == [2, 3, 4, 5]
+
+
+def test_empty_dashboard_and_invalid_filters(client):
+    data = client.get("/api/v1/dashboard").json["data"]
+    assert data["total_berat_kg"] == 0
+    assert data["kategori_dominan"] is None
+    assert data["mingguan"] == []
+    for url in ["dashboard?start_date=2025-02-30", "trends?start_date=2025-01-01&end_date=2024-01-01",
+                "composition?metric=invalid", "trends?granularity=day", "dashboard?weeks=-1"]:
+        assert client.get("/api/v1/" + url).status_code == 400

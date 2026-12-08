@@ -61,18 +61,17 @@ function renderTable() {
     const body = rows.map(({ transaction, detail }) => `
         <tr>
             <td>${formatDate(transaction.tanggal)}</td>
-            <td><strong>${escapeHtml(transaction.id_transaksi)}</strong></td>
-            <td>${escapeHtml(transaction.kode_nasabah || "—")}</td>
-            <td>${escapeHtml(detail.kategori_sampah || "—")}</td>
-            <td class="num">${formatWeight(detail.berat_kg)}</td>
-            <td class="num">${detail.jumlah_unit ? `${formatInteger(detail.jumlah_unit)} pcs` : "—"}</td>
+            <td><strong>${escapeHtml(transaction.id_transaksi)}</strong><div class="small muted">${({csv: "CSV", excel: "Excel", contoh: "Contoh", manual: "Manual"})[transaction.sumber]}</div></td>
+            <td>${escapeHtml(transaction.nama_nasabah || "—")}<div class="small muted">${escapeHtml(transaction.kode_nasabah)}</div></td>
+            <td><span class="cat-dot" style="background:${/^#[0-9a-f]{6}$/i.test(detail.warna) ? detail.warna : "#89968e"}"></span>${escapeHtml(detail.kategori_sampah)}
+                ${detail.catatan ? `<div class="small muted transaction-note">${escapeHtml(detail.catatan)}</div>` : ""}</td>
+            <td class="num">${formatWeight(detail.berat_kg)}${detail.jumlah_unit ? `<div class="small muted">${formatInteger(detail.jumlah_unit)} unit</div>` : ""}</td>
             <td class="num">${formatPrice(detail.harga_per_kg)}</td>
-            <td class="note-cell" title="${escapeHtml(detail.catatan || "")}">${escapeHtml(detail.catatan || "—")}</td>
-            <td><span class="pill pill-gray">${transaction.sumber === "csv" ? "CSV" : transaction.sumber === "contoh" ? "Contoh" : "Manual"}</span></td>
+            <td class="num"><strong>${formatPrice(detail.harga_per_kg == null ? null : detail.berat_kg * detail.harga_per_kg)}</strong></td>
             <td>
                 <div class="icon-actions">
-                    <button type="button" class="icon-btn" data-action="edit" data-id="${Number(transaction.id)}" title="Ubah transaksi" aria-label="Ubah transaksi">✎</button>
-                    <button type="button" class="icon-btn del" data-action="delete" data-id="${Number(transaction.id)}" title="Hapus transaksi" aria-label="Hapus transaksi">✕</button>
+                    <button type="button" class="icon-btn" data-action="edit" data-id="${Number(transaction.id)}" title="Ubah transaksi" aria-label="Ubah transaksi"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg></button>
+                    <button type="button" class="icon-btn del" data-action="delete" data-id="${Number(transaction.id)}" title="Hapus transaksi" aria-label="Hapus transaksi"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
                 </div>
             </td>
         </tr>`).join("");
@@ -81,8 +80,8 @@ function renderTable() {
         <div class="table-wrap">
             <table>
                 <thead><tr>
-                    <th>Tanggal</th><th>ID transaksi</th><th>Kode nasabah</th><th>Kategori</th>
-                    <th class="num">Berat</th><th class="num">Unit</th><th class="num">Harga/kg</th><th>Catatan</th><th>Sumber</th><th>Aksi</th>
+                    <th>Tanggal</th><th>Nomor transaksi</th><th>Nasabah</th><th>Jenis sampah</th>
+                    <th class="num">Berat</th><th class="num">Harga/kg</th><th class="num">Nilai</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>${body}</tbody>
             </table>

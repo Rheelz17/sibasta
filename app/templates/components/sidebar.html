@@ -1,23 +1,28 @@
-<aside class="sidebar" id="sidebar">
-            <div class="brand">
-            <div class="brand-mark">♻</div>
-            <div>
-                <div class="brand-name">SIBASTA</div>
-                <div class="brand-sub">Analisis Data Bank Sampah</div>
-            </div>
-            </div>
-            <div class="nav-label">Menu utama</div>
-            <nav class="nav" id="mainNav">
-            <button data-page="dashboard"><span class="nav-left"><span class="nav-icon">▦</span>Dashboard</span></button>
-            <button class="active" data-page="data"><span class="nav-left"><span class="nav-icon">▤</span>Data setoran</span><span class="nav-badge" id="navRowCount">…</span></button>
-            <button data-page="composition"><span class="nav-left"><span class="nav-icon">◉</span>Komposisi sampah</span></button>
-            <button data-page="descriptive"><span class="nav-left"><span class="nav-icon">∑</span>Statistik deskriptif</span></button>
-            <button data-page="probability"><span class="nav-left"><span class="nav-icon">⚄</span>Analisis probabilitas</span></button>
-            <button data-page="trends"><span class="nav-left"><span class="nav-icon">⌁</span>Perkembangan setoran</span></button>
-            <button data-page="reports"><span class="nav-left"><span class="nav-icon">▧</span>Ringkasan & laporan</span></button>
-            </nav>
-            <div class="sidebar-bottom">
-            <div class="local-pill"><span class="dot"></span> Berjalan secara lokal</div>
-            <div>SIBASTA · Analisis Data<br/>Bank Sampah</div>
-            </div>
-        </aside>
+<aside class="sidebar" id="sidebar" aria-label="Menu utama">
+    <div class="brand">
+      <div class="brand-mark"><svg class="i" aria-hidden="true"><use href="#i-leaf"/></svg></div>
+      <div>
+        <div class="brand-name">SIBASTA</div>
+        <div class="brand-sub">Data bank sampah</div>
+      </div>
+    </div>
+    <nav class="nav" id="mainNav">
+      <button class="active" data-page="dashboard"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></span>Dashboard</span></button>
+      <div class="nav-label">Pencatatan</div>
+      <button data-page="data"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></span>Data setoran</span><span class="nav-badge" id="navRowCount">&hellip;</span></button>
+      <button data-page="customers"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Nasabah</span></button>
+      <button data-page="categories"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg></span>Jenis sampah</span></button>
+      <div class="nav-label">Analisis</div>
+      <button data-page="composition"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-pie"/></svg></span>Komposisi sampah</span></button>
+      <button data-page="trends"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg></span>Perkembangan setoran</span></button>
+      <button data-page="descriptive"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-bars"/></svg></span>Ringkasan statistik</span></button>
+      <button data-page="probability"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-dice"/></svg></span>Peluang capai target</span></button>
+      <div class="nav-label">Hasil</div>
+      <button data-page="reports"><span class="nav-left"><span class="nav-icon"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg></span>Laporan</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-pill"><span class="dot"></span>Database SQLite lokal</div>
+
+      <div class="side-tools"><button type="button" class="btn btn-small" id="sidebarExport">Ekspor CSV</button><button type="button" class="btn btn-small" id="sidebarImport">Impor CSV</button></div>
+    </div>
+  </aside>

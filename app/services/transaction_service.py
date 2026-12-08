@@ -3,7 +3,8 @@ from sqlalchemy.orm import selectinload, joinedload
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import Category, Transaction, TransactionDetail
+from ..models import Category, Customer, Transaction, TransactionDetail
+from .customer_service import ensure_customer
 
 from .errors import (
     ValidationError,
@@ -20,6 +21,7 @@ def _transaction_query():
     """Query transaksi beserta detail dan kategorinya."""
 
     return select(Transaction).options(
+        joinedload(Transaction.customer),
         selectinload(Transaction.details).joinedload(
             TransactionDetail.category
         )
@@ -36,6 +38,7 @@ def _serialize_transaction(transaction):
             "id": detail.id,
             "kategori_id": detail.kategori_id,
             "kategori_sampah": detail.category.nama,
+            "warna": detail.category.warna,
             "berat_kg": float(detail.berat_kg),
             "jumlah_unit": detail.jumlah_unit,
             "harga_per_kg": detail.harga_per_kg,
@@ -51,6 +54,7 @@ def _serialize_transaction(transaction):
         "id_transaksi": transaction.id_transaksi,
         "tanggal": transaction.tanggal,
         "kode_nasabah": transaction.kode_nasabah,
+        "nama_nasabah": transaction.customer.nama if transaction.customer else None,
         "sumber": transaction.sumber,
         "total_berat_kg": total_weight,
         "details": details
@@ -145,6 +149,7 @@ def get_transaction_list(filters):
                 Transaction.id_transaksi.ilike(pattern),
 
                 Transaction.kode_nasabah.ilike(pattern),
+                Transaction.customer.has(Customer.nama.ilike(pattern)),
 
                 Transaction.details.any(
                     TransactionDetail.catatan.ilike(pattern)
@@ -296,6 +301,7 @@ def create_transaction(payload):
 
     try:
         # Tambahkan header
+        ensure_customer(data["kode_nasabah"])
         db.session.add(transaction)
 
         db.session.flush()
@@ -360,6 +366,7 @@ def update_transaction(transaction_id, payload):
 
     try:
         # Perbarui header
+        ensure_customer(data["kode_nasabah"])
         transaction.id_transaksi = data["id_transaksi"]
         transaction.tanggal = data["tanggal"]
         transaction.kode_nasabah = data["kode_nasabah"]

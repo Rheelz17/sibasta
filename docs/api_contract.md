@@ -84,8 +84,8 @@ Contoh respons:
 {
   "success": true,
   "data": [
-    {"id": 1, "nama": "Plastik", "harga_default_per_kg": 3000, "warna": "#348bca"},
-    {"id": 2, "nama": "Kertas", "harga_default_per_kg": 1500, "warna": "#34a27a"}
+    {"id": 1, "nama": "Plastik", "harga_default_per_kg": 3000, "warna": "#2f7fbf"},
+    {"id": 2, "nama": "Kertas", "harga_default_per_kg": 1500, "warna": "#b5782c"}
   ]
 }
 ```
@@ -93,6 +93,10 @@ Contoh respons:
 Versi 1 tidak menyediakan CRUD kategori dari UI; kategori awal di-seed dari `database/schema.sql`. Kategori yang pernah dipakai sebaiknya dinonaktifkan, bukan dihapus.
 
 ## 3. Transaksi dan rincian setoran — Anggota 1
+
+### `GET /customers`
+
+Mengembalikan `success: true` dan daftar `data` berurutan menurut kode. Setiap profil berisi `kode`, `nama`, `alamat`, `telepon`, `status`, dan boolean `perlu_dilengkapi`. Setoran manual dan impor CSV yang memakai kode baru mendaftarkan profil sementara dengan nama `Nasabah <kode>` dan `perlu_dilengkapi: true`.
 
 ### `GET /transactions`
 
@@ -273,7 +277,7 @@ Respons sukses contoh:
 
 ## 5. Dashboard, komposisi, dan tren — Anggota 2
 
-Semua endpoint berikut menerima `start_date` dan `end_date` opsional.
+Semua endpoint berikut menerima `start_date` dan `end_date` inklusif. Parameter opsional `weeks=4|8` memilih minggu terakhir dengan transaksi tercatat dalam rentang tersebut. Nilai `all` mencakup seluruh minggu.
 
 ### `GET /dashboard`
 
@@ -285,6 +289,8 @@ Mengembalikan:
 - `estimasi_nilai_kotor` (opsional; hanya dari detail dengan harga tercatat, disertai coverage harga)
 - seri tren dan/atau ringkasan yang diperlukan dashboard.
 
+Respons menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
+
 ### `GET /composition?metric=weight`
 
 `metric`:
@@ -294,11 +300,15 @@ Mengembalikan:
 
 Respons setiap kategori minimal berisi `kategori_id`, `nama`, `value`, `share_percent`, `total_berat_kg`, `jumlah_detail`, dan `jumlah_unit`.
 
+`data` berisi daftar kategori yang memiliki rincian. Jika total metrik nol, persentase setiap kategori bernilai nol.
+
 ### `GET /trends?granularity=week`
 
 `granularity`: `week` atau `month`.
 
 Respons berisi titik per periode: `period_start`, `label`, `total_berat_kg`, `jumlah_transaksi`, dan `nasabah_aktif`.
+
+`data` berupa daftar berurutan dari periode terlama. Parameter opsional `periods=4|8` membatasi hasil ke sejumlah periode tercatat terakhir setelah filter tanggal dan minggu diterapkan.
 
 Definisi minggu: Senin–Minggu. Untuk versi pertama, periode yang muncul adalah periode yang memiliki transaksi tercatat. Jangan otomatis menganggap periode tanpa baris sebagai 0 kg tanpa kalender operasional/penanda kelengkapan data.
 

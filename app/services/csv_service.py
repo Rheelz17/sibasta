@@ -12,6 +12,7 @@ from ..extensions import db
 from ..models import Category, Transaction, TransactionDetail
 
 from .errors import ValidationError, ConflictError
+from .customer_service import ensure_customer
 from .validators import validate_transaction_payload
 
 
@@ -478,6 +479,7 @@ def import_transactions_csv(file, mode, confirm_replace=False):
 
         for group in groups:
 
+            ensure_customer(group["kode_nasabah"])
             transaction = Transaction(
                 id_transaksi=group["id_transaksi"],
                 tanggal=group["tanggal"],

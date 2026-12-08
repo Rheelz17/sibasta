@@ -1,4 +1,4 @@
-# SIBASTA — Database Schema v1
+# SIBASTA — Database Schema v2
 
 Dokumen ini menjadi kesepakatan struktur database awal SIBASTA. Database yang digunakan adalah SQLite dan disimpan lokal pada `instance/sibasta.db`.
 
@@ -12,7 +12,7 @@ Dokumen ini menjadi kesepakatan struktur database awal SIBASTA. Database yang di
 - `harga_per_kg` pada detail adalah snapshot harga saat transaksi, bukan harga master yang berubah-ubah.
 - `harga_default_per_kg` pada kategori hanya menjadi nilai acuan untuk formulir transaksi baru. Backend boleh menyalinnya ke detail saat pengguna menyetujui harga tersebut. Jika harga tidak diketahui, simpan `NULL`; jangan diam-diam menganggapnya sebagai harga aktual.
 - `sumber` berada di tabel transaksi karena semua detail dalam satu transaksi berasal dari sumber yang sama.
-- Tidak ada tabel nasabah, pembayaran, saldo, target, atau penjualan pada versi awal karena belum termasuk ruang lingkup.
+- Master `nasabah` menyimpan profil. Riwayat dan total nilai setoran nasabah dapat dihitung dari transaksi dan rinciannya.
 
 ## 2. Relasi tabel
 
@@ -22,6 +22,7 @@ kategori_sampah (1) ──────< detail_transaksi >────── (1)
 ```
 
 - `transaksi.id` → `detail_transaksi.transaksi_id` (one-to-many).
+- `nasabah.kode` → `transaksi.kode_nasabah`. Nasabah yang mempunyai riwayat setoran dapat dinonaktifkan dan penghapusannya dibatasi oleh foreign key.
 - `kategori_sampah.id` → `detail_transaksi.kategori_id` (one-to-many).
 - Jika transaksi dihapus, detailnya ikut terhapus (`ON DELETE CASCADE`).
 - Kategori yang masih dipakai oleh detail tidak boleh dihapus (`ON DELETE RESTRICT`). Nonaktifkan kategori dengan `aktif = 0` jika tidak ingin dipakai lagi.
@@ -48,8 +49,8 @@ Kategori awal: Plastik, Kertas, Logam, Kaca, Lainnya. Harga dan warna awal terse
 | `id` | INTEGER | Ya | Primary key internal |
 | `id_transaksi` | TEXT | Ya | ID transaksi yang terlihat pengguna, harus unik |
 | `tanggal` | TEXT | Ya | Tanggal format ISO `YYYY-MM-DD` |
-| `kode_nasabah` | TEXT | Tidak | Kode anonim nasabah |
-| `sumber` | TEXT | Ya | `manual`, `csv`, atau `contoh` |
+| `kode_nasabah` | TEXT | Tidak | FK ke `nasabah.kode` |
+| `sumber` | TEXT | Ya | `manual`, `csv`, `excel`, atau `contoh` |
 | `created_at` | TEXT | Ya | Waktu dibuat |
 | `updated_at` | TEXT | Ya | Waktu terakhir diubah |
 
@@ -66,6 +67,16 @@ Kategori awal: Plastik, Kertas, Logam, Kaca, Lainnya. Harga dan warna awal terse
 | `catatan` | TEXT | Ya | Default string kosong, maksimal 120 karakter |
 
 Constraint `UNIQUE(transaksi_id, kategori_id)` mengikuti prototipe: satu kategori maksimal satu kali dalam satu transaksi. Jika kelak perlu dua rincian kategori yang sama dalam satu transaksi, keputusan ini harus direvisi bersama.
+
+### `nasabah`
+
+| Kolom | Tipe SQLite | Keterangan |
+|---|---|---|
+| `kode` | TEXT | Primary key, format kode yang sama dengan transaksi |
+| `nama` | TEXT | Nama wajib diisi |
+| `alamat`, `telepon` | TEXT | Default string kosong |
+| `status` | TEXT | Aktif (default) atau Nonaktif |
+| `perlu_dilengkapi` | INTEGER | 1 untuk profil sementara dari kode setoran yang belum terdaftar, default 0 |
 
 ## 4. Aturan validasi aplikasi
 
@@ -109,12 +120,12 @@ Skema SQL awal berada di `database/schema.sql`. Untuk membuat file database pert
 python scripts/init_db.py
 ```
 
-Hasilnya adalah `instance/sibasta.db`. Skrip aman untuk dijalankan ulang: jika database sudah ada, skrip tidak menimpa database tersebut. Opsi `--reset` menghapus database lama dan membuat ulang, sehingga hanya boleh digunakan pada database pengembangan yang datanya boleh hilang.
+Skrip membuat `instance/sibasta.db` atau memigrasikan database v1 beserta riwayatnya ke v2. Data contoh v5 dimuat satu kali. Opsi `--reset` menghapus database lama dan membuat ulang.
 
 ## 8. Kesepakatan teknis penting
 
 - Jangan commit `instance/sibasta.db` atau file `-wal` / `-shm` ke GitHub.
 - Setiap anggota membuat database pengembangan lokal sendiri dengan skrip yang sama.
 - Aktifkan `PRAGMA foreign_keys = ON` pada setiap koneksi SQLite dari SQLAlchemy; pengaturan ini bersifat per-koneksi.
-- `schema.sql` adalah baseline skema v1. Jangan mengubah nama kolom/relasi tanpa memperbarui dokumen, API contract, SQL, model SQLAlchemy, dan pengujian dalam satu Pull Request.
+- `schema.sql` adalah baseline skema v2. Jangan mengubah nama kolom/relasi tanpa memperbarui dokumen, API contract, SQL, model SQLAlchemy, dan pengujian dalam satu Pull Request.
 - Untuk perubahan skema berikutnya, tim harus memakai satu jalur migrasi yang konsisten. Jika Flask-Migrate/Alembic dipakai, jangan mengubah database produksi/pengguna dengan menjalankan ulang `schema.sql`.

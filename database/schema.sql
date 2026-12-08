@@ -1,10 +1,9 @@
--- SIBASTA database schema v1
+-- SIBASTA database schema v2
 -- Database: SQLite
 -- Jalankan hanya untuk inisialisasi database baru.
 -- Relasi foreign key wajib diaktifkan pada setiap koneksi: PRAGMA foreign_keys = ON;
 
 PRAGMA foreign_keys = ON;
-BEGIN IMMEDIATE;
 
 CREATE TABLE IF NOT EXISTS schema_meta (
     key TEXT PRIMARY KEY,
@@ -21,13 +20,23 @@ CREATE TABLE IF NOT EXISTS kategori_sampah (
     CHECK (harga_default_per_kg IS NULL OR harga_default_per_kg BETWEEN 0 AND 10000000)
 );
 
+CREATE TABLE IF NOT EXISTS nasabah (
+    kode TEXT NOT NULL PRIMARY KEY,
+    nama TEXT NOT NULL CHECK (length(trim(nama)) > 0),
+    alamat TEXT NOT NULL DEFAULT '',
+    telepon TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Aktif' CHECK (status IN ('Aktif', 'Nonaktif')),
+    perlu_dilengkapi INTEGER NOT NULL DEFAULT 0 CHECK (perlu_dilengkapi IN (0, 1)),
+    CHECK (length(kode) BETWEEN 2 AND 20 AND kode NOT GLOB '*[^A-Z0-9_-]*')
+);
+
 CREATE TABLE IF NOT EXISTS transaksi (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     id_transaksi TEXT NOT NULL UNIQUE,
     tanggal TEXT NOT NULL,
-    kode_nasabah TEXT,
+    kode_nasabah TEXT REFERENCES nasabah(kode) ON DELETE RESTRICT,
     sumber TEXT NOT NULL DEFAULT 'manual'
-        CHECK (sumber IN ('manual', 'csv', 'contoh')),
+        CHECK (sumber IN ('manual', 'csv', 'excel', 'contoh')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (length(id_transaksi) BETWEEN 2 AND 20),
@@ -68,14 +77,13 @@ CREATE INDEX IF NOT EXISTS idx_detail_transaksi_kategori_id
 INSERT OR IGNORE INTO kategori_sampah
     (nama, harga_default_per_kg, warna, aktif)
 VALUES
-    ('Plastik', 3000, '#348bca', 1),
-    ('Kertas', 1500, '#34a27a', 1),
-    ('Logam', 5000, '#dfa443', 1),
-    ('Kaca', 500, '#927dc4', 1),
-    ('Lainnya', 1000, '#89968e', 1);
+    ('Plastik', 3000, '#2f7fbf', 1),
+    ('Kertas', 1500, '#b5782c', 1),
+    ('Logam', 5000, '#6b7b8c', 1),
+    ('Kaca', 500, '#2f9a92', 1),
+    ('Lainnya', 1000, '#8a877d', 1);
 
 INSERT OR REPLACE INTO schema_meta (key, value)
-VALUES ('schema_version', '1');
+VALUES ('schema_version', '2');
 
-PRAGMA user_version = 1;
-COMMIT;
+PRAGMA user_version = 2;
