@@ -186,7 +186,7 @@ tbody tr:hover{background:#eff5f1}
 .alert-info{background:#eaf3fa;color:#24506f;border-color:#2f7fbf}
 .alert-success{background:#e6f3eb;color:#1d5a3a;border-color:#2e9a68}
 .alert-warning{background:#fbf0d9;color:#6e4706;border-color:#c98a1b;margin-bottom:16px;}
-.alert-error{background:#fbe9e7;color:#8f2f28;border-color:var(--red)}
+.alert-error{background:#fbe9e7;color:#8f2f28;border-color:var(--red);margin-bottom: 16px;}
 .muted{color:var(--muted)}
 .small{font-size:13px}
 .empty-state{text-align:center;padding:34px 18px;color:var(--muted);font-size:15px}

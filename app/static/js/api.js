@@ -194,6 +194,28 @@ export async function getAnalytics(page, filters) {
     return (await request(`/${page}${buildQuery(filters)}`)).data;
 }
 
+// Statistik deskriptif: unit weekly, transaction, atau item.
+export async function getDescriptiveStats(params = {}) {
+    const response = await request(`/analytics/descriptive${buildQuery(params)}`);
+    return response.data;
+}
+
+// Analisis probabilitas berdasarkan agregasi setoran mingguan.
+export async function getTargetProbability(params = {}) {
+    const response = await request(`/analytics/probability/target${buildQuery(params)}`);
+    return response.data;
+}
+
+export async function getConditionalProbability(params = {}) {
+    const response = await request(`/analytics/probability/conditional${buildQuery(params)}`);
+    return response.data;
+}
+
+export async function getBinomialProbability(params = {}) {
+    const response = await request(`/analytics/probability/binomial${buildQuery(params)}`);
+    return response.data;
+}
+
 // Daftar transaksi beserta seluruh rincian.
 export async function getTransactions(params = {}) {
     const response = await request(`/transactions${buildQuery(params)}`);

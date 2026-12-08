@@ -3,6 +3,8 @@ import { initAnalytics } from "./modules/analytics.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
 import { initCustomers } from "./modules/customers.js";
 import { initCategories } from "./modules/categories.js";
+import { initStatistik } from "./modules/statistik.js";
+import { initProbabilitas } from "./modules/probabilitas.js";
 
 let toastTimer = null;
 
@@ -29,6 +31,9 @@ async function initApp() {
     initCustomers({ notify: showToast });
     initCategories({ notify: showToast });
 
+    // Inisialisasi modul analisis sebelum navigasi agar event halaman tertangkap.
+    initStatistik();
+    initProbabilitas();
     initNavigation(showToast);
 
     try {
