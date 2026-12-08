@@ -5,6 +5,7 @@ import { initCustomers } from "./modules/customers.js";
 import { initCategories } from "./modules/categories.js";
 import { initStatistik } from "./modules/statistik.js";
 import { initProbabilitas } from "./modules/probabilitas.js";
+import { initReports } from "./modules/reports.js";
 
 let toastTimer = null;
 
@@ -34,6 +35,7 @@ async function initApp() {
     // Inisialisasi modul analisis sebelum navigasi agar event halaman tertangkap.
     initStatistik();
     initProbabilitas();
+    initReports({ notify: showToast });
     initNavigation(showToast);
 
     try {

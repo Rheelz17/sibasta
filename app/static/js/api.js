@@ -216,6 +216,12 @@ export async function getBinomialProbability(params = {}) {
     return response.data;
 }
 
+// Ringkasan laporan dari data aktif, statistik mingguan, dan probabilitas.
+export async function getReportSummary(params = {}) {
+    const response = await request(`/reports/summary${buildQuery(params)}`);
+    return response.data;
+}
+
 // Daftar transaksi beserta seluruh rincian.
 export async function getTransactions(params = {}) {
     const response = await request(`/transactions${buildQuery(params)}`);

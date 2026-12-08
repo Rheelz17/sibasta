@@ -1,15 +1,20 @@
-<!-- Modul Anggota 3. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
 <section class="page" id="page-reports">
-                <div class="page-title-row">
-                <div>
-                    <h1 class="page-title">Ringkasan & laporan</h1>
-                    <p class="page-desc">Pratinjau laporan terstruktur dari dataset aktif dan unduh dalam format PDF siap cetak.</p>
-                </div>
-                <div class="toolbar">
-                    <button type="button" class="btn btn-primary" id="downloadReport">↓ Ekspor Laporan PDF</button>
-                </div>
-                </div>
+    <div class="page-title-row">
+        <div>
+            <h1 class="page-title">Laporan</h1>
+            <p class="page-desc">Pratinjau laporan terstruktur dari dataset aktif, hasil statistik deskriptif, dan analisis peluang pencapaian target.</p>
+        </div>
+        <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="downloadReport">
+                <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
+                Unduh laporan PDF
+            </button>
+        </div>
+    </div>
 
-                <div id="reportContent" class="report-preview"></div>
-                <div class="footer-note">Laporan disusun dari dataset yang sedang aktif. Pada dialog cetak yang muncul, pilih tujuan <strong>Simpan sebagai PDF (Save as PDF)</strong> untuk mengunduh berkas PDF.</div>
-            </section>
+    <div id="reportStatus" class="analysis-status" role="status" aria-live="polite"></div>
+    <div id="reportContent" class="report-preview">
+        <div class="empty-state">Laporan akan dimuat saat halaman ini dibuka.</div>
+    </div>
+    <div class="footer-note">Laporan mengikuti cakupan periode pada filter dashboard dan target mingguan yang dipilih. Pada dialog cetak, pilih tujuan <strong>Simpan sebagai PDF (Save as PDF)</strong> untuk menyimpan berkas PDF.</div>
+</section>

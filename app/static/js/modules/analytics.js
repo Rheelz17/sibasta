@@ -151,7 +151,9 @@ export function initAnalytics() {
     }
     $("dashTarget").addEventListener("input", () => { if (state.data) renderTarget(state.data.mingguan); });
     $("dashCompMode").addEventListener("change", () => { if (state.data) renderDashboard(state.data); });
-    $("dashDownloadReport").addEventListener("click", () => window.print());
+    $("dashDownloadReport").addEventListener("click", () => {
+        window.dispatchEvent(new Event("sibasta:export-report"));
+    });
     $("compositionDetailsToggle").addEventListener("click", event => {
         event.currentTarget.setAttribute("aria-expanded", $("compositionDetails").classList.toggle("open"));
     });
