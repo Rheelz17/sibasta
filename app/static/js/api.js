@@ -212,3 +212,23 @@ export async function getDescriptiveStats(params = {}) {
     const response = await request(`/analytics/descriptive${buildQuery(params)}`);
     return response.data;
 }
+
+export async function getTargetProbability(params = {}) {
+    const response = await request(`/analytics/probability/target${buildQuery(params)}`);
+    return response.data;
+}
+
+export async function getConditionalProbability(params = {}) {
+    const response = await request(`/analytics/probability/conditional${buildQuery(params)}`);
+    return response.data;
+}
+
+export async function getBinomialProbability(params = {}) {
+    const response = await request(`/analytics/probability/binomial${buildQuery(params)}`);
+    return response.data;
+}
+
+export async function getReportSummary(params = {}) {
+    const response = await request(`/reports/summary${buildQuery(params)}`);
+    return response.data;
+}

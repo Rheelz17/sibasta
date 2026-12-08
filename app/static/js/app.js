@@ -1,6 +1,7 @@
 import { initNavigation } from "./modules/navigation.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
 import { initStatistik, refreshStatistik } from "./modules/statistik.js";
+import { initProbabilitas, refreshProbabilitas } from "./modules/probabilitas.js";
 
 let toastTimer = null;
 
@@ -33,6 +34,11 @@ async function initApp() {
     initStatistik();
     document.querySelectorAll('#mainNav [data-page="descriptive"]').forEach((btn) => {
         btn.addEventListener("click", () => refreshStatistik().catch(console.error));
+    });
+
+    initProbabilitas();
+    document.querySelectorAll('#mainNav [data-page="probability"]').forEach((btn) => {
+        btn.addEventListener("click", () => refreshProbabilitas().catch(console.error));
     });
 }
 

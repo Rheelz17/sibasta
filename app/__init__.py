@@ -2,6 +2,7 @@ from pathlib import Path
 from flask import Flask
 from .extensions import db, migrate
 
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
 
@@ -52,5 +53,9 @@ def create_app(test_config=None):
     # Daftarkan API Analytics
     from .routes.analytics import bp as analytics_bp
     app.register_blueprint(analytics_bp)
+    
+     # Daftarkan API Probabilitas
+    from .routes.reports import bp as reports_bp
+    app.register_blueprint(reports_bp)
     
     return app
