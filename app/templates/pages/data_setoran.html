@@ -1,5 +1,5 @@
 <!-- Modul Anggota 1. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
-<section class="page active" id="page-data">
+<section class="page" id="page-data">
     <div class="page-title-row">
     <div>
         <h1 class="page-title">Data setoran</h1>
@@ -7,8 +7,8 @@
     </div>
     <div class="toolbar">
         <div class="radio-tabs" id="dataSubTabs">
-        <button type="button" class="active" data-tab="crud">▤ Daftar Setoran</button>
-        <button type="button" class="btn-tab" data-tab="csv">⇧ Impor / Ekspor CSV</button>
+        <button type="button" class="active" data-tab="crud">Daftar setoran</button>
+        <button type="button" class="btn-tab" data-tab="csv">Impor dan ekspor CSV</button>
         </div>
     </div>
     </div>
@@ -25,9 +25,9 @@
             <div class="card-sub" id="dataTableNote">Menampilkan rincian transaksi tersimpan</div>
         </div>
         <div class="crud-actions">
-            <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn">＋ Catat Setoran</button>
+            <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Catat setoran</button>
             <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor CSV</button>
-            <span class="divider-v"></span>
+
         </div>
         </div>
 
@@ -35,8 +35,8 @@
         <div class="filter-box">
         <div class="filter-row">
             <div class="search-wrap">
-            <span class="search-ico">⌕</span>
-            <input class="field" id="tableSearch" placeholder="Cari ID transaksi, nasabah, atau catatan...">
+            <span class="search-ico"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span>
+            <input class="field" id="tableSearch" aria-label="Cari setoran" placeholder="Cari ID transaksi, nasabah, atau catatan...">
             </div>
             <select class="select filter-select" id="tablePeriodFilter" aria-label="Filter periode">
             <option value="all">Semua periode</option>

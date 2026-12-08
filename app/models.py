@@ -78,6 +78,26 @@ class Category(db.Model):
     )
 
 
+class Customer(db.Model):
+    """Master nasabah dan status kelengkapan profil."""
+
+    __tablename__ = "nasabah"
+
+    kode = db.Column(db.Text, primary_key=True)
+    nama = db.Column(db.Text, nullable=False)
+    alamat = db.Column(db.Text, nullable=False, server_default=db.text("''"))
+    telepon = db.Column(db.Text, nullable=False, server_default=db.text("''"))
+    status = db.Column(db.Text, nullable=False, server_default=db.text("'Aktif'"))
+    perlu_dilengkapi = db.Column(db.Integer, nullable=False, server_default=db.text("0"))
+
+    __table_args__ = (
+        db.CheckConstraint("length(kode) BETWEEN 2 AND 20 AND kode NOT GLOB '*[^A-Z0-9_-]*'"),
+        db.CheckConstraint("length(trim(nama)) > 0"),
+        db.CheckConstraint("status IN ('Aktif', 'Nonaktif')"),
+        db.CheckConstraint("perlu_dilengkapi IN (0, 1)"),
+    )
+
+
 class Transaction(db.Model):
     """Header transaksi setoran sampah."""
 
@@ -102,6 +122,7 @@ class Transaction(db.Model):
 
     kode_nasabah = db.Column(
         db.Text,
+        db.ForeignKey("nasabah.kode", ondelete="RESTRICT"),
         nullable=True
     )
 
@@ -124,6 +145,8 @@ class Transaction(db.Model):
         server_default=db.text("CURRENT_TIMESTAMP"),
         onupdate=db.func.current_timestamp()
     )
+
+    customer = db.relationship("Customer")
 
     # Satu transaksi memiliki banyak detail.
     # Jika transaksi dihapus, seluruh detail ikut terhapus.
@@ -155,7 +178,7 @@ class Transaction(db.Model):
             "kode_nasabah NOT GLOB '*[^A-Z0-9_-]*'"
         ),
         db.CheckConstraint(
-            "sumber IN ('manual', 'csv', 'contoh')"
+            "sumber IN ('manual', 'csv', 'excel', 'contoh')"
         ),
 
         db.Index(

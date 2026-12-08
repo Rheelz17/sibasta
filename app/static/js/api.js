@@ -90,6 +90,14 @@ export async function getCategories() {
     return response.data || [];
 }
 
+export async function getCustomers() {
+    return (await request("/customers")).data;
+}
+
+export async function getAnalytics(page, filters) {
+    return (await request(`/${page}${buildQuery(filters)}`)).data;
+}
+
 // Daftar transaksi beserta seluruh rincian.
 export async function getTransactions(params = {}) {
     const response = await request(`/transactions${buildQuery(params)}`);

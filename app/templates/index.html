@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "components/icons.html" %}
 <div class="app" id="appRoot">
     {% include "components/sidebar.html" %}
     <div class="mobile-overlay" id="mobileOverlay"></div>
@@ -11,6 +12,12 @@
         <div class="content">
             {% include "pages/dashboard.html" %}
             {% include "pages/data_setoran.html" %}
+            {% for key, title, container in [('customers', 'Nasabah', 'customerDirectory'), ('categories', 'Jenis sampah', 'categoryDirectory')] %}
+            <section class="page" id="page-{{ key }}">
+                <div class="page-title-row"><h1 class="page-title">{{ title }}</h1></div>
+                <div class="card card-pad" id="{{ container }}"></div>
+            </section>
+            {% endfor %}
             {% include "pages/komposisi.html" %}
             {% include "pages/statistik.html" %}
             {% include "pages/probabilitas.html" %}
