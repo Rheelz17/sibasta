@@ -1,13 +1,10 @@
 import { initNavigation } from "./modules/navigation.js";
 import { initAnalytics } from "./modules/analytics.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
-<<<<<<< HEAD
 import { initStatistik, refreshStatistik } from "./modules/statistik.js";
 import { initProbabilitas, refreshProbabilitas } from "./modules/probabilitas.js";
-=======
 import { initCustomers } from "./modules/customers.js";
 import { initCategories } from "./modules/categories.js";
->>>>>>> fd1a5f0b98fbb95bc2fde2d7e8f24790a0287374
 
 let toastTimer = null;
 
