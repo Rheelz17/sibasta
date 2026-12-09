@@ -326,7 +326,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px}
   <header class="cover">
     <p class="kicker">Sistem informasi bank sampah</p>
     <h1>Cara memakai SIBASTA tanpa perlu jadi orang teknis</h1>
-    <p>Panduan ini mengikuti tombol yang benar-benar ada di aplikasi. Bacanya boleh loncat. Pilih peran di bawah kalau Anda hanya ingin bagian yang relevan.</p>
+    <p>Untuk memulai, klik dua kali berkas SIBASTA.exe. Panduan ini mengikuti tombol yang benar-benar ada di aplikasi. Bacanya boleh loncat. Pilih peran di bawah kalau Anda hanya ingin bagian yang relevan.</p>
     <div class="role-row" id="roles">
       <button type="button" class="on" data-role="semua">Semua bagian</button>
       <button type="button" data-role="petugas">Saya mencatat setoran</button>
@@ -343,23 +343,24 @@ footer{margin-top:40px;color:var(--muted);font-size:14px}
       <article class="card"><div class="num">2</div><h3>Pengurus</h3><p>Melihat jenis sampah yang paling banyak, siapa yang paling rajin, dan apakah target mingguan tercapai.</p></article>
       <article class="card"><div class="num">3</div><h3>Pembaca laporan</h3><p>Membuka ringkasan angka tanpa harus menghitung ulang dari buku tulis.</p></article>
     </div>
-    <p>Data tinggal di komputer yang menjalankan SIBASTA. Membuka aplikasi di laptop lain tidak otomatis membawa catatan yang sama.</p>
+    <p>Catatan tinggal di komputer tempat berkas SIBASTA.exe berada, di dalam folder instance di samping berkas itu. Membuka exe yang sama di laptop lain tidak membawa catatan itu, kecuali folder instance ikut disalin.</p>
   </section>
 
   <section id="membuka" data-role="semua petugas pengurus pembaca">
     <h2>Membuka SIBASTA</h2>
-    <p class="lead">Aplikasi hidup selama jendela perintahnya masih berjalan. Tutup jendela itu, halaman di peramban ikut berhenti.</p>
+    <p class="lead">Cukup klik dua kali berkas SIBASTA.exe. Aplikasi hidup selama jendela kecilnya masih terbuka. Tutup jendela itu, halaman di peramban ikut berhenti.</p>
     <ol class="steps">
-      <li>Buka folder proyek SIBASTA di Git Bash.</li>
-      <li>Ketik <b>source venv/Scripts/activate</b> lalu Enter. Prompt akan diawali <b>(venv)</b>.</li>
-      <li>Ketik <b>python run.py</b> lalu Enter. Tunggu tulisan yang memuat alamat <b>http://127.0.0.1:5000</b>.</li>
-      <li>Buka Chrome, Edge, atau Firefox. Tempel alamat itu di kotak URL.</li>
+      <li>Letakkan <b>SIBASTA.exe</b> di folder sendiri, misalnya di Desktop atau Dokumen. Pilih folder yang tidak rutin dikosongkan.</li>
+      <li>Klik dua kali berkas itu. Kalau Windows menampilkan peringatan bahwa berkas ini belum dikenal, pilih <b>Info selengkapnya</b>, lalu <b>Tetap jalankan</b>.</li>
+      <li>Jendela kecil SIBASTA terbuka. Tunggu tulisan <b>SIBASTA sedang berjalan.</b> Peramban ikut terbuka sendiri.</li>
+      <li>Biarkan jendela kecil itu tetap hidup selama bank sampah dipakai. Menutupnya mematikan aplikasi, dan halaman di peramban berhenti memuat.</li>
     </ol>
     <div class="note" style="margin-top:12px">
-      <strong>Jangan ketik python run.py sebelum (venv) muncul.</strong>
-      Kalau yang keluar ModuleNotFoundError, Python yang kepanggil bukan Python milik aplikasi. Ulangi langkah aktifkan venv, baru jalankan lagi.
+      <strong>Catatan tersimpan di folder instance, tepat di samping berkas exe.</strong>
+      Di dalamnya ada berkas sibasta.db. Jangan dihapus kalau data ingin tetap ada. Kalau aplikasi dipindah, salin berkas exe bersama folder instance. Memindahkan exe saja membuat catatan baru, sementara catatan lama tertinggal di folder yang ditinggalkan.
     </div>
-    <p>Untuk menutup aplikasi, klik jendela perintah lalu tekan Ctrl+C. Kalau alamat sudah dipakai, biasanya ada jendela SIBASTA lain yang masih hidup. Tutup yang itu dulu.</p>
+    <p>Untuk berhenti, tutup jendela kecil itu. Bisa juga dengan mengklik jendela itu, lalu menekan Ctrl+C. Cukup satu jendela SIBASTA yang hidup. Mengklik exe lagi saat jendela lama masih terbuka akan memunculkan jendela kedua. Tutup yang tidak dipakai.</p>
+    <p>Pembukaan pertama sudah berisi data contoh, supaya layarnya langsung bisa dijelajahi. Ada 15 nasabah dan 40 setoran. Itu bukan catatan bank sampah Anda. Sebelum mencatat yang sungguhan, ikuti bagian Hari pertama.</p>
   </section>
 
   <section id="layar" data-role="semua petugas pengurus pembaca">
@@ -377,14 +378,15 @@ footer{margin-top:40px;color:var(--muted);font-size:14px}
     <h2>Hari pertama</h2>
     <p class="lead">Centang yang sudah Anda lakukan. Centang ini tersimpan di peramban komputer ini saja.</p>
     <div class="check" id="cek">
-      <label><input type="checkbox" data-id="buka"><span>Aplikasi berhasil dibuka di peramban.</span></label>
+      <label><input type="checkbox" data-id="buka"><span>SIBASTA.exe sudah dibuka, jendela kecilnya dibiarkan hidup, dan halaman muncul di peramban.</span></label>
       <label><input type="checkbox" data-id="harga"><span>Harga jenis sampah sudah dicek, atau disesuaikan dengan harga beli yang berlaku.</span></label>
       <label><input type="checkbox" data-id="orang"><span>Nasabah pertama sudah didaftarkan.</span></label>
       <label><input type="checkbox" data-id="setor"><span>Satu setoran percobaan sudah disimpan.</span></label>
       <label><input type="checkbox" data-id="riwayat"><span>Tombol Riwayat pada nasabah itu menampilkan setoran yang baru saja disimpan.</span></label>
       <label><input type="checkbox" data-id="lihat"><span>Dashboard sudah dibuka dan angkanya berubah.</span></label>
     </div>
-    <p>Kalau ingin melihat tampilan saat data sudah banyak, buka Data setoran lalu tekan <b>Pakai data contoh</b>. Tombol itu mengganti seluruh setoran dengan contoh. Nasabah dan jenis sampah ikut disiapkan ulang. Jangan ditekan kalau catatan asli sudah ada dan belum disalin ke Excel.</p>
+    <p>Saat pertama kali dibuka, SIBASTA sudah mengisi data contoh. Gunakan itu untuk mengenal menu. Kalau catatan sungguhan akan dimulai, buka Data setoran lalu tekan <b>Kosongkan</b>. Seluruh setoran contoh terhapus. Daftar nasabah dan jenis sampah tetap ada. Nasabah contoh yang tidak dipakai bisa dihapus selama belum punya setoran, atau diubah menjadi Nonaktif.</p>
+    <p>Tombol <b>Pakai data contoh</b> mengembalikan 40 setoran contoh, sekaligus menyusun ulang nasabah dan jenis sampah. Jangan ditekan kalau catatan asli sudah ada dan belum disalin ke Excel.</p>
   </section>
 
   <section id="nasabah" data-role="semua petugas pengurus">
@@ -600,7 +602,11 @@ footer{margin-top:40px;color:var(--muted);font-size:14px}
   <section id="masalah" data-role="semua petugas pengurus pembaca">
     <h2>Hal yang sering terjadi</h2>
     <div class="acc" id="faq">
-      <div class="item"><button type="button">Halaman peramban tidak terbuka</button><div class="body"><p>Pastikan jendela perintah masih menampilkan aplikasi yang berjalan, dan alamatnya http://127.0.0.1:5000. Kalau perintahnya sudah kembali ke prompt, jalankan python run.py lagi dari dalam (venv).</p></div></div>
+      <div class="item"><button type="button">Halaman peramban tidak terbuka</button><div class="body"><p>Lihat jendela kecil SIBASTA. Kalau ada alamat yang diawali http://127.0.0.1, salin alamat itu ke Chrome, Edge, atau Firefox. Kalau jendela kecilnya tidak ada, klik dua kali SIBASTA.exe lagi, lalu biarkan jendela itu terbuka.</p></div></div>
+      <div class="item"><button type="button">Windows menahan berkas exe</button><div class="body"><p>Pada peringatan Windows, pilih Info selengkapnya, lalu Tetap jalankan. Windows belum mengenal berkas ini. Setelah sekali dijalankan, peringatan itu biasanya tidak muncul lagi.</p></div></div>
+      <div class="item"><button type="button">Halaman mendadak tidak menanggapi</button><div class="body"><p>Jendela kecil SIBASTA kemungkinan sudah tertutup. Klik dua kali SIBASTA.exe lagi. Catatan tidak hilang, karena masih ada di folder instance di samping berkas itu.</p></div></div>
+      <div class="item"><button type="button">Data kemarin tidak kelihatan</button><div class="body"><p>SIBASTA.exe mungkin dipindah tanpa folder instance. Kembali ke folder tempat aplikasi terakhir dipakai. Folder instance di sana masih menyimpan catatan. Salin folder itu ke samping exe yang baru, lalu buka lagi.</p></div></div>
+      <div class="item"><button type="button">Muncul dua halaman SIBASTA</button><div class="body"><p>Berkas exe diklik lagi saat jendela lama masih hidup. Tutup salah satu jendela kecil. Pakai satu jendela saja, supaya catatan tidak ditulis dari dua tempat sekaligus.</p></div></div>
       <div class="item"><button type="button">Nasabah tidak muncul saat mencatat</button><div class="body"><p>Statusnya mungkin Nonaktif. Buka menu Nasabah, ubah menjadi Aktif, simpan, lalu coba lagi.</p></div></div>
       <div class="item"><button type="button">Tombol hapus nasabah ditolak</button><div class="body"><p>Orang itu sudah punya setoran. Riwayat tidak boleh menghilang. Ubah status menjadi Nonaktif supaya tidak ikut daftar setoran baru.</p></div></div>
       <div class="item"><button type="button">Jenis sampah tidak bisa dihapus</button><div class="body"><p>Sudah dipakai di setoran. Nonaktifkan saja. Grafik lama tetap memakai nama dan warna yang tersimpan pada saat itu.</p></div></div>
@@ -614,6 +620,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px}
   <section id="istilah" data-role="semua petugas pengurus pembaca">
     <h2>Istilah singkat</h2>
     <div class="terms">
+      <article class="term"><b>SIBASTA.exe</b>Berkas yang diklik dua kali untuk membuka aplikasi.</article>
+      <article class="term"><b>Jendela kecil</b>Jendela yang muncul setelah exe dibuka. Selama jendela itu hidup, aplikasi tetap berjalan.</article>
+      <article class="term"><b>Folder instance</b>Tempat catatan disimpan. Selalu berada di samping berkas SIBASTA.exe.</article>
       <article class="term"><b>Setoran</b>Sampah yang dibawa nasabah pada satu tanggal, dengan satu nomor transaksi.</article>
       <article class="term"><b>Rincian</b>Satu jenis di dalam setoran. Satu kunjungan dengan plastik dan kertas punya dua rincian.</article>
       <article class="term"><b>Saldo</b>Jumlah nilai setoran seseorang. Bukan sisa uang di dompet dan bukan tabungan bank.</article>

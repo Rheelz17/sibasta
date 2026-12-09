@@ -1,0 +1,42 @@
+<section class="page" id="page-trends">
+  <div class="page-title-row">
+    <div>
+      <h1 class="page-title">Perkembangan setoran</h1>
+      <p class="page-desc">Bandingkan jumlah pengumpulan antarperiode dan lihat perubahannya.</p>
+    </div>
+    <div class="toolbar">
+      <select class="select" id="trendGranularity" aria-label="Granularitas tren">
+        <option value="week">Mingguan</option>
+        <option value="month">Bulanan</option>
+      </select>
+      <select class="select" id="trendPeriod" aria-label="Rentang periode tren">
+        <option value="all">Semua periode</option>
+        <option value="4">4 periode terakhir</option>
+        <option value="8">8 periode terakhir</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="metric-grid" id="trendMetrics" style="margin-bottom:16px"></div>
+
+  <div class="card card-pad" style="margin-bottom:16px">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Grafik perkembangan berat</h3>
+        <div class="card-sub">Total berat pada setiap periode pengamatan</div>
+      </div>
+    </div>
+    <div id="trendChart" class="chart-wrap"></div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Rincian per periode</h3>
+        <div class="card-sub">Perubahan dihitung terhadap periode sebelumnya</div>
+      </div>
+    </div>
+    <div id="trendTable"></div>
+    <div class="footer-note">Grafik mencakup periode dengan setoran tercatat. Minggu dihitung dari Senin sampai Minggu.</div>
+  </div>
+</section>

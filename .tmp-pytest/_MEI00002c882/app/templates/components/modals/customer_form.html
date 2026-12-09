@@ -1,0 +1,112 @@
+
+<div class="modal-backdrop" id="custModal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <div>
+                <h3 class="modal-title" id="custModalTitle">Tambah nasabah</h3>
+            </div>
+
+            <button type="button"
+                    class="close-btn"
+                    data-close="custModal"
+                    aria-label="Tutup">
+                <svg class="i" aria-hidden="true">
+                    <use href="#i-x"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="custFormError"></div>
+
+        <form id="custForm" novalidate>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="cuKode">
+                        Kode nasabah
+                    </label>
+
+                    <input class="field"
+                           id="cuKode"
+                           type="text"
+                           maxlength="20"
+                           autocomplete="off"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="cuStatus">Status</label>
+
+                    <select class="select" id="cuStatus">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label for="cuNama">Nama lengkap</label>
+                    <input class="field"
+                           id="cuNama"
+                           type="text"
+                           maxlength="120"
+                           autocomplete="off"
+                           placeholder="Masukkan nama lengkap"
+                           required>
+                </div>
+
+                <div class="form-group full">
+                    <label for="cuAlamat">
+                        Alamat
+                        <span class="opt">RT/RW atau nama jalan</span>
+                    </label>
+
+                    <input class="field"
+                           id="cuAlamat"
+                           type="text"
+                           maxlength="255"
+                           placeholder="RT/RW atau nama jalan">
+                </div>
+
+                <div class="form-group full">
+                    <label for="cuTelp">
+                        Nomor HP
+                        <span class="opt">Boleh dikosongkan</span>
+                    </label>
+
+                    <input class="field"
+                           id="cuTelp"
+                           type="tel"
+                           inputmode="tel"
+                           maxlength="16"
+                           placeholder="0812 3456 7890">
+                </div>
+            </div>
+
+            <div class="toolbar end">
+                <button type="button"
+                        class="btn btn-small"
+                        data-close="custModal">
+                    Batal
+                </button>
+
+                <button type="submit"
+                        class="btn btn-primary btn-small"
+                        id="saveCustomerBtn">
+                    Simpan nasabah
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="histModal">
+    <div class="modal-card wide">
+        <div class="modal-head">
+            <div><h3 class="modal-title">Riwayat tabungan</h3></div>
+            <button type="button" class="close-btn" data-close="histModal" aria-label="Tutup">
+                <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div class="small" id="histInfo" style="margin-bottom:12px;font-size:15px"></div>
+        <div id="histBody"></div>
+    </div>
+</div>
