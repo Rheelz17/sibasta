@@ -56,10 +56,6 @@ def create_app(test_config=None):
     from .routes.csv_io import bp as csv_io_bp
     app.register_blueprint(csv_io_bp)
     
-    # Daftarkan API Analytics
-    from .routes.analytics import bp as analytics_bp
-    app.register_blueprint(analytics_bp)
-    
      # Daftarkan API Probabilitas
     from .routes.reports import bp as reports_bp
     app.register_blueprint(reports_bp)
