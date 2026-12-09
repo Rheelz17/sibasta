@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/credits.css') }}">
+{% endblock %}
+
+{% block content %}
+{% include "components/icons.html" %}
+<div class="app" id="appRoot">
+    {% include "components/sidebar.html" %}
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <main class="main">
+        {% include "components/topbar.html" %}
+
+        <div class="content">
+            {% include "pages/dashboard.html" %}
+            {% include "pages/data_setoran.html" %}
+            {% include "pages/nasabah.html" %}
+            {% include "pages/jenis_sampah.html" %}
+            {% include "pages/komposisi.html" %}
+            {% include "pages/statistik.html" %}
+            {% include "pages/probabilitas.html" %}
+            {% include "pages/perkembangan.html" %}
+            {% include "pages/laporan.html" %}
+            {% include "pages/kredit.html" %}
+        </div>
+    </main>
+</div>
+
+{% include "components/modals/create_transaction.html" %}
+{% include "components/modals/edit_transaction.html" %}
+{% include "components/modals/customer_form.html" %}
+{% include "components/modals/category_form.html" %}
+{% include "components/modals/confirmation.html" %}
+{% include "components/print_frame.html" %}
+{% include "components/toast.html" %}
+{% endblock %}

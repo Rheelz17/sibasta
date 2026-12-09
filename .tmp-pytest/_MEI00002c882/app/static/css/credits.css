@@ -1,0 +1,161 @@
+.credits {
+    --forest: #164e3d;
+    --cream: #faf8ef;
+    --rule: #d0d6cb;
+    --editorial: Georgia, "Times New Roman", serif;
+    container-type: inline-size;
+}
+
+.credits-cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--cream);
+    box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.credits-intro {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 26px;
+    padding: clamp(24px, 3.5cqi, 48px);
+    color: #fff;
+    background: var(--forest);
+}
+
+/* Curved growth lines echo the leaf in the SIBASTA mark. */
+.credits-intro::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: repeating-radial-gradient(ellipse at 119% 120%,
+        transparent 0 24px, rgb(216 236 180 / 12%) 25px 26px, transparent 27px 37px);
+    mask-image: linear-gradient(105deg, transparent 20%, black 100%);
+}
+
+.credits-institution, .credits-caption {
+    margin: 0;
+    font-size: .82rem;
+    font-weight: 650;
+    letter-spacing: .035em;
+}
+
+.credits-institution { color: #e2edce; }
+.credits-intro h1 {
+    margin: 0;
+    font: 500 clamp(43px, 6.7cqi, 92px)/1.02 var(--editorial);
+    letter-spacing: -.05em;
+}
+.credits-intro h1 em { display: block; color: #d7e9b9; }
+.credits-course {
+    display: grid;
+    gap: 10px 24px;
+    grid-template-columns: 1fr 1.25fr;
+    margin: 0;
+    padding-top: 16px;
+    border-top: 1px solid #ffffff47;
+}
+.credits-course dt { font-size: .8rem; color: #d3e6d8; }
+.credits-course dd { margin: 3px 0 0; font-weight: 600; line-height: 1.4; }
+
+.credits-mentor {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 18px;
+    padding: 26px;
+    text-align: center;
+}
+.credits-mentor-photo {
+    display: grid;
+    width: clamp(98px, 12cqi, 148px);
+    aspect-ratio: 1 / 1.08;
+    overflow: hidden;
+    border-radius: 50% 50% 10px 10px;
+    background: #e8e7d7;
+}
+.credits-mentor-photo > * { grid-area: 1 / 1; }
+.credits-mentor-photo span { align-self: center; font: 2rem var(--editorial); color: var(--forest); }
+.credits-mentor-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 16%;
+    background: white;
+}
+.credits-caption { color: var(--forest); }
+.credits-mentor h2, .credits-bio h3, .credits-team-title {
+    margin: 0;
+    font-family: var(--editorial);
+    font-weight: 500;
+    letter-spacing: -.035em;
+    line-height: 1.15;
+}
+.credits-mentor h2 { margin: 8px 0; font-size: clamp(23px, 2.7cqi, 36px); text-wrap: balance; }
+.credits-id { margin: 0; font-size: .83rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.credits-team-title {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 32px 0 16px;
+    font-size: clamp(27px, 3.1cqi, 38px);
+}
+.credits-team-title::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.credits-team {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.credits-member {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: white;
+}
+.credits-portrait {
+    height: clamp(170px, 19cqi, 242px);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    background: #e8eee4;
+}
+.credits-portrait img { height: 120%; width: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.credits-bio { display: flex; flex-direction: column; flex: 1; padding: 18px 20px; }
+.credits-bio h3 { margin-bottom: 6px; font-size: clamp(22px, 2.35cqi, 31px); }
+.credits-role {
+    margin: 16px 0 0;
+    border-top: 1px solid var(--rule);
+    padding-top: 11px;
+    font-size: .93rem;
+    color: var(--forest);
+    font-weight: 600;
+}
+
+@container (max-width: 680px) {
+    .credits-cover { grid-template-columns: 1fr; }
+    .credits-intro h1 em { display: inline; }
+    .credits-mentor { grid-template-columns: auto 1fr; align-items: center; text-align: left; padding: 20px; }
+    .credits-mentor-photo { width: 80px; }
+    .credits-team { grid-template-columns: 1fr; gap: 12px; }
+    .credits-member { display: grid; grid-template-columns: minmax(92px, 28%) 1fr; }
+    .credits-portrait { height: 100%; min-height: 150px; position: relative; }
+    .credits-portrait img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: center 18%; }
+    .credits-bio { padding: 16px; }
+    .credits-role { margin-top: 10px; }
+}
+@container (max-width: 395px) {
+    .credits-course { grid-template-columns: 1fr; }
+    .credits-mentor { gap: 12px; padding: 16px; }
+    .credits-mentor-photo { width: 68px; }
+}

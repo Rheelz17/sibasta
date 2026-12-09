@@ -1,0 +1,56 @@
+
+<section class="page" id="page-customers">
+    <div class="page-title-row">
+        <div>
+            <h1 class="page-title">Nasabah</h1>
+            <p class="page-desc">Daftar warga yang menabung sampah. Saldo adalah total nilai setoran masing-masing nasabah.</p>
+        </div>
+
+        <button type="button"
+                class="btn btn-primary"
+                id="addCustBtn">
+            <svg class="i" aria-hidden="true">
+                <use href="#i-plus"/>
+            </svg>
+            Tambah nasabah
+        </button>
+    </div>
+
+    <div id="custAlert"></div>
+
+    <div class="metric-grid three" id="custMetrics"
+         style="margin-bottom:16px">
+    </div>
+
+    <div class="card card-pad">
+        <div class="filter-box">
+            <div class="filter-row">
+                <div class="search-wrap">
+                    <span class="search-ico">
+                        <svg class="i" aria-hidden="true">
+                            <use href="#i-search"/>
+                        </svg>
+                    </span>
+
+                    <input class="field"
+                           id="custSearch"
+                           type="search"
+                           placeholder="Cari nama, kode, atau alamat"
+                           aria-label="Cari nasabah">
+                </div>
+
+                <select class="select filter-select"
+                        id="custStatus"
+                        aria-label="Filter status nasabah">
+                    <option value="all">Semua status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="custTable"></div>
+
+        <div class="footer-note">Nasabah yang sudah punya riwayat tidak bisa dihapus. Ubah statusnya menjadi Nonaktif supaya tidak muncul saat mencatat setoran.</div>
+    </div>
+</section>

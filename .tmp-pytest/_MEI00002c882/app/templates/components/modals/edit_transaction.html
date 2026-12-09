@@ -1,0 +1,77 @@
+
+<div class="modal-backdrop" id="editModal">
+    <div class="modal-card wide">
+        <div class="modal-head">
+            <div>
+                <h3 class="modal-title">Ubah catatan setoran</h3>
+                <div class="small muted">
+                    Perbarui informasi dan seluruh rincian transaksi.
+                </div>
+            </div>
+            <button type="button" class="close-btn" id="closeEditModal">
+                ✕
+            </button>
+        </div>
+
+        <div id="editFormError"></div>
+
+        <form id="editForm" novalidate>
+            <input type="hidden" id="editRowId">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editDate">Tanggal setoran *</label>
+                    <input class="field" type="date" id="editDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editTxId">Nomor transaksi *</label>
+                    <input class="field" type="text" id="editTxId" required>
+                </div>
+
+                <div class="form-group full">
+                    <label>Nasabah *</label>
+                    <div class="combo" id="cbCustEdit">
+                        <input class="field" type="text"
+                               role="combobox"
+                               aria-label="Nasabah"
+                               aria-expanded="false"
+                               autocomplete="off"
+                               placeholder="Ketik untuk mencari nasabah">
+                        <div class="combo-list" hidden></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cart-box" style="display:block;margin-top:16px">
+                <div class="cart-head">
+                    <span>Rincian kategori transaksi</span>
+                    <button type="button" class="btn btn-xs"
+                            id="addEditItemBtn">
+                        + Tambah kategori
+                    </button>
+                </div>
+
+                <div id="editItemsContainer"></div>
+            </div>
+
+            <div class="form-group" style="margin-top:16px">
+                <label for="editNote">Catatan</label>
+                <input class="field" type="text" id="editNote"
+                       maxlength="120">
+            </div>
+
+            <div class="toolbar"
+                 style="justify-content:flex-end;margin-top:18px;
+                        padding-top:12px;border-top:1px solid var(--line)">
+                <button type="button" class="btn btn-small"
+                        id="cancelEditBtn">
+                    Batal
+                </button>
+                <button type="submit" class="btn btn-primary btn-small">
+                    Simpan perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,80 @@
+
+<div class="modal-backdrop" id="createModal">
+    <div class="modal-card wide">
+        <div class="modal-head">
+            <div>
+                <h3 class="modal-title">Catat setoran baru</h3>
+                <div class="small muted" style="margin-top:2px">
+                    Satu setoran boleh berisi beberapa jenis sampah.
+                </div>
+            </div>
+            <button type="button" class="close-btn" id="closeCreateModal">
+                ✕
+            </button>
+        </div>
+
+        <div id="createFormError"></div>
+
+        <form id="createForm" novalidate>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="inDate">Tanggal setoran *</label>
+                    <input class="field" type="date" id="inDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="inTxId">
+                        Nomor transaksi
+                        <span class="opt">Terisi otomatis</span>
+                    </label>
+                    <input class="field" type="text" id="inTxId"
+                           readonly required>
+                </div>
+
+                <div class="form-group full">
+                    <label>Nasabah *</label>
+                    <div class="combo" id="cbCustIn">
+                        <input class="field" type="text"
+                               role="combobox"
+                               aria-label="Nasabah"
+                               aria-expanded="false"
+                               autocomplete="off"
+                               placeholder="Ketik untuk mencari nasabah">
+                        <div class="combo-list" hidden></div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="lines-title">Sampah yang disetor</h4>
+
+            <div id="lineList"></div>
+
+            <button type="button" class="btn btn-soft btn-small"
+                    id="addLineBtn">
+                + Tambah jenis sampah lain
+            </button>
+
+            <div class="form-group" style="margin-top:16px">
+                <label for="inNote">
+                    Catatan
+                    <span class="opt">Boleh dikosongkan</span>
+                </label>
+                <input class="field" type="text" id="inNote"
+                       maxlength="120"
+                       placeholder="Misalnya: botol sudah dibersihkan">
+            </div>
+
+            <div class="toolbar"
+                 style="justify-content:flex-end;margin-top:18px;
+                        padding-top:12px;border-top:1px solid var(--line)">
+                <button type="button" class="btn btn-small"
+                        id="cancelCreateBtn">
+                    Batal
+                </button>
+                <button type="submit" class="btn btn-primary btn-small">
+                    Simpan setoran
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

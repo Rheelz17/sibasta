@@ -1,0 +1,138 @@
+<!-- Modul Anggota 1. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page" id="page-data">
+    <div class="page-title-row">
+    <div>
+        <h1 class="page-title">Data setoran</h1>
+        <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor Excel.</p>
+    </div>
+    <div class="toolbar">
+        <div class="radio-tabs" id="dataSubTabs">
+        <button type="button" class="active" data-tab="crud">Daftar setoran</button>
+        <button type="button" class="btn-tab" data-tab="excel">Impor dan ekspor Excel</button>
+        </div>
+    </div>
+    </div>
+
+    <div id="globalDataAlert"></div>
+
+    <!-- SUBTAB A: DAFTAR SETORAN -->
+    <div id="subtab-crud">
+    <div class="card card-pad">
+        <!-- Baris 1: Judul & Aksi Utama / Sekunder -->
+        <div class="crud-top-bar">
+        <div>
+            <h3 class="card-title">Catatan transaksi setoran</h3>
+            <div class="card-sub" id="dataTableNote">Menampilkan rincian transaksi tersimpan</div>
+        </div>
+        <div class="crud-actions">
+            <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Catat setoran</button>
+            <button type="button" class="btn btn-soft btn-small" id="exportData"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Ekspor Excel</button>
+            <span class="divider-v"></span>
+            <button type="button" class="btn btn-small" id="resetSample">Pakai data contoh</button>
+            <button type="button" class="btn btn-danger-ghost btn-small" id="clearAllDataBtn">Kosongkan</button>
+
+        </div>
+        </div>
+
+        <!-- Baris 2: Kotak Pencarian & Filter Periode / Kategori -->
+        <div class="filter-box">
+        <div class="filter-row">
+            <div class="search-wrap">
+            <span class="search-ico"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span>
+            <input class="field" id="tableSearch" aria-label="Cari setoran" placeholder="Cari ID transaksi, nasabah, atau catatan...">
+            </div>
+            <div class="filter-combo">
+                <div class="combo" id="cbCustFilter">
+                    <input
+                        class="field"
+                        type="text"
+                        role="combobox"
+                        aria-label="Filter nasabah"
+                        aria-expanded="false"
+                        autocomplete="off"
+                        placeholder="Semua nasabah"
+                        value="Semua nasabah"
+                    >
+                    <div class="combo-list" hidden></div>
+                </div>
+            </div>
+            <select class="select filter-select" id="tablePeriodFilter" aria-label="Filter periode">
+            <option value="all">Semua periode</option>
+            <option value="7d">7 hari terakhir</option>
+            <option value="30d">30 hari terakhir</option>
+            </select>
+            <select class="select filter-select" id="tableCatFilter" aria-label="Filter kategori">
+            <option value="all">Semua kategori</option>
+            </select>
+            <button type="button" class="btn btn-xs" id="resetTableFilters" style="display:none">✕ Reset filter</button>
+        </div>
+        <div class="filter-summary-strip" id="filterSummaryStrip"></div>
+        </div>
+
+        <div id="dataTable"></div>
+        <div class="pagination" id="dataPagination"></div>
+        <div class="footer-note" id="dataTableFooter"></div>
+    </div>
+    </div>
+
+    <!-- SUBTAB B: IMPOR / EKSPOR EXCEL -->
+    <div id="subtab-excel" style="display:none">
+    <div class="grid equal-col">
+        <div class="card card-pad">
+        <div class="card-head">
+            <div>
+            <h3 class="card-title">Unggah file Excel</h3>
+            <div class="card-sub">Gunakan template Excel SIBASTA agar format kolomnya sesuai</div>
+            </div>
+        </div>
+
+        <div id="excelUploadArea">
+            <div class="input-row" style="margin-bottom:12px">
+            <span class="input-label">Mode impor:</span>
+            <label class="small"><input type="radio" name="importMode" value="replace" checked> Ganti seluruh data saat ini</label>
+            <label class="small"><input type="radio" name="importMode" value="append"> Tambahkan ke data saat ini</label>
+            </div>
+            <div class="upload-zone" id="dropZone">
+            <div class="upload-icon"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></div>
+            <h3>Letakkan file Excel (.xlsx) di sini</h3>
+            <p>atau pilih file dari perangkat. File Excel divalidasi, lalu disimpan sebagai data setoran.</p>
+            <div class="toolbar" style="justify-content:center">
+                <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file Excel</button>
+                <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template Excel</button>
+            </div>
+            <input type="file" id="pageFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+            </div>
+        </div>
+
+        <div id="excelUploadedArea" style="display:none"></div>
+        <div id="uploadMessage"></div>
+        </div>
+
+        <div class="card card-pad">
+        <div class="card-head">
+            <div>
+            <h3 class="card-title">Format kolom Excel</h3>
+            <div class="card-sub">Satu baris mewakili satu rincian kategori dalam transaksi</div>
+            </div>
+            <span class="pill pill-green">Format standar</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+            <thead><tr><th>Nama kolom</th><th>Status</th><th>Keterangan</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi, contoh 2026-12-08</td></tr>
+                <tr><td><strong>ID Transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID unik, contoh TR041. Pakai ID yang sama untuk beberapa jenis sampah dalam satu setoran</td></tr>
+                <tr><td><strong>Kode Nasabah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih dari daftar. Kode yang belum terdaftar akan membuat nasabah baru otomatis</td></tr>
+                <tr><td><strong>Nama Nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Isi untuk nasabah baru. Diabaikan jika kode sudah terdaftar</td></tr>
+                <tr><td><strong>Jenis Sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih dari daftar jenis sampah</td></tr>
+                <tr><td><strong>Berat (kg)</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Angka lebih dari 0</td></tr>
+                <tr><td><strong>Harga per kg (Rp)</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kosong berarti memakai harga standar jenis sampah</td></tr>
+                <tr><td><strong>Catatan</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Catatan untuk masing-masing rincian, maksimal 120 karakter</td></tr>
+            </tbody>
+            </table>
+        </div>
+        <div class="footer-note">Template Excel sudah berisi daftar pilihan nasabah dan jenis sampah. Nasabah dengan kode yang belum terdaftar dibuat otomatis (memakai Nama Nasabah jika diisi), lalu ditandai &quot;Perlu dilengkapi&quot; di menu Nasabah. Sheet Daftar Nasabah dan Daftar Jenis Sampah hanya referensi.</div>
+        </div>
+    </div>
+    </div>
+</section>

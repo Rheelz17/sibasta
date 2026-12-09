@@ -1,0 +1,92 @@
+<!-- Modul Anggota 3. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
+<section class="page" id="page-probability">
+                <div class="page-title-row">
+                <div>
+                    <h1 class="page-title">Peluang capai target</h1>
+                    <p class="page-desc">Hitung peluang empiris berdasarkan kejadian yang tercatat pada periode pengamatan.</p>
+                </div>
+                <div class="pill pill-green">Berbasis data historis</div>
+                </div>
+
+                <div class="grid two-col" style="margin-bottom:16px">
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Peluang pencapaian target</h3>
+                        <div class="card-sub">Kejadian: total setoran mingguan mencapai target</div>
+                    </div>
+                    </div>
+                    <div class="input-row" style="margin-bottom:14px">
+                    <label class="input-label" for="probTarget">Target per minggu</label>
+                    <input class="field range-input" type="number" min="0" step="0.5" id="probTarget" value="20">
+                    <span class="small muted">kg</span>
+                    </div>
+                    <div id="probResult"></div>
+                    <button type="button" class="details-toggle" id="probFormulaToggle" style="margin-top:14px">ⓘ Lihat rumus probabilitas empiris</button>
+                    <div class="details-body" id="probFormula">
+                    <div class="formula-box">
+                        <div class="formula">P̂(A) = jumlah kejadian A ÷ jumlah observasi</div>
+                        Contoh: jika 6 dari 8 minggu mencapai target, peluang empiris pencapaian target adalah 6/8 = 0,75 atau 75%. Ini adalah proporsi historis, bukan jaminan peluang pada minggu mendatang.
+                    </div>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Pencapaian per minggu</h3>
+                        <div class="card-sub">Bandingkan berat aktual dengan target yang dipilih</div>
+                    </div>
+                    </div>
+                    <div id="probChart" class="chart-wrap"></div>
+                </div>
+                </div>
+
+                <div class="grid equal-col" style="margin-bottom:16px">
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Probabilitas bersyarat & korelasi</h3>
+                        <div class="card-sub">Peluang mencapai target pada minggu dengan nasabah aktif relatif tinggi</div>
+                    </div>
+                    <span class="pill pill-gray">Opsional</span>
+                    </div>
+                    <div id="conditionalResult"></div>
+                    <div class="footer-note">Dihitung jika kode nasabah tersedia. Ambang tinggi didefinisikan sebagai jumlah nasabah aktif ≥ median mingguan.</div>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-head">
+                    <div>
+                        <h3 class="card-title">Simulasi distribusi binomial</h3>
+                        <div class="card-sub">Ilustrasi model probabilitas, bukan prediksi operasional</div>
+                    </div>
+                    <span class="pill pill-amber">Simulasi</span>
+                    </div>
+                    <div class="input-row" style="margin-bottom:11px">
+                    <label class="input-label" for="binomN">Jumlah percobaan (n)</label>
+                    <input class="field range-input" id="binomN" type="number" min="1" max="30" value="8">
+                    </div>
+                    <div class="input-row" style="margin-bottom:12px">
+                    <label class="input-label" for="binomK">Peluang sukses minimum (k)</label>
+                    <input class="field range-input" id="binomK" type="number" min="0" max="30" value="6">
+                    </div>
+                    <div id="binomialResult"></div>
+                    <div class="footer-note">Simulasi menggunakan p dari proporsi historis pencapaian target.</div>
+                </div>
+                </div>
+
+                <div class="card card-pad">
+                <div class="card-head">
+                    <div>
+                    <h3 class="card-title">Konsep probabilitas yang digunakan</h3>
+                    <div class="card-sub">Penjelasan singkat tanpa istilah yang berlebihan</div>
+                    </div>
+                </div>
+                <div class="grid three-col">
+                    <div class="formula-box"><strong>Komplemen</strong><div class="formula">P(Aᶜ) = 1 − P(A)</div>Peluang kejadian target tidak tercapai.</div>
+                    <div class="formula-box"><strong>Probabilitas empiris</strong><div class="formula">P̂(A) = f(A) / n</div>Proporsi kejadian berdasarkan frekuensi pengamatan.</div>
+                    <div class="formula-box"><strong>Probabilitas bersyarat</strong><div class="formula">P(A|B) = P(A∩B) / P(B)</div>Peluang A ketika kondisi B diketahui.</div>
+                </div>
+                </div>
+            </section>

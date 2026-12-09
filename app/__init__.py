@@ -1,9 +1,21 @@
+import sys
 from pathlib import Path
 from flask import Flask
 from .extensions import db, migrate
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    # Saat dibungkus menjadi exe, database menempel di folder instance
+    # di samping berkas exe, bukan di dalam paket yang hanya bisa dibaca.
+    instance_path = None
+    if getattr(sys, "frozen", False):
+        instance_path = Path(sys.executable).resolve().parent / "instance"
+        instance_path.mkdir(parents=True, exist_ok=True)
+
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        instance_path=str(instance_path) if instance_path else None,
+    )
 
     # Pastikan folder instance tersedia
     Path(app.instance_path).mkdir(

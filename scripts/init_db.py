@@ -4,10 +4,17 @@ from __future__ import annotations
 import argparse
 import csv
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+def bundle_root() -> Path:
+    # PyInstaller menaruh berkas contoh di folder sementara _MEIPASS.
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS"))
+    return Path(__file__).resolve().parents[1]
+
+ROOT_DIR = bundle_root()
 SCHEMA_FILE = ROOT_DIR / "database" / "schema.sql"
 DATA_DIR = ROOT_DIR / "data"
 DB_FILE = ROOT_DIR / "instance" / "sibasta.db"
