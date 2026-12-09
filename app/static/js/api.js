@@ -347,7 +347,22 @@ async function downloadExcelFile(endpoint, filters = {}, fallbackName) {
     return filename;
 }
 
-<<<<<<< HEAD
+export async function exportExcel(filters = {}) {
+    return downloadExcelFile(
+        "/export/excel",
+        filters,
+        "sibasta_export.xlsx"
+    );
+}
+
+export async function downloadExcelTemplate() {
+    return downloadExcelFile(
+        "/template/excel",
+        {},
+        "template_setoran_sibasta.xlsx"
+    );
+}
+
 export async function getDescriptiveStats(params = {}) {
     const response = await request(`/analytics/descriptive${buildQuery(params)}`);
     return response.data;
@@ -371,20 +386,4 @@ export async function getBinomialProbability(params = {}) {
 export async function getReportSummary(params = {}) {
     const response = await request(`/reports/summary${buildQuery(params)}`);
     return response.data;
-=======
-export async function exportExcel(filters = {}) {
-    return downloadExcelFile(
-        "/export/excel",
-        filters,
-        "sibasta_export.xlsx"
-    );
-}
-
-export async function downloadExcelTemplate() {
-    return downloadExcelFile(
-        "/template/excel",
-        {},
-        "template_setoran_sibasta.xlsx"
-    );
->>>>>>> fd1a5f0b98fbb95bc2fde2d7e8f24790a0287374
 }
