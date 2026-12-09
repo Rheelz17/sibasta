@@ -9,6 +9,7 @@ from ..services.csv_service import (
     create_transactions_template_excel,
     export_transactions_excel,
     import_transactions_excel,
+    preview_transactions_excel,
     validate_export_filters,
 )
 
@@ -74,6 +75,7 @@ def _file_too_large_response():
 # POST /api/v1/import/excel
 # =====================================================
 
+@bp.post("/preview/excel")
 @bp.route("/import/excel", methods=["POST"])
 def import_excel():
     try:
@@ -94,6 +96,9 @@ def import_excel():
             raise ValidationError(
                 "File yang diunggah harus memiliki ekstensi .xlsx."
             )
+
+        if request.path.endswith("/preview/excel"):
+            return jsonify(success=True, data=preview_transactions_excel(uploaded_file))
 
         result = import_transactions_excel(
             uploaded_file,

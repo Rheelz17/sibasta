@@ -412,7 +412,7 @@ def validate_transaction_filters(args):
 def validate_csv_filters(args):
     """
     Memvalidasi filter tanggal dan kategori
-    untuk endpoint ekspor CSV.
+    untuk endpoint ekspor Excel.
     """
 
     errors = []

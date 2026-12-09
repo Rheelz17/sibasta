@@ -3,12 +3,7 @@
     <div class="modal-card">
         <div class="modal-head">
             <div>
-                <h3 class="modal-title" id="custModalTitle">
-                    Tambah nasabah
-                </h3>
-                <div class="small muted">
-                    Lengkapi identitas nasabah bank sampah.
-                </div>
+                <h3 class="modal-title" id="custModalTitle">Tambah nasabah</h3>
             </div>
 
             <button type="button"
@@ -36,10 +31,6 @@
                            maxlength="20"
                            autocomplete="off"
                            required>
-
-                    <span class="small muted">
-                        Terisi otomatis saat menambahkan nasabah.
-                    </span>
                 </div>
 
                 <div class="form-group">
@@ -52,7 +43,7 @@
                 </div>
 
                 <div class="form-group full">
-                    <label for="cuNama">Nama lengkap *</label>
+                    <label for="cuNama">Nama lengkap</label>
                     <input class="field"
                            id="cuNama"
                            type="text"
@@ -65,7 +56,7 @@
                 <div class="form-group full">
                     <label for="cuAlamat">
                         Alamat
-                        <span class="opt">Opsional</span>
+                        <span class="opt">RT/RW atau nama jalan</span>
                     </label>
 
                     <input class="field"
@@ -78,7 +69,7 @@
                 <div class="form-group full">
                     <label for="cuTelp">
                         Nomor HP
-                        <span class="opt">Opsional</span>
+                        <span class="opt">Boleh dikosongkan</span>
                     </label>
 
                     <input class="field"
@@ -104,5 +95,18 @@
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="histModal">
+    <div class="modal-card wide">
+        <div class="modal-head">
+            <div><h3 class="modal-title">Riwayat tabungan</h3></div>
+            <button type="button" class="close-btn" data-close="histModal" aria-label="Tutup">
+                <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div class="small" id="histInfo" style="margin-bottom:12px;font-size:15px"></div>
+        <div id="histBody"></div>
     </div>
 </div>

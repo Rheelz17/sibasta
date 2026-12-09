@@ -1,5 +1,5 @@
 import { getAnalytics } from "../api.js";
-import { $, escapeHtml as esc, formatWeight as kg, formatPrice as rp } from "./data-state.js";
+import { $, escapeHtml as esc, formatInteger, formatWeight as kg, formatPrice as rp } from "./data-state.js";
 import { lineChart, barChart, table, emptyChart, number, color } from "./analytics-charts.js";
 
 const metric = (label, value, note = "") => `<div class="metric"><div class="metric-label">${label}</div>
@@ -25,12 +25,19 @@ function renderTarget(weeks) {
         $("dashboardTarget").textContent = weeks.length ? "Masukkan target mingguan yang valid." : "Belum ada minggu dengan setoran.";
         return;
     }
-    const hit = weeks.filter(p => p.total_berat_kg >= input.valueAsNumber).length;
+    const target = input.valueAsNumber;
+    const hit = weeks.filter(p => p.total_berat_kg >= target).length;
     const rate = hit * 100 / weeks.length;
-    $("dashboardTarget").innerHTML = `<div class="target-result"><strong>${percent(rate)}</strong>
-        <span>${hit} dari ${weeks.length} minggu mencapai target<br><small>${weeks.length-hit} minggu di bawah target</small></span></div>
-        <div class="comp-track"><div class="comp-fill" style="width:${rate}%"></div></div>
-        <p class="small muted">Rata-rata mingguan ${kg(sum(weeks,"total_berat_kg") / weeks.length)}.</p>`;
+    $("dashboardTarget").innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px">
+            <div style="font-size:30px;font-weight:800;color:var(--green);letter-spacing:-1px">${percent(rate)}</div>
+            <div>
+                <div style="font-size:12px;font-weight:700">${hit} dari ${weeks.length} minggu mencapai target</div>
+                <div class="small muted">${weeks.length - hit} minggu belum mencapai target</div>
+            </div>
+        </div>
+        <div class="comp-track" style="height:10px;margin-top:13px"><div class="comp-fill" style="width:${rate}%;background:var(--green)"></div></div>
+        <div class="small muted" style="margin-top:8px">Target acuan: ${kg(target)} per minggu, Rata-rata mingguan: ${kg(sum(weeks, "total_berat_kg") / weeks.length)}.</div>`;
 }
 
 function renderDashboard(d) {
@@ -46,9 +53,16 @@ function renderDashboard(d) {
     $("dashboardTrend").innerHTML = lineChart(series, {selected: state.period});
     const dominant = point && d.kategori.reduce((best, c) =>
         (point.berat_kategori[c.kategori_id] || 0) > (point.berat_kategori[best?.kategori_id] || 0) ? c : best, null);
-    $("dashboardPeriodDetail").innerHTML = point ? `<div class="period-strip"><strong>${esc(point.label)}</strong>
-        <div class="period-strip-metrics"><span>${kg(point.total_berat_kg)}</span><span>${point.jumlah_transaksi} transaksi</span>
-        <span>${point.nasabah_aktif} nasabah</span><span>Dominan: ${esc(dominant?.nama)}</span></div></div>` : "";
+    $("dashboardPeriodDetail").innerHTML = point ? `
+        <div class="period-strip">
+            <div><span class="pill pill-green" style="margin-right:6px">Detail ${state.granularity === "month" ? "Bulan" : "Minggu"}</span><strong>${esc(point.label)}</strong></div>
+            <div class="period-strip-metrics">
+                <span>Berat: <strong>${kg(point.total_berat_kg)}</strong></span>
+                <span>Transaksi: <strong>${formatInteger(point.jumlah_transaksi)}</strong></span>
+                <span>Nasabah: <strong>${point.nasabah_aktif ? formatInteger(point.nasabah_aktif) : "-"}</strong></span>
+                <span>Dominan: <strong>${dominant ? esc(dominant.nama) : "-"}</strong></span>
+            </div>
+        </div>` : "";
     renderTarget(weeks);
 
     const mode = $("dashCompMode").value;
@@ -57,27 +71,44 @@ function renderDashboard(d) {
     const c = categories.find(row => row.kategori_id === state.category) || categories[0];
     state.category = c?.kategori_id;
     $("dashboardCompChart").innerHTML = barChart(categories, state.category, false, units[mode]);
-    $("dashboardDrilldown").innerHTML = c ? `<div><span class="pill pill-green">Rincian kategori</span>
-        <div class="drilldown-cat" style="color:${color(c.warna)}">${esc(c.nama)}</div>
-        <div class="drilldown-sub">Kontribusi <strong>${percent(c.share_percent)}</strong> dari total berat.</div>
-        <div class="dd-row"><span>Total berat terkumpul</span><strong>${kg(c.total_berat_kg)}</strong></div>
-        <div class="dd-row"><span>Frekuensi setoran</span><strong>${c.jumlah_detail} rincian (${c.jumlah_transaksi} transaksi)</strong></div>
-        <div class="dd-row"><span>Estimasi nilai kotor</span><strong>${rp(c.estimasi_nilai_kotor)}</strong></div></div>
-        <div class="dd-mini-wrap"><div class="dd-mini-title">Tren mingguan ${esc(c.nama)} (kg)</div>
-        ${lineChart(weeks.map(p => ({...p,total_berat_kg:p.berat_kategori[c.kategori_id] || 0})), {compact:true,stroke:c.warna})}</div>` : emptyChart;
+    $("dashboardDrilldown").innerHTML = c ? `
+        <div>
+            <div class="drilldown-head">
+                <span class="pill pill-green">Rincian kategori</span>
+                <span class="small muted">Klik batang lain untuk ganti</span>
+            </div>
+            <div class="drilldown-cat" style="color:${color(c.warna)}">${esc(c.nama)}</div>
+            <div class="drilldown-sub">Kontribusi <strong>${percent(c.share_percent)}</strong> dari total berat seluruh sampah</div>
+            <div class="drilldown-stats">
+                <div class="dd-row"><span>Total berat terkumpul</span><strong>${kg(c.total_berat_kg)}</strong></div>
+                <div class="dd-row"><span>Frekuensi setoran</span><strong>${formatInteger(c.jumlah_detail)} rincian (${formatInteger(c.jumlah_transaksi)} transaksi)</strong></div>
+                <div class="dd-row"><span>Estimasi nilai ekonomi</span><strong style="color:var(--green)">${rp(c.estimasi_nilai_kotor)}</strong></div>
+            </div>
+        </div>
+        <div class="dd-mini-wrap">
+            <div class="dd-mini-title"><span>Tren mingguan ${esc(c.nama)}</span><span>kg / minggu</span></div>
+            ${lineChart(weeks.map(p => ({...p, total_berat_kg: p.berat_kategori[c.kategori_id] || 0})), {compact: true, stroke: c.warna})}
+        </div>` : '<div class="empty-state">Belum ada data kategori untuk ditampilkan.</div>';
 
     const insights = [];
-    if (weeks.length) {
-        insights.push(`<strong>${esc(d.kategori_dominan)}</strong> menyumbang berat terbesar (${percent(d.kategori[0].share_percent)}).`,
-            `Rata-rata pengumpulan <strong>${kg(d.total_berat_kg / weeks.length)}</strong> per minggu tercatat.`);
-        if (weeks.length > 1) insights.push(`Perubahan berat dari minggu pertama ke minggu terakhir <strong>${signed(change(weeks[0].total_berat_kg, weeks.at(-1).total_berat_kg))}</strong>.`);
-        if (d.estimasi_nilai_kotor != null) insights.push(`Estimasi nilai kotor dari harga tercatat <strong>${rp(d.estimasi_nilai_kotor)}</strong>.`);
+    if (d.kategori_dominan && d.kategori[0]) {
+        insights.push(`<strong>${esc(d.kategori_dominan)}</strong> menjadi kategori dengan kontribusi berat terbesar (${percent(d.kategori[0].share_percent)}).`);
     }
-    $("dashboardInsights").innerHTML = insights.map(i => `<div class="callout">${i}</div>`).join("") || emptyChart;
+    if (weeks.length) {
+        insights.push(`Rata-rata pengumpulan sebesar <strong>${kg(d.total_berat_kg / weeks.length)}</strong> per minggu pada periode terpilih.`);
+        if (weeks.length > 1) {
+            const delta = change(weeks[0].total_berat_kg, weeks.at(-1).total_berat_kg);
+            insights.push(`Berat pada periode terakhir ${delta >= 0 ? "lebih tinggi" : "lebih rendah"} <strong>${percent(Math.abs(delta || 0))}</strong> dibanding periode pertama dalam rentang yang dipilih.`);
+        }
+    }
+    if (d.estimasi_nilai_kotor != null) {
+        insights.push(`Estimasi nilai kotor berdasarkan harga yang tercatat: <strong>${rp(d.estimasi_nilai_kotor)}</strong>. Ini bukan laba atau pendapatan aktual.`);
+    }
+    $("dashboardInsights").innerHTML = insights.map(i => `<div class="callout">${i}</div>`).join("") || '<div class="empty-state">Belum cukup data untuk membuat ringkasan.</div>';
     $("dashboardTop").innerHTML = d.penyetor_terbanyak.map((p,i) =>
         `<div class="rank"><span class="rank-no">${i+1}</span><div class="rank-body"><div class="rank-top">
         <span>${esc(p.nama)}</span><strong>${kg(p.berat_kg)}</strong></div><div class="comp-track">
-        <div class="comp-fill" style="width:${p.berat_kg*100/d.penyetor_terbanyak[0].berat_kg}%"></div></div></div></div>`).join("") || "Belum ada nasabah dengan setoran pada periode ini.";
+        <div class="comp-fill" style="width:${p.berat_kg*100/d.penyetor_terbanyak[0].berat_kg}%;background:var(--green)"></div></div></div></div>`).join("") || '<div class="empty-state">Belum ada setoran pada periode ini.</div>';
 }
 
 function renderComposition(rows) {
@@ -169,19 +200,13 @@ export function initAnalytics() {
             state.granularity = tab.dataset.gran;
             if (state.data) renderDashboard(state.data);
         }
-        const item = event.target.closest("[data-select]");
+        const item = event.target.closest("[data-pt-key], [data-bar-key]");
         if (!item || !state.data) return;
         const container = item.closest("#dashboardTrend, #dashboardCompChart, #compositionBars");
-        if (container.id === "dashboardTrend") state.period = item.dataset.select;
-        if (container.id === "dashboardCompChart") state.category = Number(item.dataset.select);
-        if (container.id === "compositionBars") state.compositionCategory = Number(item.dataset.select);
+        if (!container) return;
+        if (container.id === "dashboardTrend") state.period = item.dataset.ptKey;
+        if (container.id === "dashboardCompChart") state.category = Number(item.dataset.barKey);
+        if (container.id === "compositionBars") state.compositionCategory = Number(item.dataset.barKey);
         pages[state.page].render(state.data);
-        container.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
-    });
-    document.addEventListener("keydown", event => {
-        if ((event.key === "Enter" || event.key === " ") && event.target.matches("svg [data-select]")) {
-            event.preventDefault();
-            event.target.dispatchEvent(new MouseEvent("click", {bubbles:true}));
-        }
     });
 }

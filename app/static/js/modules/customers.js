@@ -1,6 +1,7 @@
 
 import {
     getCustomers,
+    getCustomerHistory,
     getNextCustomerCode,
     createCustomer,
     updateCustomer,
@@ -8,9 +9,13 @@ import {
 } from "../api.js";
 
 import {
+    state,
     $,
     escapeHtml,
     formatInteger,
+    formatWeight,
+    formatPrice,
+    formatDate,
     showAlert,
     clearAlert,
     errorMessages,
@@ -24,53 +29,29 @@ let customers = [];
 let editingCode = null;
 let notifyUser = (message) => console.log(message);
 
-const byId = $;
-function formatTotalSetor(weight) {
-    const value = Number(weight ?? 0);
-
-    return `${(
-        Number.isFinite(value) ? value : 0
-    ).toLocaleString("id-ID", {
-        maximumFractionDigits: 2
-    })} kg`;
-}
-
-// =====================================================
-// RENDER METRIK
-// =====================================================
-
 function renderCustomerMetrics() {
-    const total = customers.length;
     const active = customers.filter(
-        (customer) => customer.status === "Aktif"
+        (customer) => customer.status !== "Nonaktif"
     ).length;
-    const incomplete = customers.filter(
-        (customer) => customer.perlu_dilengkapi
-    ).length;
+    const saldo = customers.reduce(
+        (total, customer) => total + Number(customer.saldo || 0),
+        0
+    );
+    const weight = customers.reduce(
+        (total, customer) => total + Number(customer.total_setor_kg || 0),
+        0
+    );
+    const details = Number(state.globalCounts.details || 0);
 
     $("custMetrics").innerHTML = [
-        {
-            label: "Total nasabah",
-            value: total,
-            note: "Nasabah terdaftar"
-        },
-        {
-            label: "Nasabah aktif",
-            value: active,
-            note: "Dapat dipilih untuk setoran baru"
-        },
-        {
-            label: "Perlu dilengkapi",
-            value: incomplete,
-            note: "Profil dari proses impor"
-        }
-    ].map((item) => `
+        ["Nasabah aktif", formatInteger(active), `dari ${formatInteger(customers.length)} terdaftar`],
+        ["Saldo seluruh nasabah", formatPrice(saldo), "Total nilai setoran"],
+        ["Total berat setoran", formatWeight(weight), `${formatInteger(details)} rincian setoran`]
+    ].map(([label, value, note]) => `
         <div class="metric">
-            <div class="metric-label">${item.label}</div>
-            <div class="metric-value">
-                ${formatInteger(item.value)}
-            </div>
-            <div class="metric-note">${item.note}</div>
+            <div class="metric-label">${label}</div>
+            <div class="metric-value">${value}</div>
+            <div class="metric-note">${note}</div>
         </div>
     `).join("");
 }
@@ -105,18 +86,23 @@ function renderCustomers() {
         return matchesStatus && (
             !keyword || searchable.includes(keyword)
         );
-    });
+    }).sort((left, right) => left.nama.localeCompare(right.nama, "id"));
 
     const container = $("custTable");
+
+    if (!customers.length) {
+        container.innerHTML = `
+            <div class="empty-state">
+                Belum ada nasabah. Klik Tambah nasabah untuk mendaftarkan warga pertama.
+            </div>
+        `;
+        return;
+    }
 
     if (!filtered.length) {
         container.innerHTML = `
             <div class="empty-state">
-                ${
-                    customers.length
-                        ? "Tidak ada nasabah yang sesuai dengan pencarian atau filter."
-                        : "Belum ada nasabah. Klik Tambah nasabah untuk mendaftarkan nasabah pertama."
-                }
+                Tidak ada data yang sesuai dengan kriteria pencarian atau filter.
             </div>
         `;
         return;
@@ -124,73 +110,32 @@ function renderCustomers() {
 
     const rows = filtered.map((customer) => {
         const incompleteBadge = customer.perlu_dilengkapi
-            ? '<span class="pill pill-amber">Perlu dilengkapi</span>'
+            ? ' <span class="pill pill-amber">Perlu dilengkapi</span>'
             : "";
-
-        const statusClass = customer.status === "Aktif"
-            ? "pill-green"
-            : "pill-gray";
-
-        const recordButton = customer.status === "Aktif"
-            ? `
-                <button type="button"
-                        class="btn btn-xs btn-soft"
-                        data-action="record"
-                        data-code="${escapeHtml(customer.kode)}">
-                    Setor
-                </button>
-            `
+        const phone = customer.telepon
+            ? `<div class="small muted">${escapeHtml(customer.telepon)}</div>`
             : "";
+        const statusClass = customer.status === "Nonaktif"
+            ? "pill-gray"
+            : "pill-green";
 
         return `
             <tr>
-                <td>
-                    <strong>${escapeHtml(customer.kode)}</strong>
-                </td>
-
-                <td>
-                    <strong>${escapeHtml(customer.nama)}</strong>
-                    ${incompleteBadge}
-                </td>
-
-                <td>${escapeHtml(customer.alamat || "—")}</td>
-
-                <td>
-                    <strong>${formatTotalSetor(customer.total_setor_kg)}</strong>
-                </td>
-
-                <td>${escapeHtml(customer.telepon || "—")}</td>
-
-                <td>
-                    <span class="pill ${statusClass}">
-                        ${escapeHtml(customer.status)}
-                    </span>
-                </td>
-
+                <td><strong>${escapeHtml(customer.kode)}</strong></td>
+                <td>${escapeHtml(customer.nama)}${incompleteBadge}${phone}</td>
+                <td>${escapeHtml(customer.alamat || "-")}</td>
+                <td>${formatWeight(customer.total_setor_kg)}</td>
+                <td><strong>${formatPrice(customer.saldo)}</strong></td>
+                <td><span class="pill ${statusClass}">${escapeHtml(customer.status || "Aktif")}</span></td>
                 <td>
                     <div class="icon-actions">
-                        ${recordButton}
-
-                        <button type="button"
-                                class="icon-btn"
-                                title="Ubah nasabah"
-                                aria-label="Ubah nasabah"
-                                data-action="edit"
-                                data-code="${escapeHtml(customer.kode)}">
-                            <svg class="i" aria-hidden="true">
-                                <use href="#i-edit"/>
-                            </svg>
+                        <button type="button" class="btn btn-xs btn-soft" data-action="record" data-code="${escapeHtml(customer.kode)}">Setor</button>
+                        <button type="button" class="btn btn-xs" data-action="history" data-code="${escapeHtml(customer.kode)}">Riwayat</button>
+                        <button type="button" class="icon-btn" title="Ubah nasabah" aria-label="Ubah" data-action="edit" data-code="${escapeHtml(customer.kode)}">
+                            <svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>
                         </button>
-
-                        <button type="button"
-                                class="icon-btn del"
-                                title="Hapus nasabah"
-                                aria-label="Hapus nasabah"
-                                data-action="delete"
-                                data-code="${escapeHtml(customer.kode)}">
-                            <svg class="i" aria-hidden="true">
-                                <use href="#i-trash"/>
-                            </svg>
+                        <button type="button" class="icon-btn del" title="Hapus nasabah" aria-label="Hapus" data-action="delete" data-code="${escapeHtml(customer.kode)}">
+                            <svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>
                         </button>
                     </div>
                 </td>
@@ -204,10 +149,10 @@ function renderCustomers() {
                 <thead>
                     <tr>
                         <th>Kode</th>
-                        <th>Nama lengkap</th>
+                        <th>Nama</th>
                         <th>Alamat</th>
                         <th>Total setor</th>
-                        <th>Nomor HP</th>
+                        <th>Saldo</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -474,6 +419,39 @@ function recordForCustomer(code) {
     );
 }
 
+function closeHistoryModal() {
+    $("histModal")?.classList.remove("open");
+}
+
+async function openHistory(code) {
+    const customer = customers.find((item) => item.kode === code);
+    if (!customer) return;
+
+    $("histInfo").innerHTML = `<strong>${escapeHtml(customer.nama)}</strong> (${escapeHtml(customer.kode)})`;
+    $("histBody").innerHTML = '<div class="empty-state">Memuat riwayat setoran...</div>';
+    $("histModal").classList.add("open");
+
+    try {
+        const history = await getCustomerHistory(code);
+        const rows = history.riwayat || [];
+
+        $("histInfo").innerHTML = `<strong>${escapeHtml(history.nama)}</strong> (${escapeHtml(history.kode)}), saldo <strong>${formatPrice(history.saldo)}</strong>`;
+        $("histBody").innerHTML = rows.length
+            ? `<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Nilai</th></tr></thead><tbody>${
+                rows.map((entry) => {
+                    const detail = (entry.items || [])
+                        .map((item) => `${item.kategori} ${formatWeight(item.berat_kg)}`)
+                        .join(", ");
+                    const note = `Setoran ${entry.id_transaksi}: ${detail}`;
+                    return `<tr><td>${formatDate(entry.tanggal)}</td><td><span class="wrap">${escapeHtml(note)}</span></td><td>${formatPrice(entry.nilai)}</td></tr>`;
+                }).join("")
+            }</tbody></table></div>`
+            : '<div class="empty-state">Belum ada setoran.</div>';
+    } catch (error) {
+        $("histBody").innerHTML = `<div class="alert alert-error">${escapeHtml(error.message || "Riwayat gagal dimuat.")}</div>`;
+    }
+}
+
 
 // =====================================================
 // SINKRONISASI MASTER DATA
@@ -528,30 +506,39 @@ export function initCustomers({ notify } = {}) {
         if (action === "record") {
             recordForCustomer(code);
         }
-    });
 
-    document.addEventListener("click", (event) => {
-        const closeButton = event.target.closest(
-            '[data-close="custModal"]'
-        );
-
-        if (closeButton) closeCustomerModal();
-
-        if (event.target === $("custModal")) {
-            closeCustomerModal();
+        if (action === "history") {
+            openHistory(code);
         }
     });
 
+    document.addEventListener("click", (event) => {
+        const closeButton = event.target.closest("[data-close]");
+        const target = closeButton?.dataset.close;
+
+        if (target === "custModal") closeCustomerModal();
+        if (target === "histModal") closeHistoryModal();
+
+        if (event.target === $("custModal")) closeCustomerModal();
+        if (event.target === $("histModal")) closeHistoryModal();
+    });
+
     document.addEventListener("keydown", (event) => {
-        if (
-            event.key === "Escape" &&
-            $("custModal")?.classList.contains("open")
-        ) {
+        if (event.key !== "Escape") return;
+
+        if ($("histModal")?.classList.contains("open")) {
+            closeHistoryModal();
+            return;
+        }
+
+        if ($("custModal")?.classList.contains("open")) {
             closeCustomerModal();
         }
     });
 
     window.addEventListener("sibasta:navigate", (event) => {
+        closeHistoryModal();
+
         if (event.detail === "customers") {
             loadCustomers();
         }

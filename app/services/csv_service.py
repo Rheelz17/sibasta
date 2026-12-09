@@ -663,6 +663,26 @@ def _read_excel_rows(file):
 # IMPORT EXCEL
 # =====================================================
 
+def preview_transactions_excel(file):
+    groups, new_customers, new_categories = _read_excel_rows(file)
+    rows = []
+    for group in groups:
+        for item in group["items"]:
+            if len(rows) == 5:
+                break
+            rows.append([
+                group["tanggal"], group["id_transaksi"], group["kode_nasabah"],
+                new_customers.get(group["kode_nasabah"]) or "", item["kategori_nama"],
+                item["berat_kg"], item["harga_per_kg"], item["catatan"],
+            ])
+        if len(rows) == 5:
+            break
+    return {
+        "headers": EXPORT_HEADERS, "rows": rows, "row_count": sum(len(g["items"]) for g in groups),
+        "customers_created": len(new_customers), "categories_created": len(new_categories),
+    }
+
+
 def import_transactions_excel(file, mode, confirm_replace=False):
     """
     Import data dari Excel.
@@ -786,7 +806,7 @@ def import_transactions_excel(file, mode, confirm_replace=False):
                 id_transaksi=group["id_transaksi"],
                 tanggal=group["tanggal"],
                 kode_nasabah=group["kode_nasabah"],
-                sumber="csv",
+                sumber="excel",
             )
             db.session.add(transaction)
             db.session.flush()

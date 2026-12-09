@@ -49,10 +49,15 @@ export function localDateString(date = new Date()) {
 }
 
 export function dateRangeFromPeriod(period) {
+    if (period.startsWith("month:")) {
+        const month = period.slice(6);
+        const [year, index] = month.split("-").map(Number);
+        return { start_date: month + "-01", end_date: localDateString(new Date(year, index, 0)) };
+    }
     if (period !== "7d" && period !== "30d") return { start_date: "", end_date: "" };
-    const end = new Date();
+    const end = state.latestDate ? new Date(state.latestDate + "T12:00:00") : new Date();
     const start = new Date(end);
-    start.setDate(start.getDate() - (period === "7d" ? 6 : 29));
+    start.setDate(start.getDate() - (period === "7d" ? 7 : 30));
     return { start_date: localDateString(start), end_date: localDateString(end) };
 }
 

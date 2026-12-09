@@ -1,0 +1,63 @@
+{% set developers = [ ('Ica Apriyanti Rahayu', '2408415', 'Ringkasan Statistik &
+Analisis Probabilitas', 'ica_aptiyanti_rahayu.jpg'), ('Mirachel Cindejona',
+'2401638', 'Dashboard, Komposisi & Perkembangan', 'mirachel_cindejona.jpg'),
+('Rafli Ahmad Fauzi', '2405815', 'Database, CRUD API & Manajemen Data',
+'rafli_ahmad_fauzi.jpg') ] %}
+<section class="page credits" id="page-credits" aria-labelledby="credits-title">
+  <div class="credits-cover">
+    <header class="credits-intro">
+      <p class="credits-institution">Universitas Pendidikan Indonesia (UPI)</p>
+      <h1 id="credits-title">Di balik <em>SIBASTA</em></h1>
+      <dl class="credits-course">
+        <div>
+          <dt>Mata kuliah</dt>
+          <dd>Probabilitas dan Statistika</dd>
+        </div>
+        <div>
+          <dt>Program studi</dt>
+          <dd>S1 Rekayasa Perangkat Lunak (Angkatan 2024)</dd>
+        </div>
+      </dl>
+    </header>
+    <section class="credits-mentor" aria-labelledby="credits-mentor-name">
+      <div class="credits-mentor-photo">
+        <span aria-hidden="true">MA</span>
+        <img
+          src="{{ url_for('static', filename='img/pembimbing_sibasta.jpg') }}"
+          alt="Potret Dr. Muh. Asriadi AM"
+          width="1080"
+          height="1350"
+          loading="lazy"
+        />
+      </div>
+      <div>
+        <p class="credits-caption">Dosen Pengampu / Pembimbing</p>
+        <h2 id="credits-mentor-name">Dr. Muh. Asriadi AM, S.Pd., M.Pd.</h2>
+        <p class="credits-id">NIP 920230219970119101</p>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="credits-team-title">
+    <h2 class="credits-team-title" id="credits-team-title">Tim pengembang</h2>
+    <ul class="credits-team">
+      {% for name, nim, role, photo in developers %}
+      <li class="credits-member">
+        <div class="credits-portrait">
+          <img
+            src="{{ url_for('static', filename='img/' ~ photo) }}"
+            alt="Potret {{ name }}"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="credits-bio">
+          <h3>{{ name }}</h3>
+          <p class="credits-id">NIM {{ nim }}</p>
+          <p class="credits-role">{{ role }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</section>

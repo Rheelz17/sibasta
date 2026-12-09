@@ -1,3 +1,4 @@
+import { svgBarChart } from "./analytics-charts.js";
 import {
     getTargetProbability,
     getConditionalProbability,
@@ -20,88 +21,17 @@ const pct = (p, d = 1) =>
           })}%`;
 
 function renderWeeklyTargetChart(series, targetKg) {
-    if (!series || !series.length) {
-        return '<div class="empty-chart">Belum ada data mingguan untuk ditampilkan.</div>';
-    }
-
-    const W = 680, H = 235, L = 42, R = 16, T = 22, B = 44;
-    const iw = W - L - R;
-    const ih = H - T - B;
-    const maxWeight = Math.max(1, Number(targetKg || 0), ...series.map((s) => Number(s.weight_kg || 0)));
-    const yMax = Math.ceil(maxWeight * 1.12);
-    const step = iw / series.length;
-    const bw = Math.min(44, step * 0.58);
-
-    let out = "";
-    const ticks = [0, Math.round(yMax / 3), Math.round((yMax * 2) / 3), yMax];
-    ticks.forEach((tick) => {
-        const y = T + ih - (tick / yMax) * ih;
-        out += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#edf1ee"/>
-                <text x="${L - 8}" y="${y + 3}" text-anchor="end" font-size="10" fill="#8a978f">${tick}</text>`;
-    });
-
-    const targetY = T + ih - (Number(targetKg || 0) / yMax) * ih;
-    out += `<line x1="${L}" y1="${targetY}" x2="${W - R}" y2="${targetY}" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-
-    series.forEach((item, i) => {
-        const val = Number(item.weight_kg || 0);
-        const bh = (val / yMax) * ih;
-        const x = L + i * step + (step - bw) / 2;
-        const y = T + ih - bh;
-        const cx = x + bw / 2;
-        const fill = item.met_target ? "#2f9e73" : "#d99b38";
-        const showLabel = series.length <= 16 || i % Math.ceil(series.length / 12) === 0;
-
-        out += `<g>
-            <title>${item.label}: ${num(val, 2)} kg (Target: ${num(targetKg, 1)} kg)</title>
-            <rect x="${x}" y="${y}" width="${bw}" height="${Math.max(2, bh)}" rx="5" fill="${fill}"/>
-            <text x="${cx}" y="${Math.max(12, y - 5)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#34443a">${num(val, 1)}</text>
-            ${showLabel ? `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="9.5" fill="#68776e">${item.short_label || item.key}</text>` : ""}
-        </g>`;
-    });
-
-    return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik pencapaian target mingguan">${out}</svg>`;
+    return svgBarChart(series.map(week => ({
+        label: week.label || week.key, short: week.short_label, value: week.weight_kg,
+        color: week.met_target ? "#2e9365" : "#d7a348"
+    })), {target: targetKg, unit: "kg", description: "Pencapaian target mingguan"});
 }
 
 function renderBinomialChart(distribution, kVal, nVal) {
-    if (!distribution || !distribution.length) {
-        return '<div class="empty-chart">Simulasi binomial belum tersedia.</div>';
-    }
-
-    const W = 540, H = 175, L = 36, R = 12, T = 18, B = 32;
-    const iw = W - L - R;
-    const ih = H - T - B;
-    const maxP = Math.max(0.05, ...distribution.map((d) => Number(d.probability || 0)));
-    const step = iw / distribution.length;
-    const bw = Math.min(34, step * 0.62);
-
-    let out = "";
-    [0, maxP / 2, maxP].forEach((tick) => {
-        const y = T + ih - (tick / maxP) * ih;
-        out += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#edf1ee"/>
-                <text x="${L - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#8a978f">${Math.round(tick * 100)}%</text>`;
-    });
-
-    distribution.forEach((item) => {
-        const prob = Number(item.probability || 0);
-        const bh = (prob / maxP) * ih;
-        const x = L + item.x * step + (step - bw) / 2;
-        const y = T + ih - bh;
-        const cx = x + bw / 2;
-        const isSuccess = item.x >= kVal;
-        const fill = isSuccess ? "#3b82f6" : "#94a3b8";
-
-        out += `<g>
-            <title>X = ${item.x}: ${pct(prob, 2)}</title>
-            <rect x="${x}" y="${y}" width="${bw}" height="${Math.max(2, bh)}" rx="4" fill="${fill}"/>
-            ${prob >= 0.03 ? `<text x="${cx}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">${Math.round(prob * 100)}%</text>` : ""}
-            <text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="9" fill="#64748b">${item.x}</text>
-        </g>`;
-    });
-
-    return `
-        <div class="small muted" style="margin:10px 0 4px">Distribusi peluang untuk X = jumlah keberhasilan dari ${nVal} percobaan.</div>
-        <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribusi peluang binomial">${out}</svg>`;
+    const chart = svgBarChart(distribution.map(point => ({
+        label: String(point.x), value: point.probability, color: "#7d9fce"
+    })), {description: "Distribusi peluang binomial"});
+    return `<p class="small muted">Distribusi peluang untuk X = jumlah keberhasilan dari ${nVal} percobaan.</p>${chart}`;
 }
 
 let latestRequestId = 0;
@@ -122,10 +52,11 @@ export async function refreshProbabilitas() {
         $("binomK").value = String(k);
     }
 
+    const weeks = $("globalPeriod").value;
     const [targetData, condData, binomData] = await Promise.all([
-        getTargetProbability({ target_kg }),
-        getConditionalProbability({ target_kg }),
-        getBinomialProbability({ n, k, target_kg }),
+        getTargetProbability({ target_kg, weeks }),
+        getConditionalProbability({ target_kg, weeks }),
+        getBinomialProbability({ n, k, target_kg, weeks }),
     ]);
 
     // Abaikan respons lama jika pengguna sudah mengubah parameter lagi.

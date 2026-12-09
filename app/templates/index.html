@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/credits.css') }}">
+{% endblock %}
+
 {% block content %}
 {% include "components/icons.html" %}
 <div class="app" id="appRoot">
@@ -19,6 +23,7 @@
             {% include "pages/probabilitas.html" %}
             {% include "pages/perkembangan.html" %}
             {% include "pages/laporan.html" %}
+            {% include "pages/kredit.html" %}
         </div>
     </main>
 </div>

@@ -4,45 +4,35 @@ import re
 from sqlalchemy import select, func, or_
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 
 from ..extensions import db
-from ..models import Customer, Transaction, TransactionDetail
+from ..models import Category, Customer, Transaction, TransactionDetail
 from .errors import ValidationError, NotFoundError, ConflictError
 
 
 CODE_PATTERN = re.compile(r"^[A-Z0-9_-]{2,20}$")
 PHONE_PATTERN = re.compile(r"^[0-9+\s-]{8,16}$")
 
-def _get_customer_total_weight(code):
-    """
-    Menghitung total berat seluruh setoran milik nasabah.
-    Hasil dikembalikan dalam kilogram.
-    """
-
-    total = db.session.scalar(
-        select(
-            func.coalesce(
-                func.sum(TransactionDetail.berat_kg),
-                0
-            )
-        )
-        .select_from(TransactionDetail)
-        .join(
-            Transaction,
-            Transaction.id == TransactionDetail.transaksi_id
-        )
-        .where(Transaction.kode_nasabah == code)
+def customer_totals():
+    price = func.coalesce(TransactionDetail.harga_per_kg, Category.harga_default_per_kg, 0)
+    return (
+        select(Transaction.kode_nasabah,
+               func.sum(TransactionDetail.berat_kg).label("total_setor_kg"),
+               func.sum(TransactionDetail.berat_kg * price).label("saldo"))
+        .join_from(Transaction, TransactionDetail).join(Category)
+        .where(Transaction.kode_nasabah.is_not(None))
+        .group_by(Transaction.kode_nasabah)
     )
-
-    return round(float(total or 0), 2)
 
 # =====================================================
 # CUSTOMER SERIALIZER
 # =====================================================
 
-def _serialize_customer(customer, total_setor_kg=None):
+def _serialize_customer(customer, total_setor_kg=None, saldo=0):
     if total_setor_kg is None:
-        total_setor_kg = _get_customer_total_weight(customer.kode)
+        row = db.session.execute(customer_totals().where(Transaction.kode_nasabah == customer.kode)).first()
+        total_setor_kg, saldo = (row.total_setor_kg, row.saldo) if row else (0, 0)
 
     return {
         "kode": customer.kode,
@@ -51,6 +41,7 @@ def _serialize_customer(customer, total_setor_kg=None):
         "telepon": customer.telepon or "",
         "status": customer.status,
         "perlu_dilengkapi": bool(customer.perlu_dilengkapi),
+        "saldo": round(float(saldo or 0), 2),
         "total_setor_kg": round(float(total_setor_kg or 0), 2)
     }
 
@@ -108,25 +99,13 @@ def get_customer_list(status="all", keyword=""):
         )
 
     # Menghitung total berat berdasarkan kode nasabah.
-    total_per_customer = (
-        select(
-            Transaction.kode_nasabah.label("kode_nasabah"),
-            func.sum(
-                TransactionDetail.berat_kg
-            ).label("total_setor_kg")
-        )
-        .join(
-            TransactionDetail,
-            TransactionDetail.transaksi_id == Transaction.id
-        )
-        .group_by(Transaction.kode_nasabah)
-        .subquery()
-    )
+    total_per_customer = customer_totals().subquery()
 
     # Mengambil data nasabah sekaligus total berat setoran.
     statement = (
         select(
             Customer,
+            func.coalesce(total_per_customer.c.saldo, 0),
             func.coalesce(
                 total_per_customer.c.total_setor_kg,
                 0
@@ -162,8 +141,8 @@ def get_customer_list(status="all", keyword=""):
     ).all()
 
     return [
-        _serialize_customer(customer, total_setor_kg)
-        for customer, total_setor_kg in customer_rows
+        _serialize_customer(customer, total_setor_kg, saldo)
+        for customer, saldo, total_setor_kg in customer_rows
     ]
 
 def get_customer_by_code(code):
@@ -177,6 +156,62 @@ def get_customer_by_code(code):
         )
 
     return _serialize_customer(customer)
+
+
+def get_customer_history(code):
+    """Riwayat setoran satu nasabah, dikelompokkan per transaksi."""
+
+    code = (code or "").strip().upper()
+    customer = db.session.get(Customer, code)
+
+    if customer is None:
+        raise NotFoundError("Nasabah tidak ditemukan.")
+
+    transactions = db.session.scalars(
+        select(Transaction)
+        .where(Transaction.kode_nasabah == customer.kode)
+        .options(
+            selectinload(Transaction.details).selectinload(
+                TransactionDetail.category
+            )
+        )
+        .order_by(Transaction.tanggal.desc(), Transaction.id_transaksi.desc())
+    ).all()
+
+    history = []
+
+    for transaction in transactions:
+        items = []
+        total = 0.0
+
+        for detail in transaction.details:
+            weight = float(detail.berat_kg or 0)
+            price = detail.harga_per_kg
+
+            if price is None and detail.category is not None:
+                price = detail.category.harga_default_per_kg
+
+            total += weight * float(price or 0)
+            items.append({
+                "kategori": detail.category.nama if detail.category else "Lainnya",
+                "berat_kg": weight,
+            })
+
+        history.append({
+            "tanggal": transaction.tanggal,
+            "id_transaksi": transaction.id_transaksi,
+            "items": items,
+            "nilai": round(total, 2),
+        })
+
+    profile = _serialize_customer(customer)
+
+    return {
+        "kode": profile["kode"],
+        "nama": profile["nama"],
+        "saldo": profile["saldo"],
+        "riwayat": history,
+    }
 
 
 # =====================================================

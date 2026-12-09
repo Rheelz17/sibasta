@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buku panduan SIBASTA</title>
+<style>
+@font-face{
+  font-family:"Public Sans";
+  src:url("../app/static/fonts/public-sans/public-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+:root{
+  --bg:#f4f1e8;
+  --paper:#fffdf8;
+  --ink:#1c2823;
+  --muted:#5c6b63;
+  --line:#ddd6c8;
+  --green:#17684a;
+  --green-2:#0e4d36;
+  --soft:#e5f2eb;
+  --amber:#8a5a0a;
+  --amber-bg:#fbf3e2;
+  --red:#8f2f28;
+  --red-bg:#fbeceb;
+  --nav:#fbfaf6;
+  --shadow:0 10px 30px rgba(40,48,42,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  color:var(--ink);
+  background:var(--bg);
+  font-family:"Public Sans","Segoe UI",sans-serif;
+  font-size:17px;
+  line-height:1.6;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:var(--green-2)}
+.top{
+  position:sticky;
+  top:0;
+  z-index:30;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px 18px;
+  background:rgba(251,250,246,.92);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(10px);
+}
+.menu-btn,.role-row button,.acc button,.tab button,.calc button,.check input{
+  min-height:44px;
+}
+.menu-btn{
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:10px;
+  padding:0 14px;
+}
+.brand{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand strong{font-size:15px;letter-spacing:.08em}
+.brand span{color:var(--muted);font-size:13px}
+.find{
+  margin-left:auto;
+  width:min(420px,46vw);
+  border:1px solid #cfc6b6;
+  background:#fff;
+  border-radius:999px;
+  padding:10px 16px;
+}
+.find:focus{outline:3px solid #b7dcc8;border-color:var(--green)}
+.shell{display:grid;grid-template-columns:280px minmax(0,1fr)}
+nav{
+  position:sticky;
+  top:69px;
+  align-self:start;
+  height:calc(100vh - 69px);
+  overflow:auto;
+  padding:18px 14px 40px;
+  background:var(--nav);
+  border-right:1px solid var(--line);
+}
+nav p{margin:18px 12px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+nav a{
+  display:flex;
+  gap:10px;
+  align-items:baseline;
+  text-decoration:none;
+  color:#24332c;
+  border-radius:10px;
+  padding:8px 10px;
+  font-size:14.5px;
+}
+nav a small{color:var(--green);font-weight:700;width:1.4rem;flex:none}
+nav a.active,nav a:hover{background:var(--soft);color:var(--green-2)}
+nav a.dim{display:none}
+main{padding:28px 6vw 80px;max-width:920px}
+.cover{
+  background:var(--green);
+  color:#f7fff9;
+  border-radius:22px;
+  padding:32px 32px 28px;
+  box-shadow:var(--shadow);
+}
+.kicker{margin:0 0 8px;letter-spacing:.12em;text-transform:uppercase;font-size:12px;font-weight:700;opacity:.8}
+.cover h1{font-size:clamp(32px,4vw,40px);line-height:1.12;margin:0 0 12px;max-width:16em}
+.cover p{margin:0;max-width:46em;color:#e7f6ee}
+.role-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.role-row button,.tab button,.acc button,.calc button,.ghost{
+  border:1px solid transparent;
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  border-radius:999px;
+  padding:0 14px;
+}
+.role-row button.on{background:#fff;color:var(--green-2)}
+section{margin-top:42px;scroll-margin-top:88px}
+section h2{
+  font-size:clamp(26px,3vw,30px);
+  line-height:1.25;
+  margin:0 0 14px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+main section > p{margin:0 0 12px}
+main section > p.lead{color:var(--muted);margin:0 0 16px}
+main section > h3{margin:22px 0 8px;font-size:20px}
+.card,.step,.note,.faq,.term{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+.grid{display:grid;gap:12px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.card{padding:16px 18px}
+.card h3,.step h3{margin:0 0 6px;font-size:18px}
+.card p,.step p{margin:0}
+.num{
+  width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:var(--soft);color:var(--green-2);font-weight:800;margin-bottom:10px;
+}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:langkah}
+ol.steps li{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 16px 14px 62px;
+  position:relative;
+}
+ol.steps li:before{
+  counter-increment:langkah;
+  content:counter(langkah);
+  position:absolute;
+  left:16px;top:16px;
+  width:32px;height:32px;border-radius:10px;
+  display:grid;place-items:center;
+  background:var(--green);color:#fff;font-weight:800;
+}
+.check{display:grid;gap:8px}
+.check label{
+  display:flex;gap:12px;align-items:flex-start;
+  background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--green)}
+.check label.done span{text-decoration:line-through;color:var(--muted)}
+.note{padding:14px 16px;margin:14px 0;background:var(--amber-bg);border-color:#ead7b0}
+.note.calm{background:var(--soft);border-color:#cfe3d7}
+.note.warn{background:var(--red-bg);border-color:#efd0cc}
+.note strong{display:block;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f6f3ea;font-size:14px}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+.pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--soft);color:var(--green-2)}
+.pill.opt{background:#eeeae2;color:#5c564c}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tab button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tab button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.panel{display:none}
+.panel.show{display:block}
+.mock{
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
+}
+.mock .bar{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#f6f3ea;font-size:14px}
+.lines{padding:12px;display:grid;gap:8px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#f7faf8}
+.acc{display:grid;gap:8px}
+.acc button{
+  width:100%;text-align:left;background:#fff;color:var(--ink);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;
+}
+.acc .body{display:none;padding:0 14px 12px;color:#314039}
+.acc .item.open .body{display:block}
+.acc .item{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.acc .item button{border:0;background:transparent;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.acc .item button::after{content:"Tampilkan";font-size:13px;font-weight:700;color:var(--green);flex:none}
+.acc .item.open button::after{content:"Sembunyikan"}
+.calc{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.calc label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.calc input{
+  border:1px solid #cfc6b6;border-radius:10px;padding:10px 12px;background:#fff;width:100%;
+}
+.hasil{
+  min-height:46px;
+  display:flex;
+  align-items:center;
+  font-size:22px;
+  font-weight:800;
+  color:var(--green-2);
+  white-space:nowrap;
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button,.ghost.dark{
+  background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+}
+.terms{display:grid;gap:8px}
+.term{padding:12px 14px}
+.term b{display:block}
+footer{margin-top:40px;color:var(--muted);font-size:14px}
+.hidden-role{display:none}
+@media(max-width:980px){
+  .two,.three,.calc{grid-template-columns:1fr}
+  .shell{grid-template-columns:1fr}
+  .top{flex-wrap:wrap}
+  .menu-btn{white-space:nowrap;flex:none}
+  .brand{flex:1;min-width:0}
+  .brand span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .find{order:3;flex:1 1 100%;width:100%;margin-left:0}
+  nav{
+    position:fixed;z-index:40;left:0;top:0;height:100vh;width:min(320px,88vw);
+    transform:translateX(-105%);transition:transform .2s ease;box-shadow:var(--shadow);
+  }
+  nav.open{transform:none}
+  .scrim{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:35}
+}
+@media(min-width:981px){
+  .menu-btn,.scrim{display:none}
+  .top{
+    display:grid;
+    grid-template-columns:220px minmax(0,1fr);
+    gap:40px;
+    align-items:center;
+    height:68px;
+    padding:0 max(32px, calc((100% - 1080px) / 2 + 32px));
+  }
+  .find{margin:0;width:min(340px,100%);justify-self:end}
+  .shell{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 32px;
+    grid-template-columns:220px minmax(0,1fr);
+    gap:40px;
+    align-items:start;
+  }
+  nav{
+    top:68px;
+    height:calc(100vh - 68px);
+    padding:22px 4px 36px 0;
+    background:transparent;
+    border:0;
+    line-height:1.35;
+    scrollbar-width:thin;
+  }
+  nav p:first-child{margin-top:4px}
+  nav a{padding:7px 10px}
+  main{padding:22px 0 96px;max-width:none}
+  .cover{padding:36px 40px 28px}
+  .cover h1{font-size:40px;max-width:none}
+  .role-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .role-row button{width:100%;text-align:center;border-radius:12px}
+  section{margin-top:52px}
+  .grid{gap:14px}
+  .card{padding:18px 18px 16px}
+}
+@media(max-width:640px){
+  main{padding:18px 14px 64px}
+  .cover{padding:24px 18px}
+  .top{padding:10px}
+}
+@media print{
+  .top,nav,.scrim,.role-row,.tabs,.chips,.menu-btn{display:none!important}
+  .shell{display:block}
+  body{background:#fff}
+  .hidden-role{display:block}
+  section{break-inside:avoid}
+  a{text-decoration:none;color:inherit}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" id="openNav" type="button">Daftar isi</button>
+  <div class="brand"><strong>SIBASTA</strong><span>Buku panduan pemakaian</span></div>
+  <input class="find" id="find" type="search" placeholder="Cari, misalnya saldo atau Excel" aria-label="Cari di panduan">
+</header>
+<div class="scrim" id="scrim" hidden></div>
+<div class="shell">
+<nav id="nav" aria-label="Daftar isi">
+  <p>Mulai</p>
+  <a href="#untuk-siapa"><small>01</small>Buku ini untuk siapa</a>
+  <a href="#membuka"><small>02</small>Membuka SIBASTA</a>
+  <a href="#layar"><small>03</small>Mengenal layar</a>
+  <a href="#hari-pertama"><small>04</small>Hari pertama</a>
+  <p>Mencatat</p>
+  <a href="#nasabah"><small>05</small>Nasabah</a>
+  <a href="#jenis"><small>06</small>Jenis sampah</a>
+  <a href="#setoran"><small>07</small>Mencatat setoran</a>
+  <a href="#mencari"><small>08</small>Mencari dan merapikan</a>
+  <a href="#excel"><small>09</small>Lewat Excel</a>
+  <p>Membaca hasil</p>
+  <a href="#dashboard"><small>10</small>Dashboard</a>
+  <a href="#grafik"><small>11</small>Komposisi dan perkembangan</a>
+  <a href="#statistik"><small>12</small>Ringkasan statistik</a>
+  <a href="#peluang"><small>13</small>Peluang capai target</a>
+  <a href="#laporan"><small>14</small>Laporan</a>
+  <p>Kalau bingung</p>
+  <a href="#masalah"><small>15</small>Hal yang sering terjadi</a>
+  <a href="#istilah"><small>16</small>Istilah singkat</a>
+</nav>
+<main>
+  <header class="cover">
+    <p class="kicker">Sistem informasi bank sampah</p>
+    <h1>Cara memakai SIBASTA tanpa perlu jadi orang teknis</h1>
+    <p>Panduan ini mengikuti tombol yang benar-benar ada di aplikasi. Bacanya boleh loncat. Pilih peran di bawah kalau Anda hanya ingin bagian yang relevan.</p>
+    <div class="role-row" id="roles">
+      <button type="button" class="on" data-role="semua">Semua bagian</button>
+      <button type="button" data-role="petugas">Saya mencatat setoran</button>
+      <button type="button" data-role="pengurus">Saya melihat hasil</button>
+      <button type="button" data-role="pembaca">Saya membaca laporannya</button>
+    </div>
+  </header>
+
+  <section id="untuk-siapa" data-role="semua petugas pengurus pembaca">
+    <h2>Buku ini untuk siapa</h2>
+    <p class="lead">SIBASTA dipakai untuk mencatat sampah yang disetor warga, menghitung nilainya, lalu melihat polanya.</p>
+    <div class="grid three">
+      <article class="card"><div class="num">1</div><h3>Petugas pencatat</h3><p>Mendaftarkan nasabah, menimbang sampah, dan menyimpan setoran hari itu.</p></article>
+      <article class="card"><div class="num">2</div><h3>Pengurus</h3><p>Melihat jenis sampah yang paling banyak, siapa yang paling rajin, dan apakah target mingguan tercapai.</p></article>
+      <article class="card"><div class="num">3</div><h3>Pembaca laporan</h3><p>Membuka ringkasan angka tanpa harus menghitung ulang dari buku tulis.</p></article>
+    </div>
+    <p>Data tinggal di komputer yang menjalankan SIBASTA. Membuka aplikasi di laptop lain tidak otomatis membawa catatan yang sama.</p>
+  </section>
+
+  <section id="membuka" data-role="semua petugas pengurus pembaca">
+    <h2>Membuka SIBASTA</h2>
+    <p class="lead">Aplikasi hidup selama jendela perintahnya masih berjalan. Tutup jendela itu, halaman di peramban ikut berhenti.</p>
+    <ol class="steps">
+      <li>Buka folder proyek SIBASTA di Git Bash.</li>
+      <li>Ketik <b>source venv/Scripts/activate</b> lalu Enter. Prompt akan diawali <b>(venv)</b>.</li>
+      <li>Ketik <b>python run.py</b> lalu Enter. Tunggu tulisan yang memuat alamat <b>http://127.0.0.1:5000</b>.</li>
+      <li>Buka Chrome, Edge, atau Firefox. Tempel alamat itu di kotak URL.</li>
+    </ol>
+    <div class="note" style="margin-top:12px">
+      <strong>Jangan ketik python run.py sebelum (venv) muncul.</strong>
+      Kalau yang keluar ModuleNotFoundError, Python yang kepanggil bukan Python milik aplikasi. Ulangi langkah aktifkan venv, baru jalankan lagi.
+    </div>
+    <p>Untuk menutup aplikasi, klik jendela perintah lalu tekan Ctrl+C. Kalau alamat sudah dipakai, biasanya ada jendela SIBASTA lain yang masih hidup. Tutup yang itu dulu.</p>
+  </section>
+
+  <section id="layar" data-role="semua petugas pengurus pembaca">
+    <h2>Mengenal layar</h2>
+    <p class="lead">Menu ada di kiri. Isinya di kanan. Di layar sempit, menu bisa disembunyikan dengan tombol tiga garis di pojok kiri atas aplikasi.</p>
+    <div class="grid two">
+      <article class="card"><h3>Pencatatan</h3><p>Data setoran, Nasabah, dan Jenis sampah. Di sinilah catatan harian diubah.</p></article>
+      <article class="card"><h3>Analisis</h3><p>Komposisi, perkembangan, ringkasan statistik, dan peluang capai target. Angkanya mengikuti data yang sedang tersimpan.</p></article>
+      <article class="card"><h3>Hasil</h3><p>Laporan untuk dibaca atau disimpan sebagai PDF. Kredit aplikasi berisi nama pembimbing dan tim.</p></article>
+      <article class="card"><h3>Tombol atas</h3><p><b>Catat setoran</b> langsung membuka formulir. <b>Unggah Excel</b> membuka tab impor. Angka di samping Data setoran adalah jumlah baris rincian, bukan jumlah nasabah.</p></article>
+    </div>
+  </section>
+
+  <section id="hari-pertama" data-role="semua petugas">
+    <h2>Hari pertama</h2>
+    <p class="lead">Centang yang sudah Anda lakukan. Centang ini tersimpan di peramban komputer ini saja.</p>
+    <div class="check" id="cek">
+      <label><input type="checkbox" data-id="buka"><span>Aplikasi berhasil dibuka di peramban.</span></label>
+      <label><input type="checkbox" data-id="harga"><span>Harga jenis sampah sudah dicek, atau disesuaikan dengan harga beli yang berlaku.</span></label>
+      <label><input type="checkbox" data-id="orang"><span>Nasabah pertama sudah didaftarkan.</span></label>
+      <label><input type="checkbox" data-id="setor"><span>Satu setoran percobaan sudah disimpan.</span></label>
+      <label><input type="checkbox" data-id="riwayat"><span>Tombol Riwayat pada nasabah itu menampilkan setoran yang baru saja disimpan.</span></label>
+      <label><input type="checkbox" data-id="lihat"><span>Dashboard sudah dibuka dan angkanya berubah.</span></label>
+    </div>
+    <p>Kalau ingin melihat tampilan saat data sudah banyak, buka Data setoran lalu tekan <b>Pakai data contoh</b>. Tombol itu mengganti seluruh setoran dengan contoh. Nasabah dan jenis sampah ikut disiapkan ulang. Jangan ditekan kalau catatan asli sudah ada dan belum disalin ke Excel.</p>
+  </section>
+
+  <section id="nasabah" data-role="semua petugas pengurus">
+    <h2>Nasabah</h2>
+    <p class="lead">Nasabah adalah warga yang menabung sampah. Saldo di halaman ini adalah jumlah nilai setorannya, bukan uang tunai yang sudah dibayarkan.</p>
+    <ol class="steps">
+      <li>Buka menu <b>Nasabah</b>.</li>
+      <li>Tekan <b>Tambah nasabah</b>. Kode seperti NS001 terisi sendiri. Anda boleh menggantinya selama belum disimpan, dengan huruf, angka, garis bawah, atau tanda hubung. Panjangnya 2 sampai 20 karakter.</li>
+      <li>Isi nama. Alamat dan nomor HP boleh kosong.</li>
+      <li>Simpan. Orang itu langsung bisa dipilih saat mencatat setoran, asal statusnya Aktif.</li>
+    </ol>
+    <div class="grid two" style="margin-top:12px">
+      <article class="card"><h3>Setor</h3><p>Jalan pintas ke formulir setoran dengan nasabah itu sudah terpilih.</p></article>
+      <article class="card"><h3>Riwayat</h3><p>Daftar kunjungan. Satu baris adalah satu nomor transaksi, lengkap dengan jenis sampah, berat, dan nilainya.</p></article>
+      <article class="card"><h3>Ubah</h3><p>Ikon pensil. Untuk membetulkan nama, alamat, nomor HP, atau status. Kode tidak bisa diganti setelah tersimpan.</p></article>
+      <article class="card"><h3>Hapus</h3><p>Ikon tempat sampah. Hanya bisa kalau orang itu belum pernah menyetor. Kalau sudah punya riwayat, ubah status menjadi Nonaktif.</p></article>
+    </div>
+    <div class="note calm" style="margin-top:12px">
+      <strong>Nonaktif bukan dihapus.</strong>
+      Catatan lama tetap ada. Namanya tidak muncul lagi saat mencatat setoran baru. Tanda Perlu dilengkapi muncul pada nasabah yang dibuat otomatis dari Excel dan datanya masih kurang.
+    </div>
+    <p>Tiga angka di atas tabel dibaca begini. Nasabah aktif adalah yang masih boleh menyetor. Saldo seluruh nasabah menjumlahkan nilai semua orang. Total berat setoran menjumlahkan kilogram yang tercatat.</p>
+  </section>
+
+  <section id="jenis" data-role="semua petugas">
+    <h2>Jenis sampah</h2>
+    <p class="lead">Setiap jenis punya nama, harga per kg, dan warna. Warna itu yang nanti muncul di grafik.</p>
+    <ol class="steps">
+      <li>Buka <b>Jenis sampah</b>.</li>
+      <li>Tekan <b>Tambah jenis sampah</b>.</li>
+      <li>Isi nama, misalnya Kardus. Harga diisi angka 0 atau lebih. Harga 0 tetap sah, kalau memang jenis itu diterima tanpa dinilai.</li>
+      <li>Pilih warna yang belum dipakai jenis lain, supaya batang grafiknya mudah dibedakan.</li>
+    </ol>
+    <div class="note" style="margin-top:12px">
+      <strong>Mengubah harga tidak mengubah setoran yang sudah tersimpan.</strong>
+      Harga baru hanya dipakai untuk setoran berikutnya, atau saat kolom harga di Excel dikosongkan.
+    </div>
+    <p>Jenis yang sudah pernah dipakai di setoran tidak bisa dihapus. Ubah statusnya menjadi Nonaktif kalau tidak diterima lagi. Jenis nonaktif tidak ditawarkan untuk setoran baru, tetapi riwayat lama tetap menampilkan nama itu.</p>
+  </section>
+
+  <section id="setoran" data-role="semua petugas">
+    <h2>Mencatat setoran</h2>
+    <p class="lead">Satu kunjungan boleh berisi beberapa jenis sampah. Semuanya memakai nomor transaksi yang sama.</p>
+    <div class="tabs tab" id="modeSetor">
+      <button type="button" class="on" data-panel="satu">Satu jenis</button>
+      <button type="button" data-panel="banyak">Beberapa jenis sekaligus</button>
+    </div>
+    <div class="panel show" id="satu">
+      <ol class="steps">
+        <li>Tekan <b>Catat setoran</b> di kanan atas, atau tombol yang sama di halaman Data setoran.</li>
+        <li>Pilih tanggal. Tanggal tidak boleh yang akan datang, dan tidak boleh sebelum tahun 2000.</li>
+        <li>Biarkan nomor transaksi yang terisi sendiri, misalnya TR041.</li>
+        <li>Ketik nama atau kode nasabah, lalu pilih dari daftar. Yang Nonaktif tidak muncul di sini.</li>
+        <li>Pilih jenis sampah, isi berat dalam kg, dan harga per kg. Kalau harga dikosongkan, aplikasi memakai harga standar jenis itu.</li>
+        <li>Catatan boleh diisi, paling panjang 120 karakter. Contoh yang berguna: botol sudah dicuci.</li>
+        <li>Tekan <b>Simpan setoran</b>. Kalau ada isian yang salah, pesan merah menyebutkan bagian mana.</li>
+      </ol>
+    </div>
+    <div class="panel" id="banyak">
+      <p>Setelah baris pertama, tekan <b>Tambah jenis sampah lain</b>. Berat dan harga diisi per baris. Nomor transaksi dan nasabah tetap satu. Di tabel, baris-baris itu tampak terpisah, tetapi nomornya sama. Itulah tanda bahwa semuanya datang dalam satu kunjungan.</p>
+      <div class="mock" aria-label="Contoh satu kunjungan">
+        <div class="bar"><span>Nomor TR041</span><span>Siti Aminah, 8 Des 2026</span></div>
+        <div class="lines">
+          <div class="line"><span>Plastik, 2 kg</span><strong>Rp 6.000</strong></div>
+          <div class="line"><span>Kertas, 1 kg</span><strong>Rp 1.500</strong></div>
+          <div class="line"><b>Nilai kunjungan</b><b>Rp 7.500</b></div>
+        </div>
+      </div>
+    </div>
+    <h3>Coba hitung nilainya</h3>
+    <p>Rumusnya sederhana. Berat dikali harga per kg. Ini alat bantu di panduan, bukan bagian dari aplikasi.</p>
+    <div class="calc">
+      <label>Berat (kg)<input id="berat" type="number" min="0" step="0.1" value="2"></label>
+      <label>Harga per kg (Rp)<input id="harga" type="number" min="0" step="100" value="3000"></label>
+      <div><div class="hasil" id="nilai">Rp 6.000</div></div>
+    </div>
+    <div class="chips">
+      <button type="button" data-berat="2" data-harga="3000">2 kg plastik</button>
+      <button type="button" data-berat="1.5" data-harga="1500">1,5 kg kertas</button>
+      <button type="button" data-berat="0.8" data-harga="5000">0,8 kg logam</button>
+    </div>
+    <div class="note warn" style="margin-top:12px">
+      <strong>Yang tidak bisa disimpan</strong>
+      Berat harus lebih dari 0 dan paling banyak 10.000 kg. Harga paling tinggi Rp 10.000.000 per kg. Jenis yang sama tidak diulang dalam satu formulir. Kalau ada dua kantong plastik, jumlahkan beratnya di satu baris.
+    </div>
+    <p>Untuk membetulkan, buka Data setoran, tekan ikon pensil pada baris itu. Untuk membuang, tekan ikon tempat sampah. Menghapus transaksi menghapus seluruh rincian di nomor itu.</p>
+  </section>
+
+  <section id="mencari" data-role="semua petugas pengurus">
+    <h2>Mencari dan merapikan</h2>
+    <p class="lead">Halaman Data setoran punya dua tab. <b>Daftar setoran</b> untuk sehari-hari. <b>Impor dan ekspor Excel</b> untuk berkas.</p>
+    <div class="grid two">
+      <article class="card"><h3>Cari</h3><p>Ketik nomor transaksi, nama nasabah, atau potongan catatan.</p></article>
+      <article class="card"><h3>Nasabah</h3><p>Kotak di samping pencarian menyaring satu orang. Ketik dulu, lalu pilih namanya. Jangan hanya mengetik lalu pergi, karena pilihan belum terkunci.</p></article>
+      <article class="card"><h3>Periode</h3><p>Ada 7 hari, 30 hari, dan daftar bulan yang muncul dari data sendiri.</p></article>
+      <article class="card"><h3>Kategori</h3><p>Menyisakan satu jenis sampah. Gabungan saringan terlihat di garis ringkasan di bawah kotak filter.</p></article>
+    </div>
+    <p>Tabel dibagi per halaman. Tombol sebelumnya dan berikutnya ada di bawah tabel. <b>Ekspor Excel</b> di tab daftar mengikuti saringan periode dan kategori. Teks yang sedang diketik di kotak cari tidak ikut membatasi berkas unduhan.</p>
+    <div class="note warn">
+      <strong>Kosongkan dan Pakai data contoh bersifat besar.</strong>
+      Kosongkan menghapus seluruh setoran. Nasabah dan jenis sampah tetap ada. Pakai data contoh mengganti isi dengan contoh bawaan. Keduanya meminta konfirmasi. Data yang terhapus tidak kembali, kecuali Anda masih menyimpan berkas Excel.
+    </div>
+  </section>
+
+  <section id="excel" data-role="semua petugas">
+    <h2>Lewat Excel</h2>
+    <p class="lead">Pakai jalur ini kalau catatan lama sudah ada di tabel, atau kalau satu hari ada banyak nasabah.</p>
+    <ol class="steps">
+      <li>Buka tab <b>Impor dan ekspor Excel</b>. Bisa juga lewat tombol <b>Unggah Excel</b> di kanan atas.</li>
+      <li>Tekan <b>Unduh template Excel</b>. Berkasnya berisi lembar Setoran, Petunjuk, Daftar Nasabah, dan Daftar Jenis Sampah.</li>
+      <li>Isi hanya lembar Setoran. Lembar Petunjuk hanya penjelasan. Dua lembar daftar hanya untuk dilihat, dan mengubahnya tidak mengubah data di aplikasi.</li>
+      <li>Jangan mengganti nama kolom di baris pertama.</li>
+      <li>Simpan sebagai .xlsx. Ukuran paling besar 5 MB.</li>
+      <li>Pilih mode, lalu jatuhkan berkas ke kotak unggah atau tekan <b>Pilih file Excel</b>.</li>
+      <li>Baca pratinjau. Kalau sudah benar, tekan <b>Proses Impor</b>.</li>
+    </ol>
+    <div class="wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>Kolom</th><th>Wajib</th><th>Cara mengisi</th></tr></thead>
+        <tbody>
+          <tr><td>Tanggal</td><td><span class="pill">Wajib</span></td><td>Bentuk 2026-12-08</td></tr>
+          <tr><td>ID Transaksi</td><td><span class="pill">Wajib</span></td><td>Unik, misalnya TR041. Pakai ID yang sama untuk beberapa jenis dalam satu kunjungan.</td></tr>
+          <tr><td>Kode Nasabah</td><td><span class="pill">Wajib</span></td><td>Kode yang sudah ada, atau kode baru. Kode baru akan membuat nasabah otomatis.</td></tr>
+          <tr><td>Nama Nasabah</td><td><span class="pill opt">Boleh kosong</span></td><td>Dipakai hanya jika kodenya belum terdaftar. Kalau kode sudah ada, nama di sini diabaikan.</td></tr>
+          <tr><td>Jenis Sampah</td><td><span class="pill">Wajib</span></td><td>Nama yang sudah ada, atau nama baru yang akan ditambahkan.</td></tr>
+          <tr><td>Berat (kg)</td><td><span class="pill">Wajib</span></td><td>Angka lebih dari 0</td></tr>
+          <tr><td>Harga per kg (Rp)</td><td><span class="pill opt">Boleh kosong</span></td><td>Nama kolomnya harus persis begitu. Kosong berarti harga standar jenis sampah.</td></tr>
+          <tr><td>Catatan</td><td><span class="pill opt">Boleh kosong</span></td><td>Paling panjang 120 karakter untuk tiap baris.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid two" style="margin-top:12px">
+      <article class="card"><h3>Tambahkan ke data saat ini</h3><p>Setoran di berkas ditambahkan. Nomor transaksi yang sudah ada akan ditolak, dan seluruh berkas tidak masuk. Tidak ada yang setengah tersimpan.</p></article>
+      <article class="card"><h3>Ganti seluruh data saat ini</h3><p>Ini pilihan bawaan. Semua setoran yang ada dihapus, lalu diganti isi berkas. Aplikasi menanyakan sekali lagi sebelum melakukannya. Nasabah yang sudah ada tidak ikut terhapus.</p></article>
+    </div>
+    <p>Nasabah baru dari Excel ditandai Perlu dilengkapi. Buka menu Nasabah, lengkapi alamat atau nomor HP, lalu simpan. Kalau satu baris di berkas rusak, impor dibatalkan semuanya. Baca pesan merahnya, betulkan baris itu, unggah lagi.</p>
+  </section>
+
+  <section id="dashboard" data-role="semua pengurus pembaca">
+    <h2>Dashboard</h2>
+    <p class="lead">Ini halaman pertama. Angkanya berubah sendiri setiap kali setoran ditambah, diubah, dihapus, atau diunggah.</p>
+    <div class="grid two">
+      <article class="card"><h3>Empat kartu atas</h3><p>Total berat, nilai setoran, jumlah nasabah yang menyetor pada periode itu, dan saldo seluruh nasabah. Saldo di kartu terakhir menghitung semua periode, tidak ikut terpotong saringan minggu.</p></article>
+      <article class="card"><h3>Saringan periode</h3><p>Semua periode, 4 minggu terakhir, atau 8 minggu terakhir. Pilihan ini juga mempengaruhi komposisi, perkembangan, statistik, peluang, dan laporan.</p></article>
+      <article class="card"><h3>Grafik garis</h3><p>Alihkan Mingguan atau Bulanan. Klik titik untuk melihat berat, jumlah transaksi, jumlah nasabah, dan jenis yang paling banyak pada periode itu.</p></article>
+      <article class="card"><h3>Target per minggu</h3><p>Isi kilogram yang ingin dicapai tiap minggu. Aplikasi menghitung berapa minggu yang sampai, dari minggu yang memang ada datanya.</p></article>
+    </div>
+    <p>Di grafik batang, klik satu jenis sampah. Panel di sampingnya menunjukkan berat, frekuensi, perkiraan nilai, dan garis kecil tren mingguan jenis itu. Perkiraan nilai bukan laba dan bukan uang yang sudah dibagikan. Itu hanya berat dikali harga yang tercatat.</p>
+    <p>Bagian penyetor terbanyak menampilkan lima nasabah dengan berat terbesar pada periode yang dipilih.</p>
+  </section>
+
+  <section id="grafik" data-role="semua pengurus pembaca">
+    <h2>Komposisi dan perkembangan</h2>
+    <div class="grid two">
+      <article class="card">
+        <h3>Komposisi sampah</h3>
+        <p>Memperlihatkan bagian tiap jenis. Pilih berdasarkan berat atau berdasarkan frekuensi, yaitu seberapa sering jenis itu muncul di rincian. Klik batang untuk menyorot satu jenis. Tabel di bawahnya memuat persentase. Tombol Lihat cara menghitung membuka rumus bagi sederhana.</p>
+      </article>
+      <article class="card">
+        <h3>Perkembangan setoran</h3>
+        <p>Membandingkan periode. Pilih mingguan atau bulanan, lalu semua periode, 4 terakhir, atau 8 terakhir. Perubahan di tabel dihitung terhadap periode sebelumnya. Kalau periode sebelumnya nol, persentase tidak ditampilkan, karena tidak ada angka yang bisa dibagi.</p>
+      </article>
+    </div>
+    <p>Minggu di SIBASTA berjalan dari Senin sampai Minggu. Batang atau titik yang dipilih hanya diberi garis tepi gelap. Tidak ada daftar hitam yang muncul di dalam grafik.</p>
+  </section>
+
+  <section id="statistik" data-role="semua pembaca pengurus">
+    <h2>Ringkasan statistik</h2>
+    <p class="lead">Halaman ini menjawab pertanyaan yang sering diajukan saat membaca setumpuk angka. Seberapa besar biasanya, dan seberapa loncat-loncat datanya.</p>
+    <p>Di kanan judul ada pilihan satuan. Pilih salah satu sebelum membaca kartu.</p>
+    <div class="grid three">
+      <article class="card"><h3>Total berat per minggu</h3><p>Setiap angka adalah jumlah kilogram dalam satu minggu. Cocok untuk melihat ritme pengumpulan.</p></article>
+      <article class="card"><h3>Total berat per transaksi unik</h3><p>Setiap angka adalah satu kunjungan, yaitu satu nomor transaksi. Cocok untuk melihat besar setoran orang per kedatangan.</p></article>
+      <article class="card"><h3>Berat per rincian setoran</h3><p>Setiap angka adalah satu baris jenis sampah. Satu kunjungan dengan dua jenis dihitung dua kali.</p></article>
+    </div>
+    <div class="terms" style="margin-top:12px">
+      <article class="term"><b>Rata-rata</b>Jumlah seluruh nilai dibagi banyak data. Satu minggu yang sangat besar bisa menarik rata-rata ke atas.</article>
+      <article class="term"><b>Median</b>Nilai tengah setelah data diurutkan. Lebih tenang daripada rata-rata kalau ada satu minggu yang tidak biasa.</article>
+      <article class="term"><b>Modus</b>Nilai yang paling sering muncul. Kadang tidak ada modus yang tunggal.</article>
+      <article class="term"><b>Simpangan baku</b>Seberapa jauh angka-angka menyebar dari rata-rata. Kecil berarti minggu-minggunya mirip. Besar berarti ada yang sepi dan ada yang ramai.</article>
+      <article class="term"><b>Kuartil dan IQR</b>Membagi data urut menjadi empat bagian. IQR adalah jarak antara batas bagian bawah dan bagian atas. Dipakai untuk melihat sebaran tanpa terganggu nilai paling ujung.</article>
+    </div>
+    <p>Kalau datanya hanya satu, simpangan baku tidak bisa dihitung. Aplikasi menuliskannya dengan jujur, bukan memaksa angka nol.</p>
+  </section>
+
+  <section id="peluang" data-role="semua pembaca pengurus">
+    <h2>Peluang capai target</h2>
+    <p class="lead">Bagian ini membaca kebiasaan yang sudah terjadi. Bukan ramalan minggu depan.</p>
+    <ol class="steps">
+      <li>Isi target per minggu, dalam kg. Angka yang sama juga dipakai di dashboard.</li>
+      <li>Lihat berapa minggu yang mencapai target, dan berapa yang tidak.</li>
+      <li>Persentase di kartu peluang adalah jumlah minggu yang berhasil dibagi jumlah minggu yang ada datanya.</li>
+    </ol>
+    <p>Contoh yang mudah. Ada 8 minggu. Enam minggu sampai target. Peluang empirisnya 6 dibagi 8, yaitu 75%. Artinya, di data yang sudah lewat, tiga dari empat minggu berhasil. Minggu yang belum terjadi tidak dijanjikan ikut pola itu.</p>
+    <div class="grid two">
+      <article class="card"><h3>Kalau nasabahnya ramai</h3><p>Kartu probabilitas bersyarat hanya menghitung minggu yang jumlah nasabah aktifnya berada di atas garis tengah. Lalu dilihat, pada minggu-minggu ramai itu, seberapa sering target tercapai. Korelasi di sampingnya memberitahu apakah berat setoran cenderung naik saat nasabah yang datang bertambah. Angka mendekati 1 berarti sejalan. Mendekati 0 berarti tidak begitu berhubungan.</p></article>
+      <article class="card"><h3>Simulasi binomial</h3><p>Ini gambar model, bukan jadwal kerja. n adalah berapa kali percobaan yang ingin dibayangkan. k adalah berapa kali sukses yang ingin dihitung. Peluang suksesnya diambil dari persentase historis di atas. Ubah n atau k untuk melihat bentuk sebarannya. Jangan dipakai sebagai target operasional minggu depan.</p></article>
+    </div>
+  </section>
+
+  <section id="laporan" data-role="semua pengurus pembaca">
+    <h2>Laporan</h2>
+    <p class="lead">Halaman Laporan menyusun ringkasan, statistik, dan peluang dalam satu halaman yang siap dibaca orang lain.</p>
+    <ol class="steps">
+      <li>Atur dulu periode di Dashboard, dan target mingguan kalau ingin angka peluangnya ikut.</li>
+      <li>Buka menu <b>Laporan</b>. Tunggu pratinjaunya selesai.</li>
+      <li>Tekan <b>Unduh laporan PDF</b>. Dialog cetak peramban akan terbuka.</li>
+      <li>Pada tujuan, pilih <b>Simpan sebagai PDF</b> atau Save as PDF. Baru simpan berkasnya.</li>
+    </ol>
+    <p>Tombol unduh di Dashboard membawa Anda ke langkah yang sama. Kalau pratinjau kosong, biasanya belum ada setoran pada periode yang dipilih.</p>
+  </section>
+
+  <section id="masalah" data-role="semua petugas pengurus pembaca">
+    <h2>Hal yang sering terjadi</h2>
+    <div class="acc" id="faq">
+      <div class="item"><button type="button">Halaman peramban tidak terbuka</button><div class="body"><p>Pastikan jendela perintah masih menampilkan aplikasi yang berjalan, dan alamatnya http://127.0.0.1:5000. Kalau perintahnya sudah kembali ke prompt, jalankan python run.py lagi dari dalam (venv).</p></div></div>
+      <div class="item"><button type="button">Nasabah tidak muncul saat mencatat</button><div class="body"><p>Statusnya mungkin Nonaktif. Buka menu Nasabah, ubah menjadi Aktif, simpan, lalu coba lagi.</p></div></div>
+      <div class="item"><button type="button">Tombol hapus nasabah ditolak</button><div class="body"><p>Orang itu sudah punya setoran. Riwayat tidak boleh menghilang. Ubah status menjadi Nonaktif supaya tidak ikut daftar setoran baru.</p></div></div>
+      <div class="item"><button type="button">Jenis sampah tidak bisa dihapus</button><div class="body"><p>Sudah dipakai di setoran. Nonaktifkan saja. Grafik lama tetap memakai nama dan warna yang tersimpan pada saat itu.</p></div></div>
+      <div class="item"><button type="button">Saldo terasa lebih besar daripada uang yang sudah dibayar</button><div class="body"><p>Saldo di SIBASTA adalah nilai setoran yang tercatat, yaitu berat kali harga. Aplikasi tidak mencatat kapan uangnya diserahkan.</p></div></div>
+      <div class="item"><button type="button">Excel ditolak seluruhnya</button><div class="body"><p>Satu baris yang salah menahan semua baris. Periksa tanggal, nomor yang bentrok, berat, dan nama kolom. Mode tambah juga gagal kalau ada nomor transaksi yang sudah tersimpan.</p></div></div>
+      <div class="item"><button type="button">Grafik kosong</button><div class="body"><p>Periode yang dipilih mungkin tidak punya setoran. Kembalikan saringan ke Semua periode. Kalau memang belum ada data, catat satu setoran atau pakai data contoh.</p></div></div>
+      <div class="item"><button type="button">Angka peluang berubah sendiri</button><div class="body"><p>Peluang dihitung ulang dari data yang ada. Menambah minggu baru, mengubah target, atau mengganti saringan 4 atau 8 minggu akan mengubah hasilnya. Itu bukan kerusakan.</p></div></div>
+    </div>
+  </section>
+
+  <section id="istilah" data-role="semua petugas pengurus pembaca">
+    <h2>Istilah singkat</h2>
+    <div class="terms">
+      <article class="term"><b>Setoran</b>Sampah yang dibawa nasabah pada satu tanggal, dengan satu nomor transaksi.</article>
+      <article class="term"><b>Rincian</b>Satu jenis di dalam setoran. Satu kunjungan dengan plastik dan kertas punya dua rincian.</article>
+      <article class="term"><b>Saldo</b>Jumlah nilai setoran seseorang. Bukan sisa uang di dompet dan bukan tabungan bank.</article>
+      <article class="term"><b>Harga standar</b>Harga per kg yang tertulis di menu Jenis sampah. Dipakai kalau harga pada setoran dikosongkan.</article>
+      <article class="term"><b>Periode</b>Rentang yang sedang dilihat. Bisa semua data, beberapa minggu terakhir, atau satu bulan di tabel setoran.</article>
+      <article class="term"><b>Target</b>Batas kilogram per minggu yang Anda tetapkan sendiri. Aplikasi tidak menentukan target itu.</article>
+      <article class="term"><b>Peluang empiris</b>Bagian dari data lama yang memenuhi syarat. Dibaca sebagai kebiasaan yang sudah terjadi.</article>
+    </div>
+    <p>Nama pembimbing dan tim pengembang ada di menu <b>Kredit aplikasi</b>. Mata kuliahnya Probabilitas dan Statistika, Universitas Pendidikan Indonesia.</p>
+  </section>
+
+  <footer>
+    <p>Buku panduan ini mengikuti tombol SIBASTA yang ada sekarang. Kalau sebuah istilah di layar berubah, percayai layar lebih dulu, lalu cocokkan kembali bab yang sesuai.</p>
+  </footer>
+</main>
+</div>
+<script>
+const nav = document.getElementById("nav");
+const scrim = document.getElementById("scrim");
+const openNav = document.getElementById("openNav");
+function setNav(open){
+  nav.classList.toggle("open", open);
+  scrim.hidden = !open;
+}
+openNav.addEventListener("click", () => setNav(!nav.classList.contains("open")));
+scrim.addEventListener("click", () => setNav(false));
+nav.addEventListener("click", (event) => {
+  if (event.target.closest("a")) setNav(false);
+});
+
+const links = [...nav.querySelectorAll("a")];
+const sections = links.map((link) => document.querySelector(link.getAttribute("href")));
+const spy = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    links.forEach((link) => link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id));
+  });
+}, {rootMargin: "-30% 0px -60% 0px"});
+sections.forEach((section) => section && spy.observe(section));
+
+const find = document.getElementById("find");
+find.addEventListener("input", () => {
+  const q = find.value.trim().toLocaleLowerCase("id-ID");
+  links.forEach((link) => {
+    const section = document.querySelector(link.getAttribute("href"));
+    const blob = (link.textContent + " " + section.textContent).toLocaleLowerCase("id-ID");
+    link.classList.toggle("dim", q.length > 1 && !blob.includes(q));
+  });
+});
+
+document.getElementById("roles").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  [...event.currentTarget.children].forEach((item) => item.classList.toggle("on", item === button));
+  const role = button.dataset.role;
+  document.querySelectorAll("main section").forEach((section) => {
+    section.classList.toggle("hidden-role", role !== "semua" && !section.dataset.role.includes(role));
+  });
+  links.forEach((link) => {
+    const section = document.querySelector(link.getAttribute("href"));
+    link.hidden = role !== "semua" && section.classList.contains("hidden-role");
+  });
+});
+
+document.getElementById("modeSetor").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  [...event.currentTarget.children].forEach((item) => item.classList.toggle("on", item === button));
+  document.getElementById("satu").classList.toggle("show", button.dataset.panel === "satu");
+  document.getElementById("banyak").classList.toggle("show", button.dataset.panel === "banyak");
+});
+
+document.getElementById("faq").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const item = button.parentElement;
+  const open = item.classList.toggle("open");
+  button.setAttribute("aria-expanded", open);
+});
+
+const cekKey = "sibasta-panduan-centang";
+const saved = new Set(JSON.parse(localStorage.getItem(cekKey) || "[]"));
+const boxes = [...document.querySelectorAll("#cek input")];
+boxes.forEach((box) => {
+  box.checked = saved.has(box.dataset.id);
+  box.parentElement.classList.toggle("done", box.checked);
+  box.addEventListener("change", () => {
+    box.parentElement.classList.toggle("done", box.checked);
+    const ids = boxes.filter((item) => item.checked).map((item) => item.dataset.id);
+    localStorage.setItem(cekKey, JSON.stringify(ids));
+  });
+});
+
+const berat = document.getElementById("berat");
+const harga = document.getElementById("harga");
+const nilai = document.getElementById("nilai");
+function hitung(){
+  const hasil = Number(berat.value || 0) * Number(harga.value || 0);
+  nilai.textContent = "Rp " + Math.round(hasil).toLocaleString("id-ID");
+}
+berat.addEventListener("input", hitung);
+harga.addEventListener("input", hitung);
+document.querySelector(".chips").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  berat.value = button.dataset.berat;
+  harga.value = button.dataset.harga;
+  hitung();
+});
+</script>
+</body>
+</html>

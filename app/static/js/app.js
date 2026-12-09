@@ -36,7 +36,7 @@ async function initApp() {
     initStatistik();
     initProbabilitas();
     initReports({ notify: showToast });
-    initNavigation(showToast);
+    initNavigation();
 
     try {
         await initDataSetoran({ notify: showToast });

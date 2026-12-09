@@ -244,6 +244,9 @@ def get_transaction_list(filters):
         conditions.append(
             or_(
                 Transaction.id_transaksi.ilike(pattern),
+                Transaction.tanggal.ilike(pattern),
+                Transaction.sumber.ilike(pattern),
+                Transaction.details.any(TransactionDetail.catatan.ilike(pattern)),
 
                 Transaction.kode_nasabah.ilike(pattern),
                 Transaction.customer.has(Customer.nama.ilike(pattern)),
@@ -270,13 +273,12 @@ def get_transaction_list(filters):
         .where(*conditions)
     )
 
-    detail_total = db.session.scalar(
-        select(func.count(TransactionDetail.id)).where(
-            TransactionDetail.transaksi_id.in_(
-                matching_transaction_ids
-            )
-        )
-    ) or 0
+    detail_query = select(func.count(TransactionDetail.id), func.sum(TransactionDetail.berat_kg)).where(
+        TransactionDetail.transaksi_id.in_(matching_transaction_ids)
+    )
+    if filters["category_id"]:
+        detail_query = detail_query.where(TransactionDetail.kategori_id == filters["category_id"])
+    detail_total, total_weight = db.session.execute(detail_query).one()
 
     page = filters["page"]
     per_page = filters["per_page"]
@@ -314,7 +316,8 @@ def get_transaction_list(filters):
             "per_page": per_page,
             "total": total,
             "pages": pages,
-            "detail_total": detail_total
+            "detail_total": detail_total,
+            "total_berat_kg": total_weight or 0
         }
     }
 
@@ -345,7 +348,7 @@ def get_next_transaction_code():
     0 transaksi  -> TR001
     40 transaksi -> TR041
 
-    Transaksi manual maupun hasil impor CSV dihitung.
+    Transaksi manual maupun hasil impor Excel dihitung.
     """
 
     # Menghitung jumlah header transaksi,

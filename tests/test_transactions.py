@@ -91,3 +91,5 @@ def test_a1_03_duplicate_transaction_code_returns_conflict(client, category_ids)
     second = create_transaction(client, payload)
 
     assert first.status_code == 201
+    assert second.status_code == 409
+    assert second.get_json()["error"]["code"] == "CONFLICT"

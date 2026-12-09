@@ -1,17 +1,17 @@
-import { getCategories, getCustomers } from "../api.js";
+import { getCategories, getCustomers, replaceDataset } from "../api.js";
 import {
-    state, $, categoryOptions, notify, showAlert, errorMessages, bindConfirmModal
+    state, $, escapeHtml, notify, showAlert, errorMessages, bindConfirmModal, askConfirmation
 } from "./data-state.js";
 import { initDataTable, loadTransactions, refreshGlobalCounter } from "./data-table.js";
 import { initTransactionForms } from "./transaction-forms.js";
-import { initCsv } from "./csv.js";
+import { initExcel } from "./excel.js";
 
 function switchDataSubTab(tab) {
     $("dataSubTabs")?.querySelectorAll("[data-tab]").forEach((button) => {
         button.classList.toggle("active", button.dataset.tab === tab);
     });
     if ($("subtab-crud")) $("subtab-crud").style.display = tab === "crud" ? "block" : "none";
-    if ($("subtab-csv")) $("subtab-csv").style.display = tab === "csv" ? "block" : "none";
+    if ($("subtab-excel")) $("subtab-excel").style.display = tab === "excel" ? "block" : "none";
 }
 
 async function loadMasterData() {
@@ -28,7 +28,7 @@ async function loadMasterData() {
             '<option value="all">Semua kategori</option>' +
             state.categories.map((category) => `
                 <option value="${Number(category.id)}">
-                    ${category.nama}
+                    ${escapeHtml(category.nama)}
                 </option>
             `).join("");
     }
@@ -48,14 +48,6 @@ async function refreshAfterMutation(message = "") {
 
     const failed = results.some((result) => result.status === "rejected");
 
-    // Perbarui cache halaman master data, termasuk total setor per nasabah.
-    window.dispatchEvent(
-        new CustomEvent("sibasta:navigate", { detail: "customers" })
-    );
-    window.dispatchEvent(
-        new CustomEvent("sibasta:navigate", { detail: "categories" })
-    );
-
     if (message) notify(message);
     if (failed) {
         notify(
@@ -69,7 +61,7 @@ function bindSubTabs() {
         button.addEventListener("click", () => switchDataSubTab(button.dataset.tab));
     });
 
-    window.addEventListener("sibasta:open-csv", () => switchDataSubTab("csv"));
+    window.addEventListener("sibasta:open-excel", () => switchDataSubTab("excel"));
     window.addEventListener("sibasta:open-create", () => switchDataSubTab("crud"));
 }
 
@@ -78,6 +70,22 @@ export async function initDataSetoran({ notify: notifyCallback } = {}) {
 
     bindConfirmModal();
     bindSubTabs();
+    for (const [id, action] of [["resetSample", "sample"], ["clearAllDataBtn", "clear"]]) {
+        $(id).addEventListener("click", async () => {
+            const sample = action === "sample";
+            const confirmed = await askConfirmation({
+                title: sample ? "Pakai data contoh?" : "Kosongkan data setoran?",
+                message: sample ? "Seluruh setoran, nasabah dan jenis sampah akan diganti dengan dataset contoh (40 setoran)."
+                                : "Seluruh setoran akan dihapus. Daftar nasabah dan jenis sampah tetap tersedia.",
+                confirmText: sample ? "Pakai data contoh" : "Kosongkan setoran"
+            });
+            if (!confirmed) return;
+            try {
+                await replaceDataset(action);
+                await refreshAfterMutation(sample ? "Data contoh berhasil dimuat." : "Data setoran dikosongkan.");
+            } catch (error) { showAlert("globalDataAlert", errorMessages(error), "error"); }
+        });
+    }
     await loadMasterData();
 
     window.addEventListener(
@@ -106,7 +114,7 @@ export async function initDataSetoran({ notify: notifyCallback } = {}) {
 
     initDataTable();
     initTransactionForms({ refresh: refreshAfterMutation });
-    initCsv({ refresh: refreshAfterMutation });
+    initExcel({ refresh: refreshAfterMutation });
 
     try {
         await Promise.all([loadTransactions(), refreshGlobalCounter()]);
