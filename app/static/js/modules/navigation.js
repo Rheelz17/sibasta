@@ -1,16 +1,15 @@
-import { exportExcel } from "../api.js";
-
 const mobile = window.matchMedia("(max-width: 760px)");
 const PAGE_TITLES = {
     dashboard: "Dashboard",
-    data: "Data Setoran",
-    composition: "Komposisi Sampah",
+    data: "Data setoran",
+    composition: "Komposisi sampah",
     customers: "Nasabah",
     categories: "Jenis sampah",
     descriptive: "Ringkasan statistik",
     probability: "Peluang capai target",
-    trends: "Perkembangan Setoran",
-    reports: "Laporan"
+    trends: "Perkembangan setoran",
+    reports: "Laporan",
+    credits: "Kredit aplikasi"
 };
 
 const byId = (id) => document.getElementById(id);
@@ -56,7 +55,7 @@ function emit(name) {
     window.dispatchEvent(new CustomEvent(name));
 }
 
-export function initNavigation(notify) {
+export function initNavigation() {
     document.querySelectorAll("#mainNav [data-page]").forEach((button) => {
         button.addEventListener("click", () => navigate(button.dataset.page));
     });
@@ -72,15 +71,9 @@ export function initNavigation(notify) {
 
     const openImport = () => {
         navigate("data");
-        emit("sibasta:open-csv");
+        emit("sibasta:open-excel");
     };
     byId("topUpload").addEventListener("click", openImport);
-    byId("sidebarImport").addEventListener("click", openImport);
-    byId("sidebarExport").addEventListener("click", async () => {
-        try { await exportExcel(); }
-        catch (error) { notify(error.message); }
-    });
-
     byId("sidebarToggle")?.addEventListener("click", () => {
         const sidebar = byId("sidebar");
         const appRoot = byId("appRoot");

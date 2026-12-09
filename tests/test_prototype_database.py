@@ -42,6 +42,7 @@ def test_sample_v5_and_repeat_initialization(tmp_path):
             "status": "Aktif",
             "perlu_dilengkapi": False,
             "total_setor_kg": 18.0,
+            "saldo": 54000,
         }
         page = client.get("/api/v1/transactions").get_json()["data"]
         assert page["pagination"]["total"] == 39

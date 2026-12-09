@@ -2,6 +2,7 @@ from sqlalchemy import case, distinct, func, select
 
 from ..extensions import db
 from ..models import Category, Customer, Transaction as Tx, TransactionDetail as Detail
+from .customer_service import customer_totals
 
 
 def period_start(column, granularity):
@@ -84,12 +85,14 @@ def dashboard(data):
         .label("berat_dengan_harga"),
     ))[0]
     categories = composition(data, "weight")
+    balances = customer_totals().subquery()
     weight = func.sum(d.berat_kg)
     top = select(Customer.kode, Customer.nama, weight.label("berat_kg")).join_from(
         data, Customer, Customer.kode == d.kode_nasabah
     ).group_by(Customer.kode).order_by(weight.desc(), Customer.kode).limit(5)
     return {
         **summary, "kategori_dominan": categories[0]["nama"] if categories else None,
+        "saldo_nasabah": db.session.scalar(select(func.coalesce(func.sum(balances.c.saldo), 0))),
         "kategori": categories, "mingguan": trends(data, "week", breakdown=True),
         "bulanan": trends(data, "month", breakdown=True), "penyetor_terbanyak": records(top),
         "nasabah_terdaftar_aktif": db.session.scalar(select(func.count()).select_from(Customer)

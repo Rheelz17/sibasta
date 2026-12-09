@@ -154,7 +154,8 @@ export async function loadTransactions() {
         per_page: Number(result.pagination?.per_page || 10),
         total: Number(result.pagination?.total || 0),
         pages: Number(result.pagination?.pages || 0),
-        detail_total: Number(result.pagination?.detail_total || 0)
+        detail_total: Number(result.pagination?.detail_total || 0),
+        total_berat_kg: Number(result.pagination?.total_berat_kg || 0)
     };
 
     renderTable();
@@ -165,9 +166,23 @@ export async function loadTransactions() {
 export async function refreshGlobalCounter() {
     const result = await getTransactions({
         page: 1,
-        per_page: 1
+        per_page: 1, include_periods: 1
     });
 
+    state.latestDate = result.items[0]?.tanggal;
+    const period = $("tablePeriodFilter");
+    const value = period.value;
+    period.querySelector("optgroup")?.remove();
+    if (result.months?.length) {
+        const group = document.createElement("optgroup");
+        group.label = "Berdasarkan bulan";
+        for (const month of result.months) {
+            const label = new Date(month + "-01T12:00:00").toLocaleDateString("id-ID", {month:"long",year:"numeric"});
+            group.append(new Option(label, "month:" + month));
+        }
+        period.append(group);
+    }
+    if (Array.from(period.options).some(o => o.value === value)) period.value = value;
     const pagination = result.pagination || {};
 
     state.globalCounts.transactions = Number(pagination.total || 0);
@@ -190,7 +205,10 @@ export async function refreshGlobalCounter() {
 
 function flattenRows() {
     return state.transactions.flatMap((transaction) => (
-        (transaction.details || []).map((detail) => ({
+        (transaction.details || [])
+            .filter(detail => !state.filters.category_id || state.filters.category_id === "all" ||
+                              detail.kategori_id === Number(state.filters.category_id))
+            .map((detail) => ({
             transaction,
             detail
         }))
@@ -369,6 +387,7 @@ function renderSummary() {
             <span>${label}</span>
 
             <div class="filter-badges">
+                <span>Total berat: <strong>${formatWeight(state.pagination.total_berat_kg)}</strong></span>
                 <span>
                     Transaksi:
                     <strong>${formatInteger(total)}</strong>

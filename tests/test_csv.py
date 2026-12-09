@@ -138,7 +138,7 @@ def test_a1_12_import_valid_excel_append_groups_details_and_resolves_default_pri
             )
         ).scalar_one()
 
-        assert transaction.sumber == "csv"
+        assert transaction.sumber == "excel"
         assert len(transaction.details) == 2
         assert {
             detail.catatan for detail in transaction.details
@@ -276,7 +276,7 @@ def test_replace_replaces_existing_transactions(client, app, category_ids):
                 select(Transaction.sumber)
             ).scalars().all()
         )
-        assert sources == {"csv"}
+        assert sources == {"excel"}
 
 
 def test_replace_requires_confirmation(client, app, category_ids):

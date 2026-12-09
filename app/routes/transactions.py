@@ -1,11 +1,14 @@
 
 from flask import Blueprint, jsonify, request, current_app
 
+from sqlalchemy import func, select
+from ..models import Transaction
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..extensions import db
 
 from ..services.errors import ApiError
+from ..services.sample_service import replace_dataset
 
 from ..services.validators import (
     validate_transaction_filters
@@ -64,6 +67,20 @@ def _internal_error_response():
 # GET /api/v1/transactions
 # =====================================================
 
+@bp.post("/transactions/dataset")
+def change_dataset():
+    payload = request.get_json(silent=True)
+    if (not isinstance(payload, dict) or payload.get("confirm") is not True
+            or payload.get("action") not in ("clear", "sample")):
+        return jsonify(success=False, error=dict(code="VALIDATION_ERROR",
+                       message="Pilih tindakan dan konfirmasi penggantian data.", details=[])), 400
+    try:
+        replace_dataset(payload["action"] == "sample")
+        return jsonify(success=True)
+    except Exception:
+        return _internal_error_response()
+
+
 @bp.route("/transactions", methods=["GET"])
 def list_transactions():
 
@@ -73,6 +90,9 @@ def list_transactions():
         )
 
         result = get_transaction_list(filters)
+        if request.args.get("include_periods") == "1":
+            month = func.substr(Transaction.tanggal, 1, 7)
+            result["months"] = db.session.scalars(select(month).distinct().order_by(month.desc())).all()
 
         return jsonify({
             "success": True,

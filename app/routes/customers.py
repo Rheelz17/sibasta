@@ -8,6 +8,7 @@ from ..services.errors import ApiError
 from ..services.customer_service import (
     get_customer_list,
     get_customer_by_code,
+    get_customer_history,
     get_next_customer_code,
     create_customer,
     update_customer,
@@ -104,6 +105,25 @@ def show_customer(customer_code):
         return jsonify({
             "success": True,
             "data": result
+        }), 200
+
+    except ApiError as error:
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# GET /api/v1/customers/<kode>/riwayat
+# =====================================================
+
+@bp.get("/customers/<string:customer_code>/riwayat")
+def customer_history(customer_code):
+    try:
+        return jsonify({
+            "success": True,
+            "data": get_customer_history(customer_code)
         }), 200
 
     except ApiError as error:

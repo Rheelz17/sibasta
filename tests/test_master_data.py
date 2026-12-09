@@ -101,6 +101,50 @@ def test_customer_code_cannot_be_changed(client):
     assert response.status_code == 400
 
 
+def test_customer_history_groups_deposit_lines(client, category_ids):
+    created = client.post("/api/v1/transactions", json={
+        "id_transaksi": "TRH001",
+        "tanggal": "2026-09-01",
+        "kode_nasabah": "NS001",
+        "items": [
+            {
+                "kategori_id": category_ids["Plastik"],
+                "berat_kg": 2,
+                "harga_per_kg": 3000,
+            },
+            {
+                "kategori_id": category_ids["Kertas"],
+                "berat_kg": 1,
+                "harga_per_kg": 1500,
+            },
+        ],
+    })
+
+    assert created.status_code == 201
+
+    response = client.get("/api/v1/customers/NS001/riwayat")
+
+    assert response.status_code == 200
+
+    data = response.get_json()["data"]
+
+    assert data["kode"] == "NS001"
+    assert data["nama"] == "Nasabah Pengujian"
+    assert data["saldo"] == 7500
+    assert len(data["riwayat"]) == 1
+    assert data["riwayat"][0]["id_transaksi"] == "TRH001"
+    assert data["riwayat"][0]["tanggal"] == "2026-09-01"
+    assert data["riwayat"][0]["nilai"] == 7500
+    assert {item["kategori"] for item in data["riwayat"][0]["items"]} == {
+        "Plastik",
+        "Kertas",
+    }
+
+    missing = client.get("/api/v1/customers/NS999/riwayat")
+
+    assert missing.status_code == 404
+
+
 def test_customer_delete_unused(client):
     response = client.post("/api/v1/customers", json={
         "kode": "NSDEL01",

@@ -147,6 +147,13 @@ export async function updateCustomer(code, payload) {
     return response.data;
 }
 
+export async function getCustomerHistory(code) {
+    const response = await request(
+        `/customers/${encodeURIComponent(code)}/riwayat`
+    );
+    return response.data;
+}
+
 export async function deleteCustomer(code) {
     const response = await request(
         `/customers/${encodeURIComponent(code)}`,
@@ -228,6 +235,12 @@ export async function getTransactions(params = {}) {
     return response.data;
 }
 
+export async function replaceDataset(action) {
+    return request("/transactions/dataset", {
+        method: "POST", body: JSON.stringify({action, confirm: true})
+    });
+}
+
 // Saran ID transaksi berikutnya, misalnya TR041.
 export async function getNextTransactionCode() {
     const response = await request("/transactions/next-code");
@@ -272,6 +285,12 @@ const EXCEL_MIME =
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const MAX_EXCEL_SIZE = 5 * 1024 * 1024;
+
+export async function previewExcel(file) {
+    const body = new FormData();
+    body.append("file", file);
+    return (await request("/preview/excel", {method: "POST", body})).data;
+}
 
 export async function importExcel(file, mode, confirmReplace = false) {
     if (!(file instanceof File)) {

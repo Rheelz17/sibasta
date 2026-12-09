@@ -8,7 +8,7 @@
     <div class="toolbar">
         <div class="radio-tabs" id="dataSubTabs">
         <button type="button" class="active" data-tab="crud">Daftar setoran</button>
-        <button type="button" class="btn-tab" data-tab="csv">Impor dan ekspor Excel</button>
+        <button type="button" class="btn-tab" data-tab="excel">Impor dan ekspor Excel</button>
         </div>
     </div>
     </div>
@@ -26,7 +26,10 @@
         </div>
         <div class="crud-actions">
             <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Catat setoran</button>
-            <button type="button" class="btn btn-soft btn-small" id="exportData">↓ Ekspor Excel</button>
+            <button type="button" class="btn btn-soft btn-small" id="exportData"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Ekspor Excel</button>
+            <span class="divider-v"></span>
+            <button type="button" class="btn btn-small" id="resetSample">Pakai data contoh</button>
+            <button type="button" class="btn btn-danger-ghost btn-small" id="clearAllDataBtn">Kosongkan</button>
 
         </div>
         </div>
@@ -73,26 +76,26 @@
     </div>
 
     <!-- SUBTAB B: IMPOR / EKSPOR EXCEL -->
-    <div id="subtab-csv" style="display:none">
+    <div id="subtab-excel" style="display:none">
     <div class="grid equal-col">
         <div class="card card-pad">
         <div class="card-head">
             <div>
-            <h3 class="card-title">Unggah dataset Excel</h3>
-            <div class="card-sub">Gunakan template Excel (.xlsx) dengan format kolom standar SIBASTA</div>
+            <h3 class="card-title">Unggah file Excel</h3>
+            <div class="card-sub">Gunakan template Excel SIBASTA agar format kolomnya sesuai</div>
             </div>
         </div>
 
-        <div id="csvUploadArea">
+        <div id="excelUploadArea">
             <div class="input-row" style="margin-bottom:12px">
             <span class="input-label">Mode impor:</span>
-            <label class="small"><input type="radio" name="importMode" value="replace"> Ganti seluruh data saat ini</label>
-            <label class="small"><input type="radio" name="importMode" value="append" checked> Tambahkan ke data saat ini</label>
+            <label class="small"><input type="radio" name="importMode" value="replace" checked> Ganti seluruh data saat ini</label>
+            <label class="small"><input type="radio" name="importMode" value="append"> Tambahkan ke data saat ini</label>
             </div>
             <div class="upload-zone" id="dropZone">
-            <div class="upload-icon">⇧</div>
+            <div class="upload-icon"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></div>
             <h3>Letakkan file Excel (.xlsx) di sini</h3>
-            <p>atau pilih file dari perangkat. File akan dikirim ke server SIBASTA untuk divalidasi dan diproses menggunakan database.</p>
+            <p>atau pilih file dari perangkat. File Excel divalidasi, lalu disimpan sebagai data setoran.</p>
             <div class="toolbar" style="justify-content:center">
                 <button type="button" class="btn btn-primary btn-small" id="chooseFile">Pilih file Excel</button>
                 <button type="button" class="btn btn-soft btn-small" id="downloadTemplate">↓ Unduh template Excel</button>
@@ -101,7 +104,7 @@
             </div>
         </div>
 
-        <div id="csvUploadedArea" style="display:none"></div>
+        <div id="excelUploadedArea" style="display:none"></div>
         <div id="uploadMessage"></div>
         </div>
 
@@ -109,7 +112,7 @@
         <div class="card-head">
             <div>
             <h3 class="card-title">Format kolom Excel</h3>
-            <div class="card-sub">Satu baris mewakili satu rincian jenis sampah dalam transaksi</div>
+            <div class="card-sub">Satu baris mewakili satu rincian kategori dalam transaksi</div>
             </div>
             <span class="pill pill-green">Format standar</span>
         </div>
@@ -117,18 +120,18 @@
             <table>
             <thead><tr><th>Nama kolom</th><th>Status</th><th>Keterangan</th></tr></thead>
             <tbody>
-                <tr><td><strong>Tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi, format YYYY-MM-DD</td></tr>
-                <tr><td><strong>ID Transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID unik; gunakan ID yang sama untuk detail dalam satu transaksi</td></tr>
-                <tr><td><strong>Kode Nasabah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Kode terdaftar atau kode baru yang akan dibuat otomatis</td></tr>
-                <tr><td><strong>Nama Nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Digunakan jika kode nasabah belum terdaftar</td></tr>
-                <tr><td><strong>Jenis Sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih jenis terdaftar atau ketik jenis baru</td></tr>
-                <tr><td><strong>Berat (kg)</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Angka lebih dari 0 dan maksimal 10.000 kg</td></tr>
-                <tr><td><strong>Harga per kg (Rp)</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kosong berarti menggunakan harga default jenis sampah</td></tr>
+                <tr><td><strong>Tanggal</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Tanggal transaksi, contoh 2026-12-08</td></tr>
+                <tr><td><strong>ID Transaksi</strong></td><td><span class="pill pill-green">Wajib</span></td><td>ID unik, contoh TR041. Pakai ID yang sama untuk beberapa jenis sampah dalam satu setoran</td></tr>
+                <tr><td><strong>Kode Nasabah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih dari daftar. Kode yang belum terdaftar akan membuat nasabah baru otomatis</td></tr>
+                <tr><td><strong>Nama Nasabah</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Isi untuk nasabah baru. Diabaikan jika kode sudah terdaftar</td></tr>
+                <tr><td><strong>Jenis Sampah</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Pilih dari daftar jenis sampah</td></tr>
+                <tr><td><strong>Berat (kg)</strong></td><td><span class="pill pill-green">Wajib</span></td><td>Angka lebih dari 0</td></tr>
+                <tr><td><strong>Harga per kg (Rp)</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Kosong berarti memakai harga standar jenis sampah</td></tr>
                 <tr><td><strong>Catatan</strong></td><td><span class="pill pill-gray">Opsional</span></td><td>Catatan untuk masing-masing rincian, maksimal 120 karakter</td></tr>
             </tbody>
             </table>
         </div>
-        <div class="footer-note">Workbook berisi sheet Setoran, Petunjuk, Daftar Nasabah, dan Daftar Jenis Sampah. Dua sheet daftar berfungsi sebagai referensi dan tidak ikut diimpor.</div>
+        <div class="footer-note">Template Excel sudah berisi daftar pilihan nasabah dan jenis sampah. Nasabah dengan kode yang belum terdaftar dibuat otomatis (memakai Nama Nasabah jika diisi), lalu ditandai &quot;Perlu dilengkapi&quot; di menu Nasabah. Sheet Daftar Nasabah dan Daftar Jenis Sampah hanya referensi.</div>
         </div>
     </div>
     </div>
