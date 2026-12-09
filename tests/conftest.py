@@ -1,6 +1,7 @@
 
 import sqlite3
 from pathlib import Path
+from app.models import Customer
 
 import pytest
 
@@ -49,6 +50,36 @@ def app(tmp_path):
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "MAX_CONTENT_LENGTH": 5 * 1024 * 1024
     })
+
+    with app.app_context():
+        db.session.add_all([
+            Customer(
+                kode="NS001",
+                nama="Nasabah Pengujian",
+                status="Aktif",
+                perlu_dilengkapi=0
+            ),
+            Customer(
+                kode="NSCSV01",
+                nama="Nasabah CSV Pengujian",
+                status="Aktif",
+                perlu_dilengkapi=0
+            ),
+            Customer(
+                kode="NS01",
+                nama="Nasabah Analisis 1",
+                status="Aktif",
+                perlu_dilengkapi=0
+            ),
+            Customer(
+                kode="NS02",
+                nama="Nasabah Analisis 2",
+                status="Aktif",
+                perlu_dilengkapi=0
+            )
+        ])
+
+        db.session.commit()
 
     yield app
 

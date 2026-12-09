@@ -46,13 +46,13 @@ Pastikan terminal berada di root repository (folder yang memiliki `run.py`), lal
 python scripts/init_db.py
 ```
 
-Jika berhasil, skrip menampilkan lokasi database dan jumlah kategori awal. File berikut akan dibuat:
+Jika berhasil, skrip menampilkan lokasi database:
 
 ```text
 instance/sibasta.db
 ```
 
-Skrip menggunakan Python `sqlite3` bawaan dan menjalankan `database/schema.sql`. Kategori awal Plastik, Kertas, Logam, Kaca, dan Lainnya akan otomatis dimasukkan.
+Skrip menggunakan modul `sqlite3` bawaan. Instalasi baru memuat lima kategori beserta harga dan warna prototipe v5, 15 nasabah, dan 40 setoran contoh. Pada database v1, perintah yang sama memigrasikan riwayat lama dan memuat contoh satu kali. Jika ID contoh sudah dipakai setoran yang berbeda, contoh mendapat awalan `CONTOH-`. Setoran contoh yang sudah cocok dengan impor CSV lama dipertahankan. Menjalankan ulang skrip setelah migrasi juga mempertahankan perubahan pengguna.
 
 ## 4. Verifikasi database
 
@@ -61,7 +61,7 @@ Cara paling mudah:
 - Buka folder `instance` di VS Code.
 - Pastikan `sibasta.db` ada.
 - Gunakan ekstensi SQLite Viewer/Database Client untuk melihat tabel jika diperlukan.
-- Pastikan ada tabel `kategori_sampah`, `transaksi`, `detail_transaksi`, dan `schema_meta`.
+- Pastikan ada tabel `nasabah`, `kategori_sampah`, `transaksi`, `detail_transaksi`, dan `schema_meta`.
 - Pastikan tabel kategori berisi lima kategori awal.
 
 Alternatif menggunakan Python:
@@ -113,11 +113,11 @@ Buka browser di:
 http://127.0.0.1:5000
 ```
 
-Pada tahap database saja, halaman belum otomatis membaca data transaksi sampai model dan endpoint transaksi dibuat. Database awal baru berisi master kategori dan tabel kosong untuk transaksi.
+Data tersedia melalui `/api/v1/customers`, `/api/v1/categories`, dan `/api/v1/transactions`.
 
 ## 7. Dataset contoh untuk pengujian
 
-File `data/contoh_setoran.csv` berisi data sintetis 40 baris yang meniru struktur data demonstrasi pada prototipe. Gunakan file ini untuk menguji impor CSV dan modul analitik setelah endpoint impor tersedia. Data ini bukan data lapangan.
+`data/contoh_nasabah.csv` dan `data/contoh_setoran.csv` berisi profil serta rincian setoran dari contoh bawaan prototipe v5. Ke-40 setoran mencakup 1 September–21 Oktober 2026 dengan berat 180 kg dan nilai Rp468.000. Kolom `jumlah_unit` kosong karena baris contoh yang disimpan prototipe hanya mencatat berat dan harga.
 
 ## 8. Setiap anggota membuat database pengembangan sendiri
 

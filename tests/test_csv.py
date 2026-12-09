@@ -1,53 +1,81 @@
-"""Pengujian API import/export CSV SIBASTA (A1-12 s.d. A1-17)."""
+"""Pengujian API impor/ekspor Excel SIBASTA."""
 
-import csv
 import io
 from datetime import date
 
 import pytest
+from openpyxl import Workbook, load_workbook
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.extensions import db
-from app.models import Transaction, TransactionDetail
+from app.models import Category, Customer, Transaction, TransactionDetail
 
 
 TRANSACTIONS_URL = "/api/v1/transactions"
-IMPORT_URL = "/api/v1/import/csv"
-EXPORT_URL = "/api/v1/export/csv"
+IMPORT_URL = "/api/v1/import/excel"
+EXPORT_URL = "/api/v1/export/excel"
+TEMPLATE_URL = "/api/v1/template/excel"
 
-CSV_HEADERS = [
-    "tanggal",
-    "id_transaksi",
-    "kode_nasabah",
-    "kategori_sampah",
-    "berat_kg",
-    "jumlah_unit",
-    "harga_per_kg",
-    "catatan",
-    "sumber",
+EXCEL_HEADERS = [
+    "Tanggal",
+    "ID Transaksi",
+    "Kode Nasabah",
+    "Nama Nasabah",
+    "Jenis Sampah",
+    "Berat (kg)",
+    "Harga per kg (Rp)",
+    "Catatan",
 ]
 
 
-def make_csv(rows):
-    """Membuat isi CSV UTF-8 untuk request test."""
-    output = io.StringIO(newline="")
-    writer = csv.DictWriter(
-        output,
-        fieldnames=CSV_HEADERS,
-        lineterminator="\r\n",
-    )
-    writer.writeheader()
-    writer.writerows(rows)
+def make_excel(rows, headers=None):
+    """Membuat workbook .xlsx uji dengan satu sheet Setoran."""
+    headers = headers or EXCEL_HEADERS
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Setoran"
+    worksheet.append(headers)
+
+    for row in rows:
+        if isinstance(row, dict):
+            worksheet.append([row.get(header) for header in headers])
+        else:
+            worksheet.append(row)
+
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
     return output.getvalue()
 
 
-def upload_csv(client, content, mode="append", confirm_replace=False):
-    """Mengirim file CSV melalui multipart/form-data."""
+def excel_row(
+    code,
+    category,
+    weight,
+    note="",
+    customer="NSCSV01",
+    customer_name="",
+    price=None,
+    transaction_date=None,
+):
+    return {
+        "Tanggal": transaction_date or date.today(),
+        "ID Transaksi": code,
+        "Kode Nasabah": customer,
+        "Nama Nasabah": customer_name,
+        "Jenis Sampah": category,
+        "Berat (kg)": weight,
+        "Harga per kg (Rp)": price,
+        "Catatan": note,
+    }
+
+
+def upload_excel(client, content, mode="append", confirm_replace=False):
     data = {
         "file": (
-            io.BytesIO(content.encode("utf-8-sig")),
-            "pengujian.csv",
+            io.BytesIO(content),
+            "pengujian.xlsx",
         ),
         "mode": mode,
     }
@@ -71,26 +99,10 @@ def manual_payload(code, category_id, note="Data manual"):
             {
                 "kategori_id": category_id,
                 "berat_kg": 1.5,
-                "jumlah_unit": None,
                 "harga_per_kg": 3000,
                 "catatan": note,
             }
         ],
-    }
-
-
-def csv_row(code, category, weight, note, customer="NSCSV01"):
-    return {
-        "tanggal": date.today().isoformat(),
-        "id_transaksi": code,
-        "kode_nasabah": customer,
-        "kategori_sampah": category,
-        "berat_kg": str(weight),
-        "jumlah_unit": "",
-        "harga_per_kg": "",
-        "catatan": note,
-        # Backend wajib mengabaikan nilai sumber dari file.
-        "sumber": "manual",
     }
 
 
@@ -101,14 +113,16 @@ def count_transactions(app):
         )
 
 
-def test_a1_12_import_valid_csv_append(client, app):
-    """A1-12: append menyimpan transaksi dan detail yang valid."""
-    content = make_csv([
-        csv_row("CSVAPP01", "Plastik", 2.5, "Botol plastik"),
-        csv_row("CSVAPP01", "Kertas", 1.5, "Kertas bekas"),
+def test_a1_12_import_valid_excel_append_groups_details_and_resolves_default_price(
+    client, app
+):
+    """Append menggabungkan detail dan memakai harga default jika kosong."""
+    content = make_excel([
+        excel_row("XLAPP001", "Plastik", 2.5, "Botol plastik"),
+        excel_row("XLAPP001", "Kertas", 1.5, "Kertas bekas"),
     ])
 
-    response = upload_csv(client, content, mode="append")
+    response = upload_excel(client, content, mode="append")
 
     assert response.status_code == 200
     body = response.get_json()
@@ -120,41 +134,331 @@ def test_a1_12_import_valid_csv_append(client, app):
     with app.app_context():
         transaction = db.session.execute(
             select(Transaction).where(
-                Transaction.id_transaksi == "CSVAPP01"
+                Transaction.id_transaksi == "XLAPP001"
             )
         ).scalar_one()
 
         assert transaction.sumber == "csv"
         assert len(transaction.details) == 2
-        assert {detail.catatan for detail in transaction.details} == {
-            "Botol plastik", "Kertas bekas"
-        }
+        assert {
+            detail.catatan for detail in transaction.details
+        } == {"Botol plastik", "Kertas bekas"}
+
+        price_rows = db.session.execute(
+            select(Category.nama, TransactionDetail.harga_per_kg)
+            .join(
+                TransactionDetail,
+                TransactionDetail.kategori_id == Category.id,
+            )
+            .where(TransactionDetail.transaksi_id == transaction.id)
+        ).all()
+        prices = {name: price for name, price in price_rows}
+        assert prices["Plastik"] == 3000
+        assert prices["Kertas"] == 1500
 
 
-def test_a1_13_one_invalid_csv_row_rejects_entire_file(client, app):
-    """A1-13: satu baris invalid membuat seluruh file ditolak."""
-    content = make_csv([
-        csv_row("CSVINV01", "Plastik", 2.0, "Baris valid"),
-        csv_row("CSVINV01", "KategoriTidakAda", 1.0, "Baris invalid"),
+def test_a1_13_invalid_row_rejects_entire_excel_file(client, app):
+    """Satu baris invalid menolak seluruh file tanpa menyimpan sebagian."""
+    content = make_excel([
+        excel_row("XLGOOD01", "Plastik", 2.0, "Baris valid"),
+        excel_row("XLBAD001", "Kertas", 0, "Berat tidak valid"),
     ])
 
-    response = upload_csv(client, content, mode="append")
+    response = upload_excel(client, content, mode="append")
 
     assert response.status_code == 400
     assert response.get_json()["success"] is False
     assert count_transactions(app) == 0
 
 
-def test_a1_14_append_with_existing_id_returns_conflict(
+def test_import_creates_new_customer_and_new_category(client, app):
+    """Kode nasabah dan jenis sampah baru dibuat dari file Excel."""
+    content = make_excel([
+        excel_row(
+            "XLNEW001",
+            "Kardus",
+            2.0,
+            "Kardus bekas",
+            customer="NS900",
+            customer_name="Rina Wati",
+            price=2500,
+        )
+    ])
+
+    response = upload_excel(client, content, mode="append")
+
+    assert response.status_code == 200
+    result = response.get_json()["data"]
+    assert result["customers_created"] == 1
+    assert result["categories_created"] == 1
+
+    with app.app_context():
+        customer = db.session.get(Customer, "NS900")
+        assert customer is not None
+        assert customer.nama == "Rina Wati"
+        assert customer.perlu_dilengkapi == 0
+
+        category = db.session.execute(
+            select(Category).where(Category.nama == "Kardus")
+        ).scalar_one()
+        assert category.harga_default_per_kg == 2500
+        assert category.aktif == 1
+
+        transaction = db.session.execute(
+            select(Transaction).where(
+                Transaction.id_transaksi == "XLNEW001"
+            )
+        ).scalar_one()
+        assert transaction.details[0].harga_per_kg == 2500
+
+
+def test_append_with_existing_transaction_id_returns_conflict(
     client, app, category_ids
 ):
-    """A1-14: append tidak boleh menimpa ID transaksi yang sudah ada."""
-    existing_response = client.post(
+    """Append tidak boleh mengganti ID transaksi yang sudah ada."""
+    existing = client.post(
+        TRANSACTIONS_URL,
+        json=manual_payload("XLCON001", category_ids["Plastik"]),
+    )
+    assert existing.status_code == 201
+
+    content = make_excel([
+        excel_row("XLCON001", "Kertas", 5.0, "Data duplikat")
+    ])
+    response = upload_excel(client, content, mode="append")
+
+    assert response.status_code == 409
+    assert response.get_json()["success"] is False
+    assert count_transactions(app) == 1
+
+
+def test_replace_replaces_existing_transactions(client, app, category_ids):
+    """Replace mengganti data lama setelah konfirmasi eksplisit."""
+    old_one = client.post(
+        TRANSACTIONS_URL,
+        json=manual_payload("XLOLD001", category_ids["Plastik"]),
+    )
+    old_two = client.post(
+        TRANSACTIONS_URL,
+        json=manual_payload("XLOLD002", category_ids["Kertas"]),
+    )
+    assert old_one.status_code == 201
+    assert old_two.status_code == 201
+
+    content = make_excel([
+        excel_row("XLNEW101", "Plastik", 2.0, "Data baru 1"),
+        excel_row("XLNEW101", "Logam", 3.0, "Data baru 2"),
+        excel_row("XLNEW102", "Kertas", 1.0, "Data baru 3"),
+    ])
+
+    response = upload_excel(
+        client,
+        content,
+        mode="replace",
+        confirm_replace=True,
+    )
+
+    assert response.status_code == 200
+    result = response.get_json()["data"]
+    assert result["transactions_created"] == 2
+    assert result["details_created"] == 3
+
+    with app.app_context():
+        codes = set(
+            db.session.execute(
+                select(Transaction.id_transaksi)
+            ).scalars().all()
+        )
+        assert codes == {"XLNEW101", "XLNEW102"}
+
+        sources = set(
+            db.session.execute(
+                select(Transaction.sumber)
+            ).scalars().all()
+        )
+        assert sources == {"csv"}
+
+
+def test_replace_requires_confirmation(client, app, category_ids):
+    """Replace tanpa konfirmasi tidak boleh menghapus data lama."""
+    created = client.post(
+        TRANSACTIONS_URL,
+        json=manual_payload("XLKEEP01", category_ids["Plastik"]),
+    )
+    assert created.status_code == 201
+
+    content = make_excel([
+        excel_row("XLREPL01", "Kertas", 1.0)
+    ])
+    response = upload_excel(
+        client,
+        content,
+        mode="replace",
+        confirm_replace=False,
+    )
+
+    assert response.status_code == 400
+    assert count_transactions(app) == 1
+
+
+def test_replace_failure_rolls_back_previous_transactions(
+    client, app, category_ids, monkeypatch
+):
+    """Kegagalan commit pada replace harus memulihkan transaksi lama."""
+    old_response = client.post(
         TRANSACTIONS_URL,
         json=manual_payload(
-            "CSVCON01",
+            "XLROLL01",
             category_ids["Plastik"],
-            note="Data lama harus tetap ada",
+            note="Data lama",
         ),
     )
-    assert existing_response.status_code == 201
+    assert old_response.status_code == 201
+
+    content = make_excel([
+        excel_row("XLROLL02", "Kertas", 2.0, "Data pengganti")
+    ])
+
+    original_commit = Session.commit
+    fail_once = {"value": True}
+
+    def failing_commit(session):
+        if fail_once["value"]:
+            fail_once["value"] = False
+            raise RuntimeError("Simulated commit failure for Excel replace")
+        return original_commit(session)
+
+    monkeypatch.setattr(Session, "commit", failing_commit)
+    response = upload_excel(
+        client,
+        content,
+        mode="replace",
+        confirm_replace=True,
+    )
+    monkeypatch.setattr(Session, "commit", original_commit)
+
+    assert response.status_code == 500
+
+    with app.app_context():
+        codes = set(
+            db.session.execute(
+                select(Transaction.id_transaksi)
+            ).scalars().all()
+        )
+        assert codes == {"XLROLL01"}
+
+        old_transaction = db.session.execute(
+            select(Transaction).where(
+                Transaction.id_transaksi == "XLROLL01"
+            )
+        ).scalar_one()
+        assert old_transaction.details[0].catatan == "Data lama"
+
+
+def test_export_excel_contains_rows_and_reference_sheets(
+    client, app, category_ids
+):
+    """Ekspor menghasilkan workbook berisi data dan sheet referensi."""
+    payload = {
+        "id_transaksi": "XLEXP001",
+        "tanggal": date.today().isoformat(),
+        "kode_nasabah": "NSCSV01",
+        "items": [
+            {
+                "kategori_id": category_ids["Plastik"],
+                "berat_kg": 2.5,
+                "harga_per_kg": 3000,
+                "catatan": "Catatan plastik ekspor",
+            },
+            {
+                "kategori_id": category_ids["Kertas"],
+                "berat_kg": 1.5,
+                "harga_per_kg": 1500,
+                "catatan": "Catatan kertas ekspor",
+            },
+        ],
+    }
+    created = client.post(TRANSACTIONS_URL, json=payload)
+    assert created.status_code == 201
+
+    response = client.get(EXPORT_URL)
+
+    assert response.status_code == 200
+    assert "spreadsheetml.sheet" in response.content_type
+
+    workbook = load_workbook(io.BytesIO(response.data), data_only=True)
+    assert workbook.sheetnames == [
+        "Setoran",
+        "Petunjuk",
+        "Daftar Nasabah",
+        "Daftar Jenis Sampah",
+    ]
+
+    worksheet = workbook["Setoran"]
+    headers = [cell.value for cell in worksheet[1]]
+    assert headers == EXCEL_HEADERS
+    assert worksheet.max_row == 3
+
+    exported_rows = list(
+        worksheet.iter_rows(min_row=2, values_only=True)
+    )
+    assert {row[1] for row in exported_rows} == {"XLEXP001"}
+    assert {row[7] for row in exported_rows} == {
+        "Catatan plastik ekspor",
+        "Catatan kertas ekspor",
+    }
+    assert "Sumber" not in headers
+    assert "Jumlah Unit" not in headers
+    assert all(
+        cell.comment is None
+        for row in worksheet.iter_rows()
+        for cell in row
+    )
+
+    workbook.close()
+
+
+def test_download_excel_template_contains_validations_and_reference_sheets(client):
+    """Template Excel menyediakan empat sheet dan dropdown referensi."""
+    response = client.get(TEMPLATE_URL)
+
+    assert response.status_code == 200
+    assert "spreadsheetml.sheet" in response.content_type
+
+    workbook = load_workbook(io.BytesIO(response.data), data_only=False)
+    assert workbook.sheetnames == [
+        "Setoran",
+        "Petunjuk",
+        "Daftar Nasabah",
+        "Daftar Jenis Sampah",
+    ]
+
+    worksheet = workbook["Setoran"]
+    headers = [cell.value for cell in worksheet[1]]
+    assert headers == EXCEL_HEADERS
+    assert len(worksheet.data_validations.dataValidation) >= 4
+    assert all(
+        cell.comment is None
+        for row in worksheet.iter_rows()
+        for cell in row
+    )
+
+    workbook.close()
+
+
+def test_import_rejects_non_xlsx_extension(client):
+    """Endpoint Excel menolak file yang bukan .xlsx."""
+    response = client.post(
+        IMPORT_URL,
+        data={
+            "file": (
+                io.BytesIO(b"bukan file excel"),
+                "data.csv",
+            ),
+            "mode": "append",
+        },
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["success"] is False

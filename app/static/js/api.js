@@ -71,11 +71,18 @@ async function request(endpoint, options = {}) {
     return result;
 }
 
-function buildQuery(params = {}) {
+function buildQuery(params = {}, includeAllKeys = []) {
     const query = new URLSearchParams();
 
     Object.entries(params).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== "" && value !== "all") {
+        const keepAll = includeAllKeys.includes(key);
+
+        if (
+            value !== null &&
+            value !== undefined &&
+            value !== "" &&
+            (value !== "all" || keepAll)
+        ) {
             query.set(key, String(value));
         }
     });
@@ -84,10 +91,107 @@ function buildQuery(params = {}) {
     return value ? `?${value}` : "";
 }
 
-// Kategori aktif untuk dropdown form dan filter.
-export async function getCategories() {
-    const response = await request("/categories");
+
+export async function getCategories(params = {}) {
+    if (typeof params === "string") {
+        params = { status: params };
+    }
+
+    const response = await request(
+        `/categories${buildQuery(params, ["status"])}`
+    );
+
     return response.data || [];
+}
+
+export async function getCustomers(params = {}) {
+    if (typeof params === "string") {
+        params = { status: params };
+    }
+
+    const response = await request(
+        `/customers${buildQuery(params, ["status"])}`
+    );
+
+    return response.data || [];
+}
+
+export async function getNextCustomerCode() {
+    const response = await request("/customers/next-code");
+    return response.data.kode;
+}
+
+export async function getCustomerByCode(code) {
+    const response = await request(
+        `/customers/${encodeURIComponent(code)}`
+    );
+    return response.data;
+}
+
+export async function createCustomer(payload) {
+    const response = await request("/customers", {
+        method: "POST",
+        body: JSON.stringify(payload)
+    });
+    return response.data;
+}
+
+export async function updateCustomer(code, payload) {
+    const response = await request(
+        `/customers/${encodeURIComponent(code)}`,
+        {
+            method: "PUT",
+            body: JSON.stringify(payload)
+        }
+    );
+    return response.data;
+}
+
+export async function deleteCustomer(code) {
+    const response = await request(
+        `/customers/${encodeURIComponent(code)}`,
+        { method: "DELETE" }
+    );
+    return response.data;
+}
+
+export async function getCategoryById(id) {
+    const response = await request(
+        `/categories/${encodeURIComponent(id)}`
+    );
+    return response.data;
+}
+
+export async function createCategory(payload) {
+    const response = await request("/categories", {
+        method: "POST",
+        body: JSON.stringify(payload)
+    });
+    return response.data;
+}
+
+export async function updateCategory(id, payload) {
+    const response = await request(
+        `/categories/${encodeURIComponent(id)}`,
+        {
+            method: "PUT",
+            body: JSON.stringify(payload)
+        }
+    );
+    return response.data;
+}
+
+export async function deleteCategory(id) {
+    const response = await request(
+        `/categories/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+    );
+    return response.data;
+}
+
+
+export async function getAnalytics(page, filters) {
+    return (await request(`/${page}${buildQuery(filters)}`)).data;
 }
 
 // Daftar transaksi beserta seluruh rincian.
@@ -131,14 +235,27 @@ export async function deleteTransaction(id) {
     return response.data;
 }
 
-// Upload CSV menggunakan multipart/form-data.
-export async function importCSV(file, mode, confirmReplace = false) {
+
+// =====================================================
+// IMPOR DAN EKSPOR EXCEL
+// =====================================================
+
+const EXCEL_MIME =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+const MAX_EXCEL_SIZE = 5 * 1024 * 1024;
+
+export async function importExcel(file, mode, confirmReplace = false) {
     if (!(file instanceof File)) {
-        throw new ApiError("Pilih file CSV terlebih dahulu.", 400, "FILE_REQUIRED");
+        throw new ApiError("Pilih file Excel terlebih dahulu.", 400, "FILE_REQUIRED");
     }
 
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-        throw new ApiError("File harus memiliki ekstensi .csv.", 400, "INVALID_FILE_TYPE");
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+        throw new ApiError("File harus memiliki ekstensi .xlsx.", 400, "INVALID_FILE_TYPE");
+    }
+
+    if (file.size > MAX_EXCEL_SIZE) {
+        throw new ApiError("Ukuran file melebihi batas 5 MB.", 413, "FILE_TOO_LARGE");
     }
 
     if (!new Set(["append", "replace"]).has(mode)) {
@@ -156,45 +273,66 @@ export async function importCSV(file, mode, confirmReplace = false) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("mode", mode);
-    if (mode === "replace") formData.append("confirm_replace", "true");
 
-    const response = await request("/import/csv", {
+    if (mode === "replace") {
+        formData.append("confirm_replace", "true");
+    }
+
+    const response = await request("/import/excel", {
         method: "POST",
         body: formData
     });
+
     return response.data;
 }
 
-// Unduh CSV dari backend; filter yang didukung: tanggal dan kategori.
-export async function exportCSV(filters = {}) {
-    const url = `${API_BASE}/export/csv${buildQuery(filters)}`;
+async function downloadExcelFile(endpoint, filters = {}, fallbackName) {
+    const url = `${API_BASE}${endpoint}${buildQuery(filters)}`;
     let response;
 
     try {
         response = await fetch(url, {
-            headers: { Accept: "text/csv, application/json" }
+            headers: {
+                Accept: `${EXCEL_MIME}, application/json`
+            }
         });
     } catch {
-        throw new ApiError("Tidak dapat terhubung ke server SIBASTA.", 0, "NETWORK_ERROR");
+        throw new ApiError(
+            "Tidak dapat terhubung ke server SIBASTA.",
+            0,
+            "NETWORK_ERROR"
+        );
     }
 
     if (!response.ok) {
         const result = await parseJsonResponse(response).catch(() => null);
         const error = result?.error || {};
+
         throw new ApiError(
-            error.message || `Ekspor CSV gagal (HTTP ${response.status}).`,
+            error.message || `Unduhan Excel gagal (HTTP ${response.status}).`,
             response.status,
-            error.code || "EXPORT_ERROR",
+            error.code || "DOWNLOAD_ERROR",
             error.details || []
         );
     }
 
     const blob = await response.blob();
     const disposition = response.headers.get("Content-Disposition") || "";
-    const filenameMatch = disposition.match(/filename\*?=(?:UTF-8''|\")?([^\";]+)/i);
-    const filename = filenameMatch
-        ? decodeURIComponent(filenameMatch[1].replace(/"/g, ""))
-        : "sibasta_export.csv";
+    const filenameMatch = disposition.match(
+        /filename\*?=(?:UTF-8''|")?([^";]+)/i
+    );
+
+    let filename = fallbackName;
+
+    if (filenameMatch?.[1]) {
+        try {
+            filename = decodeURIComponent(
+                filenameMatch[1].replace(/"/g, "").trim()
+            );
+        } catch {
+            filename = filenameMatch[1].replace(/"/g, "").trim();
+        }
+    }
 
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -203,11 +341,13 @@ export async function exportCSV(filters = {}) {
     document.body.appendChild(link);
     link.click();
     link.remove();
+
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 
     return filename;
 }
 
+<<<<<<< HEAD
 export async function getDescriptiveStats(params = {}) {
     const response = await request(`/analytics/descriptive${buildQuery(params)}`);
     return response.data;
@@ -231,4 +371,20 @@ export async function getBinomialProbability(params = {}) {
 export async function getReportSummary(params = {}) {
     const response = await request(`/reports/summary${buildQuery(params)}`);
     return response.data;
+=======
+export async function exportExcel(filters = {}) {
+    return downloadExcelFile(
+        "/export/excel",
+        filters,
+        "sibasta_export.xlsx"
+    );
+}
+
+export async function downloadExcelTemplate() {
+    return downloadExcelFile(
+        "/template/excel",
+        {},
+        "template_setoran_sibasta.xlsx"
+    );
+>>>>>>> fd1a5f0b98fbb95bc2fde2d7e8f24790a0287374
 }

@@ -1,7 +1,13 @@
 import { initNavigation } from "./modules/navigation.js";
+import { initAnalytics } from "./modules/analytics.js";
 import { initDataSetoran } from "./modules/data-setoran.js";
+<<<<<<< HEAD
 import { initStatistik, refreshStatistik } from "./modules/statistik.js";
 import { initProbabilitas, refreshProbabilitas } from "./modules/probabilitas.js";
+=======
+import { initCustomers } from "./modules/customers.js";
+import { initCategories } from "./modules/categories.js";
+>>>>>>> fd1a5f0b98fbb95bc2fde2d7e8f24790a0287374
 
 let toastTimer = null;
 
@@ -22,13 +28,25 @@ export function showToast(message) {
 }
 
 async function initApp() {
-    initNavigation();
+    initAnalytics();
+
+    // Inisialisasi master data sebelum navigasi.
+    initCustomers({ notify: showToast });
+    initCategories({ notify: showToast });
+
+    initNavigation(showToast);
 
     try {
         await initDataSetoran({ notify: showToast });
     } catch (error) {
-        console.error("Gagal menginisialisasi Data Setoran:", error);
-        showToast(error.message || "Data Setoran gagal dimuat.");
+        console.error(
+            "Gagal menginisialisasi Data Setoran:",
+            error
+        );
+
+        showToast(
+            error.message || "Data Setoran gagal dimuat."
+        );
     }
 
     initStatistik();
