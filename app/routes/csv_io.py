@@ -1,32 +1,27 @@
-
 from datetime import datetime
 
-from flask import (
-    Blueprint,
-    jsonify,
-    request,
-    current_app,
-    send_file
-)
-
-from sqlalchemy.exc import SQLAlchemyError
+from flask import Blueprint, current_app, jsonify, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..extensions import db
-
 from ..services.errors import ApiError, ValidationError
-
 from ..services.csv_service import (
-    import_transactions_csv,
-    export_transactions_csv,
-    validate_export_filters
+    create_transactions_template_excel,
+    export_transactions_excel,
+    import_transactions_excel,
+    validate_export_filters,
 )
 
 
 bp = Blueprint(
     "csv_io",
     __name__,
-    url_prefix="/api/v1"
+    url_prefix="/api/v1",
+)
+
+
+EXCEL_MIME = (
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
 
 
@@ -35,23 +30,21 @@ bp = Blueprint(
 # =====================================================
 
 def _error_response(error):
-
     return jsonify({
         "success": False,
         "error": {
             "code": error.error_code,
             "message": error.message,
-            "details": error.details
-        }
+            "details": error.details,
+        },
     }), error.status_code
 
 
 def _internal_error_response():
-
     db.session.rollback()
 
     current_app.logger.exception(
-        "Terjadi kesalahan pada layanan CSV."
+        "Terjadi kesalahan pada layanan impor/ekspor Excel."
     )
 
     return jsonify({
@@ -59,13 +52,12 @@ def _internal_error_response():
         "error": {
             "code": "INTERNAL_ERROR",
             "message": "Terjadi kesalahan internal pada server.",
-            "details": []
-        }
+            "details": [],
+        },
     }), 500
 
 
 def _file_too_large_response():
-
     db.session.rollback()
 
     return jsonify({
@@ -73,22 +65,19 @@ def _file_too_large_response():
         "error": {
             "code": "FILE_TOO_LARGE",
             "message": "Ukuran file melebihi batas 5 MB.",
-            "details": []
-        }
+            "details": [],
+        },
     }), 413
 
 
 # =====================================================
-# POST /api/v1/import/csv
+# POST /api/v1/import/excel
 # =====================================================
 
-@bp.route("/import/csv", methods=["POST"])
-def import_csv():
-
+@bp.route("/import/excel", methods=["POST"])
+def import_excel():
     try:
-
         uploaded_file = request.files.get("file")
-
         mode = request.form.get("mode", "").strip().lower()
 
         confirm_replace = (
@@ -98,29 +87,24 @@ def import_csv():
             in ("true", "1", "yes", "on")
         )
 
-        # Periksa file.
         if uploaded_file is None or not uploaded_file.filename:
+            raise ValidationError("File Excel wajib diunggah.")
+
+        if not uploaded_file.filename.lower().endswith(".xlsx"):
             raise ValidationError(
-                "File CSV wajib diunggah."
+                "File yang diunggah harus memiliki ekstensi .xlsx."
             )
 
-        # Periksa ekstensi.
-        if not uploaded_file.filename.lower().endswith(".csv"):
-            raise ValidationError(
-                "File yang diunggah harus memiliki ekstensi .csv."
-            )
-
-        # Jalankan proses import.
-        result = import_transactions_csv(
+        result = import_transactions_excel(
             uploaded_file,
             mode,
-            confirm_replace
+            confirm_replace,
         )
 
         return jsonify({
             "success": True,
-            "message": "Impor CSV berhasil.",
-            "data": result
+            "message": "Impor Excel berhasil.",
+            "data": result,
         }), 200
 
     except RequestEntityTooLarge:
@@ -135,35 +119,50 @@ def import_csv():
 
 
 # =====================================================
-# GET /api/v1/export/csv
+# GET /api/v1/template/excel
 # =====================================================
 
-@bp.route("/export/csv", methods=["GET"])
-def export_csv():
-
+@bp.route("/template/excel", methods=["GET"])
+def download_excel_template():
     try:
+        excel_file = create_transactions_template_excel()
 
-        # Validasi filter tanggal dan kategori.
-        filters = validate_export_filters(
-            request.args
+        return send_file(
+            excel_file,
+            mimetype=EXCEL_MIME,
+            as_attachment=True,
+            download_name="template_setoran_sibasta.xlsx",
         )
 
-        # Buat CSV dari data database.
-        csv_file = export_transactions_csv(
-            filters
-        )
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+
+    except Exception:
+        return _internal_error_response()
+
+
+# =====================================================
+# GET /api/v1/export/excel
+# =====================================================
+
+@bp.route("/export/excel", methods=["GET"])
+def export_excel():
+    try:
+        filters = validate_export_filters(request.args)
+        excel_file = export_transactions_excel(filters)
 
         filename = (
             "sibasta_export_"
             + datetime.now().strftime("%Y%m%d_%H%M%S")
-            + ".csv"
+            + ".xlsx"
         )
 
         return send_file(
-            csv_file,
-            mimetype="text/csv",
+            excel_file,
+            mimetype=EXCEL_MIME,
             as_attachment=True,
-            download_name=filename
+            download_name=filename,
         )
 
     except ApiError as error:

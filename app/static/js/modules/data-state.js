@@ -1,11 +1,10 @@
 export const state = {
+    customers: [],
     categories: [],
     transactions: [],
     pagination: { page: 1, per_page: 10, total: 0, pages: 0, detail_total: 0 },
     globalCounts: { transactions: 0, details: 0 },
     filters: { q: "", start_date: "", end_date: "", category_id: "" },
-    createCart: [],
-    createHeader: null,
     editTransaction: null,
     selectedFile: null,
     preview: null,
@@ -96,6 +95,18 @@ export function errorMessages(error) {
 
 export function categoryById(id) {
     return state.categories.find((category) => Number(category.id) === Number(id));
+}
+
+export function customerByCode(code) {
+    return state.customers.find(
+        (customer) => customer.kode === code
+    );
+}
+
+export function activeCustomers() {
+    return state.customers.filter(
+        (customer) => customer.status === "Aktif"
+    );
 }
 
 export function categoryOptions(selectedId = "") {

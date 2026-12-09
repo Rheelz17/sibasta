@@ -41,9 +41,19 @@ def create_app(test_config=None):
     from .routes.categories import bp as categories_bp
     app.register_blueprint(categories_bp)
 
+    from .routes.customers import bp as customers_bp
+    app.register_blueprint(customers_bp)
+
+    from .routes.analytics import bp as analytics_bp
+    app.register_blueprint(analytics_bp)
+
     # Daftarkan API Transactions
     from .routes.transactions import bp as transactions_bp
     app.register_blueprint(transactions_bp)
+
+    # Daftarkan API Laporan
+    from .routes.reports import bp as reports_bp
+    app.register_blueprint(reports_bp)
 
     # Daftarkan API CSV
     from .routes.csv_io import bp as csv_io_bp

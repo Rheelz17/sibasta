@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "components/icons.html" %}
 <div class="app" id="appRoot">
     {% include "components/sidebar.html" %}
     <div class="mobile-overlay" id="mobileOverlay"></div>
@@ -11,6 +12,8 @@
         <div class="content">
             {% include "pages/dashboard.html" %}
             {% include "pages/data_setoran.html" %}
+            {% include "pages/nasabah.html" %}
+            {% include "pages/jenis_sampah.html" %}
             {% include "pages/komposisi.html" %}
             {% include "pages/statistik.html" %}
             {% include "pages/probabilitas.html" %}
@@ -22,6 +25,8 @@
 
 {% include "components/modals/create_transaction.html" %}
 {% include "components/modals/edit_transaction.html" %}
+{% include "components/modals/customer_form.html" %}
+{% include "components/modals/category_form.html" %}
 {% include "components/modals/confirmation.html" %}
 {% include "components/print_frame.html" %}
 {% include "components/toast.html" %}

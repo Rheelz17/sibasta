@@ -1,0 +1,98 @@
+
+<div class="modal-backdrop" id="catModal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <div>
+                <h3 class="modal-title" id="catModalTitle">
+                    Tambah jenis sampah
+                </h3>
+                <div class="small muted">
+                    Atur nama, harga default, warna, dan status kategori.
+                </div>
+            </div>
+
+            <button type="button"
+                    class="close-btn"
+                    data-close="catModal"
+                    aria-label="Tutup">
+                <svg class="i" aria-hidden="true">
+                    <use href="#i-x"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="catFormError"></div>
+
+        <form id="catForm" novalidate>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label for="caNama">
+                        Nama jenis sampah *
+                    </label>
+
+                    <input class="field"
+                           id="caNama"
+                           type="text"
+                           maxlength="80"
+                           autocomplete="off"
+                           placeholder="Misalnya: Kardus"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="caHarga">
+                        Harga per kg (Rp) *
+                    </label>
+
+                    <input class="field"
+                           id="caHarga"
+                           type="number"
+                           min="0"
+                           max="10000000"
+                           step="50"
+                           inputmode="numeric"
+                           placeholder="Contoh: 1500"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="caStatus">Status</label>
+
+                    <select class="select" id="caStatus">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label>Warna pada grafik *</label>
+
+                    <input type="hidden" id="caColor">
+
+                    <div class="swatches"
+                         id="caSwatches"
+                         aria-label="Pilihan warna kategori">
+                    </div>
+
+                    <span class="small muted" id="caColorLabel">
+                        Pilih warna untuk membedakan kategori pada grafik.
+                    </span>
+                </div>
+            </div>
+
+            <div class="toolbar end">
+                <button type="button"
+                        class="btn btn-small"
+                        data-close="catModal">
+                    Batal
+                </button>
+
+                <button type="submit"
+                        class="btn btn-primary btn-small"
+                        id="saveCategoryBtn">
+                    Simpan jenis sampah
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

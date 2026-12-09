@@ -173,6 +173,10 @@ def validate_transaction_payload(payload):
         isinstance(customer_code, str)
         and not customer_code.strip()
     ):
+        errors.append({
+            "field": "kode_nasabah",
+            "message": "Nasabah wajib dipilih."
+        })
         customer_code = None
 
     elif isinstance(customer_code, str):
@@ -243,16 +247,6 @@ def validate_transaction_payload(payload):
                 errors
             )
 
-            # Jumlah unit
-            quantity = _parse_integer(
-                item.get("jumlah_unit"),
-                f"{prefix}.jumlah_unit",
-                errors,
-                1,
-                100000,
-                optional=True
-            )
-
             # Harga per kg
             price = _parse_integer(
                 item.get("harga_per_kg"),
@@ -285,7 +279,6 @@ def validate_transaction_payload(payload):
             normalized_items.append({
                 "kategori_id": category_id,
                 "berat_kg": weight,
-                "jumlah_unit": quantity,
                 "harga_per_kg": price,
                 "catatan": note.strip()
             })
@@ -356,6 +349,20 @@ def validate_transaction_filters(args):
                 "message": "ID kategori harus berupa bilangan bulat positif."
             })
 
+    # Filter berdasarkan kode nasabah
+    customer_code = (
+        args.get("kode_nasabah") or ""
+    ).strip().upper() or None
+
+    if (
+        customer_code
+        and not CODE_PATTERN.fullmatch(customer_code)
+    ):
+        errors.append({
+            "field": "kode_nasabah",
+            "message": "Kode nasabah tidak valid."
+        })
+
     def parse_page(name, default, maximum=None):
         raw_value = args.get(name)
 
@@ -395,6 +402,7 @@ def validate_transaction_filters(args):
         "start_date": start_date,
         "end_date": end_date,
         "category_id": category_id,
+        "kode_nasabah": customer_code,
         "q": keyword,
         "page": page,
         "per_page": per_page
