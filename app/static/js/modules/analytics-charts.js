@@ -82,9 +82,15 @@ export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,c
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(description)}">${out}</svg>`;
 }
 
+function axisShortLabel(label) {
+    const match = String(label).match(/^(\d{1,2})\s+([A-Za-z]+)/);
+    if (match) return `${Number(match[1])} ${match[2]}`;
+    return String(label);
+}
+
 export function lineChart(points, { selected, compact = false, stroke = "#19734d" } = {}) {
     const series = points.map(p => ({
-        key: p.period_start, label: p.label, short: p.label.slice(0, compact ? 5 : 7), value: p.total_berat_kg
+        key: p.period_start, label: p.label, short: axisShortLabel(p.label), value: p.total_berat_kg
     }));
     return svgLineChart(series, {
         W: compact ? 340 : 680, H: compact ? 115 : 230, compact, color: color(stroke),
