@@ -3,6 +3,7 @@ from sqlalchemy import delete
 from scripts.init_db import load_customers, load_sample_transactions
 from ..extensions import db
 from ..models import Category, Customer, Transaction
+from .capital_service import assert_outflow_within_modal
 
 
 def replace_dataset(use_sample):
@@ -22,4 +23,6 @@ def replace_dataset(use_sample):
         ])
         load_customers(connection)
         load_sample_transactions(connection)
+        db.session.expire_all()
+        assert_outflow_within_modal()
     db.session.commit()

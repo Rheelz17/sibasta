@@ -43,9 +43,11 @@ function svgLineChart(data,{W=680,H=230,color='#19734d',target=null,clickable=fa
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik garis berat setoran">${grid}${tgt}<path d="${area}" fill="${color}" opacity=".09"/><path d="${path}" fill="none" stroke="${color}" stroke-width="${compact?2.2:3}" stroke-linecap="round" stroke-linejoin="round"/>${pts}${labels}</svg>`;
 }
 
-export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,clickable=false,selectedKey=null,unit='',description='Grafik batang'}={}){
+export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,clickable=false,selectedKey=null,unit='',description='Grafik batang',xTitle='',yTitle=''}={}){
   if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
-  const W=680,H=230,L=horizontal?125:45,R=18,T=14,B=horizontal?12:40,iw=W-L-R,ih=H-T-B;
+  const hasX = !horizontal && !!xTitle;
+  const hasY = !horizontal && !!yTitle;
+  const W=680,H=230+(hasX?18:0),L=horizontal?125:(hasY?64:45),R=18,T=14,B=horizontal?12:(hasX?58:40),iw=W-L-R,ih=H-T-B;
   const max=Math.max(1,data.reduce((m, d) => Math.max(m, d.value), 0),target||0)*1.16;
   let out='';
   if(horizontal){
@@ -76,8 +78,14 @@ export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,c
       const bh=d.value/max*ih,xx=L+i*step+(step-bw)/2,yy=T+ih-bh;
       const gAttr = clickable ? barKey(k) : '';
       const stroke = isSel ? 'stroke="#102c21" stroke-width="2"' : '';
-      out+=`<g ${gAttr} opacity="${op}"><rect x="${xx}" y="${yy}" width="${bw}" height="${bh}" rx="6" fill="${safeColor(d.color || color)}" ${stroke}/><text x="${xx+bw/2}" y="${Math.max(T+10,yy-6)}" text-anchor="middle" font-size="10" font-weight="700" fill="#34443a">${num(d.value,d.value%1?1:0)}</text><text x="${xx+bw/2}" y="${H-13}" text-anchor="middle" font-size="10.5" font-weight="${isSel?'700':'500'}" fill="${isSel?'#102c21':'#77847c'}">${esc(d.short||d.label)}</text></g>`;
+      out+=`<g ${gAttr} opacity="${op}"><rect x="${xx}" y="${yy}" width="${bw}" height="${bh}" rx="6" fill="${safeColor(d.color || color)}" ${stroke}/><text x="${xx+bw/2}" y="${Math.max(T+10,yy-6)}" text-anchor="middle" font-size="10" font-weight="700" fill="#34443a">${num(d.value,d.value%1?1:0)}</text><text x="${xx+bw/2}" y="${hasX ? H - 30 : H - 13}" text-anchor="middle" font-size="10.5" font-weight="${isSel?'700':'500'}" fill="${isSel?'#102c21':'#77847c'}">${esc(d.short||d.label)}</text></g>`;
     });
+    if(hasY){
+      out+=`<text transform="translate(16 ${T + ih / 2}) rotate(-90)" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(yTitle)}</text>`;
+    }
+    if(hasX){
+      out+=`<text x="${L + iw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(xTitle)}</text>`;
+    }
   }
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(description)}">${out}</svg>`;
 }

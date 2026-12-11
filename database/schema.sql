@@ -84,4 +84,7 @@ VALUES
 INSERT OR REPLACE INTO schema_meta (key, value)
 VALUES ('schema_version', '3');
 
+INSERT OR IGNORE INTO schema_meta (key, value)
+VALUES ('modal_rupiah', '500000');
+
 PRAGMA user_version = 3;

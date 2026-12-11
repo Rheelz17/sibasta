@@ -5,6 +5,7 @@ import {
 import { initDataTable, loadTransactions, refreshGlobalCounter } from "./data-table.js";
 import { initTransactionForms } from "./transaction-forms.js";
 import { initExcel } from "./excel.js";
+import { bindCapitalForm, refreshCapital } from "./capital.js";
 
 function switchDataSubTab(tab) {
     $("dataSubTabs")?.querySelectorAll("[data-tab]").forEach((button) => {
@@ -115,9 +116,10 @@ export async function initDataSetoran({ notify: notifyCallback } = {}) {
     initDataTable();
     initTransactionForms({ refresh: refreshAfterMutation });
     initExcel({ refresh: refreshAfterMutation });
+    bindCapitalForm();
 
     try {
-        await Promise.all([loadTransactions(), refreshGlobalCounter()]);
+        await Promise.all([loadTransactions(), refreshGlobalCounter(), refreshCapital()]);
     } catch (error) {
         console.error("Gagal memuat modul Data Setoran:", error);
         showAlert("globalDataAlert", errorMessages(error), "error");

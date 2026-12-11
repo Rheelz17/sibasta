@@ -13,6 +13,7 @@ from .descriptive_service import (
     _validate_date_range,
     compute_descriptive,
     fetch_observations,
+    get_week_monday,
 )
 from .errors import ValidationError
 from .probability_service import (
@@ -73,6 +74,7 @@ def _empty_report_summary(
         "conditional_probability": conditional_data,
         "binomial_probability": binomial_data,
         "weekly_recap": [],
+        "category_columns": [],
         "metadata": {
             "data_start_date": None,
             "data_end_date": None,
@@ -207,16 +209,32 @@ def compute_report_summary(
             start_date=effective_start,
             end_date=effective_end,
         )
+        category_names = [item["name"] for item in categories]
+        week_category = {}
+        detail_rows = db.session.execute(
+            select(d.tanggal, Category.nama, d.berat_kg)
+            .select_from(data)
+            .join(Category, Category.id == d.kategori_id)
+        ).all()
+        for tanggal, nama, berat in detail_rows:
+            week = get_week_monday(str(tanggal)[:10])
+            bucket = week_category.setdefault(week, {})
+            bucket[nama] = bucket.get(nama, 0.0) + float(berat)
         weekly_recap = []
         target = float(target_data["target_kg"])
         for item in weekly_observations:
             weight = float(item["weight_kg"])
+            weights = week_category.get(item["key"], {})
             weekly_recap.append({
                 "week_start": item["key"],
                 "label": _format_week_range(item["key"]),
                 "total_weight_kg": round(weight, 4),
                 "transaction_count": int(item["transaction_count"]),
                 "active_customers": int(item["active_customers"]),
+                "target_kg": target,
+                "category_weights": {
+                    name: round(weights.get(name, 0.0), 4) for name in category_names
+                },
                 "met_target": weight >= target,
             })
 
@@ -236,6 +254,7 @@ def compute_report_summary(
             "conditional_probability": conditional_data,
             "binomial_probability": binomial_data,
             "weekly_recap": weekly_recap,
+            "category_columns": category_names,
             "metadata": {
                 "data_start_date": summary["data_start_date"],
                 "data_end_date": summary["data_end_date"],

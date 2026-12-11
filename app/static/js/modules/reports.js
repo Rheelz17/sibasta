@@ -112,15 +112,21 @@ function renderReport(data) {
         `<strong>${currency(summary.estimated_gross_value)}</strong>`,
     ]);
 
-    const weeklyRows = (data.weekly_recap || []).map((item) => [
-        escapeHtml(item.label),
-        kg(item.total_weight_kg),
-        number(item.transaction_count, 0),
-        number(item.active_customers, 0),
-        item.met_target
-            ? '<span class="report-status report-status-ok">Tercapai</span>'
-            : '<span class="report-status report-status-no">Belum tercapai</span>',
-    ]);
+    const categoryColumns = data.category_columns || [];
+    const weeklyRows = (data.weekly_recap || []).map((item) => {
+        const weights = item.category_weights || {};
+        return [
+            escapeHtml(item.label),
+            ...categoryColumns.map((name) => kg(weights[name] || 0)),
+            kg(item.total_weight_kg),
+            kg(item.target_kg ?? data.filters?.target_kg),
+            number(item.transaction_count, 0),
+            number(item.active_customers, 0),
+            item.met_target
+                ? '<span class="report-status report-status-ok">Tercapai</span>'
+                : '<span class="report-status report-status-no">Belum tercapai</span>',
+        ];
+    });
 
     const statsRows = [
         ["Jumlah minggu diamati (n)", number(stats.n, 0)],
@@ -204,10 +210,19 @@ function renderReport(data) {
 
         <h3>4. Rekapitulasi mingguan</h3>
         ${renderTable(
-            ["Minggu pengamatan", "Total berat", "Transaksi", "Nasabah aktif", "Status target"],
+            [
+                "Minggu pengamatan",
+                ...categoryColumns,
+                "Total berat",
+                "Target acuan",
+                "Transaksi",
+                "Nasabah aktif",
+                "Status target",
+            ],
             weeklyRows,
             "Belum ada setoran mingguan pada cakupan periode ini."
         )}
+        <p class="report-note">Kolom jenis sampah adalah total berat jenis itu pada minggu tersebut. Target acuan adalah batas kilogram per minggu yang dipakai untuk status tercapai.</p>
 
         <h3>5. Statistik deskriptif mingguan</h3>
         ${renderTable(["Ukuran statistik", "Nilai"], statsRows.map(([label, value]) => [escapeHtml(label), `<strong>${escapeHtml(value)}</strong>`]))}
