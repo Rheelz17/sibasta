@@ -14,6 +14,7 @@ from .errors import (
 from .validators import (
     validate_transaction_payload
 )
+from .capital_service import assert_can_spend, items_cost, transaction_cost
 
 
 def _transaction_query():
@@ -400,6 +401,9 @@ def create_transaction(payload):
             "ID transaksi sudah digunakan."
         )
 
+    nilai = items_cost(data["items"])
+    assert_can_spend(nilai, nilai_setoran=nilai)
+
     transaction = Transaction(
         id_transaksi=data["id_transaksi"],
         tanggal=data["tanggal"],
@@ -484,6 +488,9 @@ def update_transaction(transaction_id, payload):
         raise ConflictError(
             "ID transaksi sudah digunakan oleh transaksi lain."
         )
+
+    nilai = items_cost(data["items"])
+    assert_can_spend(nilai - transaction_cost(transaction), nilai_setoran=nilai)
 
     try:
         # Perbarui header

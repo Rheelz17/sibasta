@@ -23,6 +23,7 @@ import {
     errorMessages,
     askConfirmation
 } from "./data-state.js";
+import { applyCapitalToCreateForm, refreshCapital } from "./capital.js";
 
 // =====================================================
 // COMBOBOX NASABAH
@@ -378,6 +379,11 @@ function resetCreateForm() {
 
 async function openCreateModal(event = null) {
     resetCreateForm();
+    try {
+        await refreshCapital();
+    } catch (error) {
+        applyCapitalToCreateForm();
+    }
 
     const preselectedCustomer =
         event?.detail?.kode_nasabah || "";
@@ -481,6 +487,7 @@ async function submitCreateForm(event, refresh) {
         showAlert("createFormError", errorMessages(error));
     } finally {
         setBusy(button, false);
+        applyCapitalToCreateForm();
     }
 }
 

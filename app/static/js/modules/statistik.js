@@ -9,10 +9,21 @@ const num = (value, digits = 2) =>
 const kg = (value) =>
     value === null || value === undefined ? "—" : `${num(value, 2)} kg`;
 
-function renderHistogramSvg(bins) {
+function renderHistogramSvg(bins, unit) {
+    const axes = {
+        weekly: ["Berat mingguan (kg)", "Jumlah minggu"],
+        transaction: ["Berat per kunjungan (kg)", "Jumlah kunjungan"],
+        item: ["Berat per rincian (kg)", "Jumlah rincian"],
+    };
+    const [xTitle, yTitle] = axes[unit] || ["Berat (kg)", "Jumlah observasi"];
     return svgBarChart((bins || []).map(bin => ({
         label: bin.label, short: bin.short, value: bin.count, color: "#68a982"
-    })), {unit: "observasi", description: "Histogram distribusi berat"});
+    })), {
+        unit: "observasi",
+        description: `Histogram distribusi berat. Sumbu datar ${xTitle}. Sumbu tegak ${yTitle}.`,
+        xTitle,
+        yTitle,
+    });
 }
 
 function renderEmptyState(message) {
@@ -93,7 +104,7 @@ export async function refreshStatistik() {
         <tbody>${rows.map(([label, value]) => `<tr><td>${label}</td><td><strong>${value}</strong></td></tr>`).join("")}</tbody>
     </table></div>`;
 
-    $("statsHistogram").innerHTML = renderHistogramSvg(data.histogram);
+    $("statsHistogram").innerHTML = renderHistogramSvg(data.histogram, unit);
     // mode_info dan note dihasilkan server dari nilai numerik/teks tetap, bukan input HTML pengguna.
     $("statsInsight").textContent = `${data.mode_info} ${data.note}`;
 }

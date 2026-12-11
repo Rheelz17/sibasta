@@ -15,6 +15,9 @@ def test_homepage_renders_application_shell(client):
     assert 'id="page-customers"' in page
     assert 'id="histModal"' in page
     assert 'id="subtab-excel"' in page
+    script = client.get("/static/js/modules/analytics.js").get_data(as_text=True)
+    assert "Modal tersedia" in script
+    assert "Saldo nasabah" not in script
     assert "Database SQLite" not in page
     assert "sidebar-bottom" not in page
 
@@ -183,6 +186,8 @@ def test_clear_and_sample_dataset_round_trip(client, category_ids):
     dashboard = client.get("/api/v1/dashboard?weeks=all").get_json()["data"]
     assert dashboard["total_berat_kg"] == 180
     assert dashboard["jumlah_transaksi"] == 40
+    assert dashboard["modal_tersedia"] == 32000
+    assert dashboard["status_modal"] == "menipis"
 
 
 def test_dashboard_updates_after_a_new_deposit(client, category_ids):
@@ -199,3 +204,5 @@ def test_dashboard_updates_after_a_new_deposit(client, category_ids):
     assert after["total_berat_kg"] == 2.5
     assert after["kategori_dominan"] == "Plastik"
     assert after["penyetor_terbanyak"][0]["kode"] == "NS001"
+    assert after["modal_tersedia"] == 492500
+    assert before["modal_tersedia"] == 500000

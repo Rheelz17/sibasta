@@ -46,7 +46,11 @@ function renderDashboard(d) {
         kpi("Total berat sampah", kg(d.total_berat_kg), `${d.jumlah_transaksi} transaksi`, "scale"),
         kpi("Nilai setoran", rp(d.estimasi_nilai_kotor), `${kg(d.berat_dengan_harga)} dengan harga tercatat`, "list"),
         kpi("Nasabah menyetor", number(d.nasabah_aktif), `${d.nasabah_terdaftar_aktif} nasabah terdaftar aktif`, "users"),
-        kpi("Saldo nasabah", rp(d.saldo_nasabah), "Nilai setoran nasabah, semua periode", "doc"),
+        kpi("Modal tersedia", rp(d.modal_tersedia), {
+            habis: "Kas habis, setoran baru tidak bisa dicatat",
+            menipis: "Sisa kas menipis, di bawah 20 persen",
+            aman: "Sisa kas untuk membayar setoran",
+        }[d.status_modal] || "Sisa kas untuk membayar setoran", "doc"),
     ].join("");
     const point = series.find(p => p.period_start === state.period) || series.at(-1);
     state.period = point?.period_start;

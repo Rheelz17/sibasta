@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..extensions import db
 
 from ..services.errors import ApiError
+from ..services.capital_service import get_status, set_modal
 from ..services.sample_service import replace_dataset
 
 from ..services.validators import (
@@ -77,7 +78,36 @@ def change_dataset():
     try:
         replace_dataset(payload["action"] == "sample")
         return jsonify(success=True)
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
     except Exception:
+        db.session.rollback()
+        return _internal_error_response()
+
+
+@bp.get("/modal")
+def show_modal():
+    try:
+        status = get_status()
+        db.session.commit()
+        return jsonify(success=True, data=status)
+    except Exception:
+        db.session.rollback()
+        return _internal_error_response()
+
+
+@bp.put("/modal")
+def save_modal():
+    payload = request.get_json(silent=True) or {}
+    try:
+        status = set_modal(payload.get("jumlah"))
+        return jsonify(success=True, data=status, message="Modal diperbarui.")
+    except ApiError as error:
+        db.session.rollback()
+        return _error_response(error)
+    except Exception:
+        db.session.rollback()
         return _internal_error_response()
 
 

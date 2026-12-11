@@ -1,9 +1,11 @@
 import { svgBarChart } from "./analytics-charts.js";
 import {
+    getAnalytics,
     getTargetProbability,
     getConditionalProbability,
     getBinomialProbability,
 } from "../api.js";
+import { escapeHtml, formatPrice, formatWeight } from "./data-state.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,10 +55,11 @@ export async function refreshProbabilitas() {
     }
 
     const weeks = $("globalPeriod").value;
-    const [targetData, condData, binomData] = await Promise.all([
+    const [targetData, condData, binomData, composition] = await Promise.all([
         getTargetProbability({ target_kg, weeks }),
         getConditionalProbability({ target_kg, weeks }),
         getBinomialProbability({ n, k, target_kg, weeks }),
+        getAnalytics("composition", { weeks, metric: "weight" }),
     ]);
 
     // Abaikan respons lama jika pengguna sudah mengubah parameter lagi.
@@ -92,6 +95,29 @@ export async function refreshProbabilitas() {
 
     if ($("probChart")) {
         $("probChart").innerHTML = renderWeeklyTargetChart(targetData?.weekly_series || [], target_kg);
+    }
+
+    if ($("probCategoryBreakdown")) {
+        const rows = Array.isArray(composition) ? composition : [];
+        if (!rows.length) {
+            $("probCategoryBreakdown").innerHTML = '<div class="empty-chart">Belum ada setoran pada periode ini.</div>';
+        } else {
+            const body = rows.map((row) => `
+                <tr>
+                    <td>${escapeHtml(row.nama)}</td>
+                    <td>${formatWeight(row.total_berat_kg)}</td>
+                    <td>${num(row.share_percent, 1)}%</td>
+                    <td>${row.estimasi_nilai_kotor == null ? "-" : formatPrice(row.estimasi_nilai_kotor)}</td>
+                </tr>`).join("");
+            const totalWeight = rows.reduce((sum, row) => sum + Number(row.total_berat_kg || 0), 0);
+            const totalValue = rows.reduce((sum, row) => sum + Number(row.estimasi_nilai_kotor || 0), 0);
+            $("probCategoryBreakdown").innerHTML = `
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Jenis sampah</th><th>Total berat</th><th>Bagian</th><th>Nilai</th></tr></thead>
+                    <tbody>${body}</tbody>
+                    <tfoot><tr><th>Total</th><th>${formatWeight(totalWeight)}</th><th>100%</th><th>${formatPrice(totalValue)}</th></tr></tfoot>
+                </table></div>`;
+        }
     }
 
     if ($("conditionalResult")) {
@@ -149,6 +175,9 @@ function renderError(error) {
     }
     if ($("probChart")) {
         $("probChart").innerHTML = '<div class="empty-chart">Grafik pencapaian target gagal dimuat.</div>';
+    }
+    if ($("probCategoryBreakdown")) {
+        $("probCategoryBreakdown").innerHTML = '<div class="empty-chart">Rincian jenis sampah gagal dimuat.</div>';
     }
     if ($("conditionalResult")) {
         $("conditionalResult").innerHTML = '<div class="empty-chart">Probabilitas bersyarat gagal dimuat.</div>';

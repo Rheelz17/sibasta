@@ -33,8 +33,11 @@ def test_dashboard_aggregates(client, deposits):
     assert data["estimasi_nilai_kotor"] == 15000
     assert data["berat_dengan_harga"] == 12
     assert data["penyetor_terbanyak"][0]["berat_kg"] == 12
+    assert data["modal_tersedia"] == 485000
+    assert data["status_modal"] == "aman"
     filtered = client.get("/api/v1/dashboard?start_date=2024-04-01").json["data"]
     assert filtered["total_berat_kg"] == 6
+    assert filtered["modal_tersedia"] == data["modal_tersedia"]
 
 
 @pytest.mark.parametrize("metric,counts", [("weight", (5, 7)), ("count", (2, 2))])
@@ -62,7 +65,10 @@ def test_last_recorded_weeks_across_gaps(client, category_ids):
             "id_transaksi": f"T{i}", "tanggal": f"2024-{month}-01", "kode_nasabah": "NS01",
             "items": [{"kategori_id": category_ids["Plastik"], "berat_kg": i+1}],
         }).status_code == 201
-    assert client.get("/api/v1/dashboard?weeks=4").json["data"]["total_berat_kg"] == 14
+    recent = client.get("/api/v1/dashboard?weeks=4").json["data"]
+    assert recent["total_berat_kg"] == 14
+    assert recent["modal_tersedia"] == 455000
+    assert client.get("/api/v1/dashboard?weeks=all").json["data"]["modal_tersedia"] == 455000
     assert client.get("/api/v1/composition?weeks=4").json["data"][0]["value"] == 14
     periods = client.get("/api/v1/trends?granularity=month&periods=4").json["data"]
     assert [p["total_berat_kg"] for p in periods] == [2, 3, 4, 5]
@@ -71,6 +77,8 @@ def test_last_recorded_weeks_across_gaps(client, category_ids):
 def test_empty_dashboard_and_invalid_filters(client):
     data = client.get("/api/v1/dashboard").json["data"]
     assert data["total_berat_kg"] == 0
+    assert data["modal_tersedia"] == 500000
+    assert data["status_modal"] == "aman"
     assert data["kategori_dominan"] is None
     assert data["mingguan"] == []
     for url in ["dashboard?start_date=2025-02-30", "trends?start_date=2025-01-01&end_date=2024-01-01",

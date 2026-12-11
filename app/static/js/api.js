@@ -235,6 +235,19 @@ export async function getTransactions(params = {}) {
     return response.data;
 }
 
+export async function getCapital() {
+    const response = await request("/modal");
+    return response.data;
+}
+
+export async function updateCapital(jumlah) {
+    const response = await request("/modal", {
+        method: "PUT",
+        body: JSON.stringify({ jumlah })
+    });
+    return response.data;
+}
+
 export async function replaceDataset(action) {
     return request("/transactions/dataset", {
         method: "POST", body: JSON.stringify({action, confirm: true})

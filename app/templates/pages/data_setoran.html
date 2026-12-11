@@ -17,6 +17,23 @@
 
     <!-- SUBTAB A: DAFTAR SETORAN -->
     <div id="subtab-crud">
+    <div class="card card-pad" id="capitalCard" style="margin-bottom:16px">
+        <div class="card-head">
+            <div>
+                <h3 class="card-title">Modal dana setoran</h3>
+                <div class="card-sub">Uang kas yang disiapkan untuk membayar nilai setoran. Dana keluar mengikuti berat kali harga yang sudah tercatat.</div>
+            </div>
+        </div>
+        <div class="metric-grid three" id="capitalMetrics" style="margin-bottom:12px"></div>
+        <div id="capitalNotice"></div>
+        <div class="input-row" style="margin-top:12px">
+            <label class="input-label" for="capitalInput">Ubah modal</label>
+            <input class="field range-input" type="number" min="0" step="1" id="capitalInput" aria-label="Jumlah modal dalam rupiah">
+            <span class="small muted">rupiah</span>
+            <button type="button" class="btn btn-primary btn-small" id="saveCapitalBtn">Simpan modal</button>
+        </div>
+        <div id="capitalFormError"></div>
+    </div>
     <div class="card card-pad">
         <!-- Baris 1: Judul & Aksi Utama / Sekunder -->
         <div class="crud-top-bar">

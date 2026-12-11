@@ -24,6 +24,7 @@ from ..models import Category, Customer, Transaction, TransactionDetail
 from .customer_service import ensure_customer
 from .errors import ConflictError, ValidationError
 from .transaction_service import _resolve_transaction_items
+from .capital_service import assert_can_spend, items_cost
 from .validators import validate_transaction_payload
 
 
@@ -800,6 +801,9 @@ def import_transactions_excel(file, mode, confirm_replace=False):
                 })
 
             group["items"] = _resolve_transaction_items(resolved_items)
+
+        nilai_berkas = sum(items_cost(group["items"]) for group in groups)
+        assert_can_spend(nilai_berkas, nilai_setoran=nilai_berkas)
 
         for group in groups:
             transaction = Transaction(

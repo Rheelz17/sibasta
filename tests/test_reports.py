@@ -74,9 +74,18 @@ def test_report_summary_combines_database_statistics_and_probability(client, cat
     assert binomial["probability_exact_k"] == 0.25
     assert binomial["probability_at_least_k"] == 0.3125
 
+    assert data["category_columns"] == ["Logam", "Kertas", "Plastik"]
     assert len(data["weekly_recap"]) == 2
     assert data["weekly_recap"][0]["met_target"] is False
+    assert data["weekly_recap"][0]["target_kg"] == 10.0
+    assert data["weekly_recap"][0]["category_weights"] == {
+        "Logam": 0.0,
+        "Kertas": 3.0,
+        "Plastik": 3.0,
+    }
     assert data["weekly_recap"][1]["met_target"] is True
+    assert data["weekly_recap"][1]["target_kg"] == 10.0
+    assert data["weekly_recap"][1]["category_weights"]["Logam"] == 14.0
     assert data["metadata"]["data_start_date"] == "2026-11-02"
     assert data["metadata"]["data_end_date"] == "2026-11-09"
 
