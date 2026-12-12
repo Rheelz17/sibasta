@@ -243,3 +243,4 @@ instance/*-shm
 uploads/
 backups/
 .pytest_cache/
+/.tmp-pytest/

@@ -172,6 +172,16 @@ Tanpa `SIBASTA_SECRET_KEY`, sesi masuk berakhir saat proses aplikasi dimulai ula
 
 Setelah migrasi dari skema v5, pengguna yang sebelumnya masuk perlu login ulang. Logout mencabut sesi pada perangkat yang dipakai. Menonaktifkan akun mencabut semua sesi akun tersebut.
 
+### Deploy demo di Railway
+
+1. Pilih repo dan branch SIBASTA sebagai sumber service, dengan root di direktori repo. `railway.toml` menetapkan startup Gunicorn dan health check `/api/v1/health`.
+2. Pasang satu volume persisten pada service dengan mount path `/data` dan gunakan satu replika. SIBASTA membuat atau memigrasikan `sibasta.db` pada volume sebelum membuka port.
+3. Di **Variables**, isi `SIBASTA_HTTPS=1` dan `SIBASTA_SECRET_KEY` dengan nilai acak yang stabil. Untuk membuat nilainya, jalankan `python -c "import secrets; print(secrets.token_urlsafe(48))"` di terminal lokal, lalu salin hasilnya hanya ke Railway. Railway menyediakan `PORT` dan `RAILWAY_VOLUME_MOUNT_PATH`.
+4. Setelah service aktif, masuk ke container dengan `railway ssh` dan jalankan `python run.py create-admin`. Buat akun Admin pertama dari prompt terminal jika database baru.
+5. Buat domain HTTPS dari **Public Networking**. Uji login, logout, dan pastikan akun serta setoran tersedia kembali setelah redeploy. Gunakan data contoh untuk demo.
+
+Startup Railway mematikan mode debug. Periksa **Deploy Logs** jika startup, migrasi, atau health check gagal.
+
 ### 4. Menjalankan pengujian
 
 Untuk menjalankan seluruh pengujian:

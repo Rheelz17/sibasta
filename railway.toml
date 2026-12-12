@@ -1,0 +1,6 @@
+[build]
+builder = "railpack"
+
+[deploy]
+startCommand = "python -m scripts.start_railway"
+healthcheckPath = "/api/v1/health"

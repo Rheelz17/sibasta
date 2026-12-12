@@ -7,12 +7,11 @@ from flask import Flask
 from .extensions import db, migrate
 
 def create_app(test_config=None):
-    # Saat dibungkus menjadi exe, database menempel di folder instance
-    # di samping berkas exe, bukan di dalam paket yang hanya bisa dibaca.
-    instance_path = None
+    volume_path = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+    instance_path = Path(volume_path) if volume_path else None
     if getattr(sys, "frozen", False):
+        # Instalasi desktop menyimpan database di samping berkas exe.
         instance_path = Path(sys.executable).resolve().parent / "instance"
-        instance_path.mkdir(parents=True, exist_ok=True)
 
     app = Flask(
         __name__,

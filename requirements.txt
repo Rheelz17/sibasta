@@ -1,6 +1,7 @@
 Flask
 Flask-SQLAlchemy
 Flask-Migrate
+gunicorn>=23; sys_platform != "win32"
 pandas
 numpy
 python-dotenv

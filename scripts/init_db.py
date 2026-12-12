@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import re
 import sqlite3
 import sys
@@ -19,7 +20,8 @@ def bundle_root() -> Path:
 ROOT_DIR = bundle_root()
 SCHEMA_FILE = ROOT_DIR / "database" / "schema.sql"
 DATA_DIR = ROOT_DIR / "data"
-DB_FILE = ROOT_DIR / "instance" / "sibasta.db"
+VOLUME_PATH = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+DB_FILE = (Path(VOLUME_PATH) if VOLUME_PATH else ROOT_DIR / "instance") / "sibasta.db"
 
 
 def apply_schema(db, *, seed=True):
