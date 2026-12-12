@@ -142,6 +142,49 @@ def test_accounts_uses_app_layout_and_logout_is_in_sidebar(role_clients):
     assert b'id="page-accounts"' not in operator.get("/").data
 
 
+def test_manage_pengurus_account_lifecycle(app, role_clients):
+    admin, operator = role_clients
+    with app.app_context():
+        account_id = db.session.query(UserAccount).filter_by(username="operator").one().id
+        admin_id = db.session.query(UserAccount).filter_by(username="admin-test").one().id
+    base = f"/akun/{account_id}"
+    admin_form = {"csrf_token": form_token(admin)}
+
+    for action in ("edit", "hapus"):
+        assert operator.get(f"{base}/{action}").status_code == 403
+        assert admin.get(f"/akun/{admin_id}/{action}").status_code == 404
+    assert operator.post(f"{base}/aktifkan", data={"csrf_token": form_token(operator)}).status_code == 403
+    assert admin.post(f"/akun/{admin_id}/aktifkan", data=admin_form).status_code == 404
+    assert admin.post(f"{base}/aktifkan").status_code == 400
+
+    assert admin.post(f"{base}/nonaktifkan", data=admin_form).status_code == 302
+    assert f"{base}/aktifkan".encode() in admin.get("/akun").data
+    assert operator.get("/api/v1/dashboard").status_code == 401
+    assert admin.post(f"{base}/aktifkan", data=admin_form).status_code == 302
+    assert sign_in(operator, "operator", "secure-test-operator").status_code == 302
+
+    assert b"Edit akun Pengurus" in admin.get(f"{base}/edit").data
+    assert admin.post(f"{base}/edit", data={**admin_form, "username": "admin-test"}).status_code == 409
+    assert admin.post(f"{base}/edit", data={**admin_form, "username": "operator-baru"}).status_code == 302
+    assert sign_in(app.test_client(), "operator-baru", "secure-test-operator").status_code == 302
+    assert admin.post(f"{base}/edit", data={
+        **admin_form, "username": "operator-baru", "password": "secure-new-password",
+    }).status_code == 302
+    assert operator.get("/api/v1/dashboard").status_code == 401
+    assert sign_in(operator, "operator-baru", "secure-test-operator").status_code == 401
+    assert sign_in(operator, "operator-baru", "secure-new-password").status_code == 302
+
+    assert b"Hapus akun" in admin.get(f"{base}/hapus").data
+    assert admin.post(f"{base}/hapus", data=admin_form).status_code == 400
+    assert operator.get("/api/v1/dashboard").status_code == 200
+    assert admin.post(f"{base}/hapus", data={**admin_form, "confirm_delete": "yes"}).status_code == 302
+    with app.app_context():
+        assert db.session.get(UserAccount, account_id) is None
+        assert db.session.query(UserSession).filter_by(akun_id=account_id).count() == 0
+    assert operator.get("/api/v1/dashboard").status_code == 401
+    assert admin.get("/api/v1/dashboard").status_code == 200
+
+
 def test_pengurus_operational_access_and_deactivation(app, role_clients, category_ids):
     admin, operator = role_clients
     assert operator.get("/akun").status_code == 403

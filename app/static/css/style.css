@@ -20,6 +20,8 @@ button{cursor:pointer}
 .auth-form .btn{justify-self:start;margin-top:4px}
 #page-accounts .auth-form{max-width:440px}
 .auth-account-list,.auth-account-list .table-wrap{margin-top:16px}
+.account-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.account-actions a{text-decoration:none}
 body[data-role="pengurus"] :is(.admin-only,#editWeeklyTargets,#weeklyTargetDialog,#topUpload,
   #exportData,#resetSample,#clearAllDataBtn,#subtab-excel,[data-tab="excel"],#addCatBtn,
   #page-customers [data-action="delete"]){display:none!important}

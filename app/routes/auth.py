@@ -32,7 +32,7 @@ PENGURUS_ENDPOINTS = {
     "categories.list_categories", "categories.show_category",
 }
 ADMIN_ENDPOINTS = {
-    "auth.accounts", "auth.deactivate_account",
+    "auth.accounts", "auth.edit_account", "auth.activate_account", "auth.deactivate_account", "auth.delete_account",
     "analytics.save_weekly_targets", "transactions.save_modal", "transactions.edit_transaction",
     "transactions.remove_transaction", "transactions.change_dataset",
     "customers.remove_customer", "categories.store_category", "categories.edit_category",
@@ -112,14 +112,22 @@ def check_access():
     return None
 
 
-def account_from_credentials(username, password, role):
+def normalize_username(username):
     username = username.strip().lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,31}", username):
         raise ValueError("Nama pengguna harus 3–32 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.")
+    return username
+
+
+def hash_password(password):
     if not 12 <= len(password) <= 128:
         raise ValueError("Kata sandi harus berisi 12–128 karakter.")
+    return generate_password_hash(password, method=PASSWORD_HASH_METHOD)
+
+
+def account_from_credentials(username, password, role):
     return UserAccount(
-        username=username, password_hash=generate_password_hash(password, method=PASSWORD_HASH_METHOD), role=role
+        username=normalize_username(username), password_hash=hash_password(password), role=role
     )
 
 
@@ -185,8 +193,11 @@ def login():
         return render_template("auth/login.html", error="Nama pengguna atau kata sandi tidak cocok.", username=username), 401
 
     begin_write()
-    db.session.refresh(account)
-    if not account.aktif:
+    # Pastikan akun dan kredensial masih berlaku setelah mengambil kunci penulisan.
+    account = db.session.scalar(
+        select(UserAccount).where(UserAccount.id == account.id).execution_options(populate_existing=True)
+    )
+    if account is None or not account.aktif or account.username.lower() != username or account.password_hash != hash_value:
         db.session.rollback()
         return render_template("auth/login.html", error="Nama pengguna atau kata sandi tidak cocok.", username=username), 401
     token = issue_user_session(account.id)
@@ -232,14 +243,81 @@ def accounts():
 
 @bp.post("/akun/<int:account_id>/nonaktifkan")
 def deactivate_account(account_id):
-    begin_write()
-    account = db.session.get(UserAccount, account_id)
-    if not account or account.role != "pengurus":
-        abort(404)
-    account.aktif = 0
-    db.session.execute(delete(UserSession).where(UserSession.akun_id == account.id))
-    db.session.commit()
+    set_pengurus_status(account_id, active=False)
     return redirect(url_for("auth.accounts", result="disabled"))
+
+
+@bp.post("/akun/<int:account_id>/aktifkan")
+def activate_account(account_id):
+    set_pengurus_status(account_id, active=True)
+    return redirect(url_for("auth.accounts", result="enabled"))
+
+
+def get_pengurus(account_id):
+    account = db.session.get(UserAccount, account_id)
+    if account is None or account.role != "pengurus":
+        abort(404)
+    return account
+
+
+def revoke_account_sessions(account_id):
+    db.session.execute(delete(UserSession).where(UserSession.akun_id == account_id))
+
+
+def set_pengurus_status(account_id, *, active):
+    begin_write()
+    account = get_pengurus(account_id)
+    account.aktif = int(active)
+    if not active:
+        revoke_account_sessions(account.id)
+    db.session.commit()
+
+
+@bp.route("/akun/<int:account_id>/edit", methods=["GET", "POST"])
+def edit_account(account_id):
+    if request.method == "GET":
+        return render_main("accounts", account_edit=get_pengurus(account_id))
+
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    try:
+        username = normalize_username(username)
+        new_password_hash = hash_password(password) if password else None
+    except ValueError as exc:
+        return render_main("accounts", account_edit=get_pengurus(account_id),
+                           account_error=str(exc), account_username=username), 400
+
+    begin_write()
+    account = get_pengurus(account_id)
+    account.username = username
+    if new_password_hash is not None:
+        account.password_hash = new_password_hash
+    try:
+        # Uji constraint nama pengguna sebelum mencabut sesi.
+        db.session.flush()
+        if new_password_hash is not None:
+            revoke_account_sessions(account.id)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return render_main("accounts", account_edit=get_pengurus(account_id),
+                           account_error="Nama pengguna sudah dipakai.",
+                           account_username=username), 409
+    return redirect(url_for("auth.accounts", result="updated"))
+
+
+@bp.route("/akun/<int:account_id>/hapus", methods=["GET", "POST"])
+def delete_account(account_id):
+    if request.method == "GET":
+        return render_main("accounts", account_delete=get_pengurus(account_id))
+
+    if request.form.get("confirm_delete") != "yes":
+        return render_main("accounts", account_delete=get_pengurus(account_id),
+                           account_error="Konfirmasi penghapusan akun diperlukan."), 400
+    begin_write()
+    db.session.delete(get_pengurus(account_id))
+    db.session.commit()
+    return redirect(url_for("auth.accounts", result="deleted"))
 
 
 def init_auth(app):

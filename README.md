@@ -148,7 +148,7 @@ Jalankan sekali untuk membuat akun Admin pertama. Terminal akan meminta nama pen
 python run.py create-admin
 ```
 
-Pada versi Windows yang sudah dikemas, jalankan `SIBASTA.exe create-admin` dari terminal yang sama. Setelah masuk, buka **Kelola akun** untuk membuat atau menonaktifkan akun Pengurus.
+Pada versi Windows yang sudah dikemas, jalankan `SIBASTA.exe create-admin` dari terminal yang sama. Setelah masuk, buka **Kelola akun** untuk membuat, mengedit, mengaktifkan kembali, menonaktifkan, atau menghapus akun Pengurus.
 
 Jika terminal IDE tidak menerima input kata sandi, gunakan dialog desktop dari instalasi Python yang menyediakan Tkinter:
 

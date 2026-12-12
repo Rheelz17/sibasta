@@ -2,23 +2,47 @@
   <header class="page-title-row">
     <div>
       <h1 class="page-title">Kelola akun</h1>
-      <p class="page-desc">Buat atau nonaktifkan akun Pengurus SIBASTA.</p>
+      <p class="page-desc">Kelola nama pengguna, kata sandi, dan akses akun Pengurus.</p>
     </div>
   </header>
   {% if account_error %}<p class="alert alert-error" role="alert">{{ account_error }}</p>{% endif %}
-  {% if request.args.get('result') == 'created' %}<p class="alert alert-success" role="status">Akun Pengurus dibuat.</p>{% endif %}
-  {% if request.args.get('result') == 'disabled' %}<p class="alert alert-success" role="status">Akun Pengurus dinonaktifkan.</p>{% endif %}
+  {% set messages = {
+    'created': 'Akun Pengurus dibuat.',
+    'updated': 'Akun Pengurus diperbarui.',
+    'enabled': 'Akun Pengurus diaktifkan kembali.',
+    'disabled': 'Akun Pengurus dinonaktifkan.',
+    'deleted': 'Akun Pengurus dihapus.'
+  } %}
+  {% set message = messages.get(request.args.get('result')) %}
+  {% if message %}<p class="alert alert-success" role="status">{{ message }}</p>{% endif %}
   <section class="card card-pad">
-    <h2 class="card-title">Tambah akun Pengurus</h2>
-    <form method="post" action="{{ url_for('auth.accounts') }}" class="auth-form">
+    {% if account_delete %}
+    <h2 class="card-title">Hapus akun Pengurus</h2>
+    <p>Akun <strong>{{ account_delete.username }}</strong> akan dihapus secara permanen.</p>
+    <form method="post" action="{{ url_for('auth.delete_account', account_id=account_delete.id) }}" class="auth-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="input-label" for="newUsername">Nama pengguna</label>
-      <input class="field" id="newUsername" name="username" minlength="3" maxlength="32" required autocomplete="off">
-      <label class="input-label" for="newPassword">Kata sandi</label>
-      <input class="field" id="newPassword" name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
-      <small>Minimal 12 karakter.</small>
-      <button type="submit" class="btn btn-primary">Buat akun</button>
+      <div class="account-actions">
+        <button type="submit" name="confirm_delete" value="yes" class="btn btn-danger">Hapus akun</button>
+        <a class="btn" href="{{ url_for('auth.accounts') }}">Batal</a>
+      </div>
     </form>
+    {% else %}
+    <h2 class="card-title">{{ 'Edit akun Pengurus' if account_edit else 'Tambah akun Pengurus' }}</h2>
+    <form method="post" action="{{ url_for('auth.edit_account', account_id=account_edit.id) if account_edit else url_for('auth.accounts') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="input-label" for="accountUsername">Nama pengguna</label>
+      <input class="field" id="accountUsername" name="username" minlength="3" maxlength="32" required autocomplete="off"
+        value="{{ account_username if account_username is not none else (account_edit.username if account_edit else '') }}">
+      <label class="input-label" for="accountPassword">{{ 'Kata sandi baru' if account_edit else 'Kata sandi' }}</label>
+      <input class="field" id="accountPassword" name="password" type="password" minlength="12" maxlength="128"
+        autocomplete="new-password" aria-describedby="accountPasswordHelp"{% if not account_edit %} required{% endif %}>
+      <small id="accountPasswordHelp">{{ 'Kosongkan jika kata sandi tetap sama. Kata sandi baru minimal 12 karakter.' if account_edit else 'Minimal 12 karakter.' }}</small>
+      <div class="account-actions">
+        <button type="submit" class="btn btn-primary">{{ 'Simpan perubahan' if account_edit else 'Buat akun' }}</button>
+        {% if account_edit %}<a class="btn" href="{{ url_for('auth.accounts') }}">Batal</a>{% endif %}
+      </div>
+    </form>
+    {% endif %}
   </section>
   <section class="card card-pad auth-account-list">
     <h2 class="card-title">Daftar Pengurus</h2>
@@ -31,12 +55,14 @@
             <td>{{ account.username }}</td>
             <td><span class="pill {{ 'pill-green' if account.aktif else 'pill-gray' }}">{{ 'Aktif' if account.aktif else 'Nonaktif' }}</span></td>
             <td>
-              {% if account.aktif %}
-              <form method="post" action="{{ url_for('auth.deactivate_account', account_id=account.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-danger-ghost btn-small">Nonaktifkan</button>
-              </form>
-              {% else %}—{% endif %}
+              <div class="account-actions">
+                <a class="btn btn-small" href="{{ url_for('auth.edit_account', account_id=account.id) }}" aria-label="Edit akun {{ account.username }}">Edit</a>
+                <form method="post" action="{{ url_for('auth.deactivate_account' if account.aktif else 'auth.activate_account', account_id=account.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-small {{ 'btn-danger-ghost' if account.aktif else 'btn-soft' }}">{{ 'Nonaktifkan' if account.aktif else 'Aktifkan' }}</button>
+                </form>
+                <a class="btn btn-danger-ghost btn-small" href="{{ url_for('auth.delete_account', account_id=account.id) }}" aria-label="Hapus akun {{ account.username }}">Hapus</a>
+              </div>
             </td>
           </tr>
         {% else %}
