@@ -1,4 +1,4 @@
--- SIBASTA database schema v4
+-- SIBASTA database schema v6
 -- Database: SQLite
 -- Jalankan hanya untuk inisialisasi database baru.
 -- Relasi foreign key wajib diaktifkan pada setiap koneksi: PRAGMA foreign_keys = ON;
@@ -9,6 +9,23 @@ CREATE TABLE IF NOT EXISTS schema_meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS akun_pengguna (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'pengurus')),
+    aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS sesi_pengguna (
+    token_hash TEXT NOT NULL PRIMARY KEY,
+    akun_id INTEGER NOT NULL REFERENCES akun_pengguna(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sesi_pengguna_akun ON sesi_pengguna(akun_id);
+CREATE INDEX IF NOT EXISTS idx_sesi_pengguna_kedaluwarsa ON sesi_pengguna(expires_at);
 
 CREATE TABLE IF NOT EXISTS kategori_sampah (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -83,9 +100,9 @@ VALUES
     ('Lainnya', 1000, '#8a877d', 1);
 
 INSERT OR REPLACE INTO schema_meta (key, value)
-VALUES ('schema_version', '4');
+VALUES ('schema_version', '6');
 
 INSERT OR IGNORE INTO schema_meta (key, value)
 VALUES ('modal_rupiah', '500000');
 
-PRAGMA user_version = 4;
+PRAGMA user_version = 6;

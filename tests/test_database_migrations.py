@@ -110,10 +110,10 @@ def test_v2_to_v4_migration_preserves_transaction_details_and_ids(tmp_path):
             (12, 2, 2, 1.5, 1500, "Kertas bekas"),
         ]
 
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
         assert connection.execute(
             "SELECT value FROM schema_meta WHERE key='schema_version'"
-        ).fetchone()[0] == "4"
+        ).fetchone()[0] == "6"
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
         index_names = {
@@ -136,20 +136,62 @@ def test_v2_to_v4_migration_preserves_transaction_details_and_ids(tmp_path):
         assert next_id == 41
 
 
-def test_v4_initialization_does_not_recreate_or_downgrade_schema(tmp_path):
-    path = tmp_path / "sibasta_v4.db"
+def test_v6_initialization_does_not_recreate_or_downgrade_schema(tmp_path):
+    path = tmp_path / "sibasta_v6.db"
     initialize_database(db_file=path)
     initialize_database(db_file=path)
 
     with closing(sqlite3.connect(path)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
         assert connection.execute(
             "SELECT value FROM schema_meta WHERE key='schema_version'"
-        ).fetchone()[0] == "4"
+        ).fetchone()[0] == "6"
         assert connection.execute(
             "SELECT COUNT(*) FROM detail_transaksi"
         ).fetchone()[0] == 40
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_v4_upgrade_adds_accounts_and_preserves_targets_and_transactions(tmp_path):
+    path = tmp_path / "sibasta_v4.db"
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("DROP TABLE sesi_pengguna")
+        connection.execute("DROP TABLE akun_pengguna")
+        connection.execute("UPDATE schema_meta SET value='4' WHERE key='schema_version'")
+        connection.execute("PRAGMA user_version = 4")
+        connection.execute("UPDATE kategori_sampah SET target_mingguan_kg=20 WHERE id=1")
+
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (6,)
+        assert connection.execute("SELECT COUNT(*) FROM akun_pengguna").fetchone() == (0,)
+        assert connection.execute("SELECT COUNT(*) FROM transaksi").fetchone() == (40,)
+        assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (20,)
+
+
+def test_v5_upgrade_preserves_existing_accounts(tmp_path):
+    path = tmp_path / "sibasta_v5.db"
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("DROP TABLE sesi_pengguna")
+        connection.execute("UPDATE schema_meta SET value='5' WHERE key='schema_version'")
+        connection.execute("PRAGMA user_version = 5")
+        connection.execute("""
+            INSERT INTO akun_pengguna (username, password_hash, role, aktif)
+            VALUES ('admin-lama', 'hash-admin', 'admin', 1), ('pengurus-lama', 'hash-pengurus', 'pengurus', 0)
+        """)
+
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (6,)
+        assert connection.execute("SELECT COUNT(*) FROM sesi_pengguna").fetchone() == (0,)
+        assert connection.execute(
+            "SELECT username, password_hash, role, aktif FROM akun_pengguna ORDER BY id"
+        ).fetchall() == [
+            ("admin-lama", "hash-admin", "admin", 1),
+            ("pengurus-lama", "hash-pengurus", "pengurus", 0),
+        ]
 
 
 def test_v3_migration_adds_unset_target_and_preserves_transactions(tmp_path):
@@ -162,7 +204,7 @@ def test_v3_migration_adds_unset_target_and_preserves_transactions(tmp_path):
     initialize_database(db_file=path)
 
     with closing(sqlite3.connect(path)) as connection, connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
         assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (None,)
         assert connection.execute("SELECT harga_per_kg FROM detail_transaksi WHERE id=10").fetchone() == (3000,)
         connection.execute("UPDATE kategori_sampah SET target_mingguan_kg=80 WHERE id=1")
@@ -171,6 +213,25 @@ def test_v3_migration_adds_unset_target_and_preserves_transactions(tmp_path):
     with closing(sqlite3.connect(path)) as connection:
         assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (80,)
         assert connection.execute("SELECT COUNT(*) FROM transaksi").fetchone() == (2,)
+
+
+def test_v3_migration_preserves_saved_targets_without_restoring_cleared_targets(tmp_path):
+    path = tmp_path / "sibasta_v3_legacy_targets.db"
+    create_v2_database(path)
+    from scripts.init_db import migrate_v2_to_v3
+
+    with closing(sqlite3.connect(path)) as connection, connection:
+        migrate_v2_to_v3(connection)
+        connection.execute("INSERT INTO schema_meta VALUES ('target_mingguan_kg:1', '17.25')")
+
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (17.25,)
+        connection.execute("UPDATE kategori_sampah SET target_mingguan_kg=NULL WHERE id=1")
+
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (None,)
 
 
 def test_unversioned_migration_preserves_archive_with_and_without_manual_target(tmp_path):
@@ -196,8 +257,8 @@ def test_unversioned_migration_preserves_archive_with_and_without_manual_target(
         initialize_database(db_file=path)
 
         with closing(sqlite3.connect(path)) as db:
-            assert db.execute("PRAGMA user_version").fetchone() == (4,)
-            assert db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone() == ("4",)
+            assert db.execute("PRAGMA user_version").fetchone() == (6,)
+            assert db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone() == ("6",)
             assert db.execute("SELECT value FROM schema_meta WHERE key='modal_rupiah'").fetchone() == ("234567",)
             assert db.execute("SELECT * FROM detail_transaksi ORDER BY id").fetchall() == records
             assert db.execute("SELECT COUNT(*) FROM nasabah").fetchone() == (1,)

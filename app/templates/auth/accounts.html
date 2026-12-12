@@ -1,0 +1,49 @@
+<section class="page{{ ' active' if initial_page == 'accounts' else '' }}" id="page-accounts">
+  <header class="page-title-row">
+    <div>
+      <h1 class="page-title">Kelola akun</h1>
+      <p class="page-desc">Buat atau nonaktifkan akun Pengurus SIBASTA.</p>
+    </div>
+  </header>
+  {% if account_error %}<p class="alert alert-error" role="alert">{{ account_error }}</p>{% endif %}
+  {% if request.args.get('result') == 'created' %}<p class="alert alert-success" role="status">Akun Pengurus dibuat.</p>{% endif %}
+  {% if request.args.get('result') == 'disabled' %}<p class="alert alert-success" role="status">Akun Pengurus dinonaktifkan.</p>{% endif %}
+  <section class="card card-pad">
+    <h2 class="card-title">Tambah akun Pengurus</h2>
+    <form method="post" action="{{ url_for('auth.accounts') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="input-label" for="newUsername">Nama pengguna</label>
+      <input class="field" id="newUsername" name="username" minlength="3" maxlength="32" required autocomplete="off">
+      <label class="input-label" for="newPassword">Kata sandi</label>
+      <input class="field" id="newPassword" name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
+      <small>Minimal 12 karakter.</small>
+      <button type="submit" class="btn btn-primary">Buat akun</button>
+    </form>
+  </section>
+  <section class="card card-pad auth-account-list">
+    <h2 class="card-title">Daftar Pengurus</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nama pengguna</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+        {% for account in users %}
+          <tr>
+            <td>{{ account.username }}</td>
+            <td><span class="pill {{ 'pill-green' if account.aktif else 'pill-gray' }}">{{ 'Aktif' if account.aktif else 'Nonaktif' }}</span></td>
+            <td>
+              {% if account.aktif %}
+              <form method="post" action="{{ url_for('auth.deactivate_account', account_id=account.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-ghost btn-small">Nonaktifkan</button>
+              </form>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3">Belum ada akun Pengurus.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

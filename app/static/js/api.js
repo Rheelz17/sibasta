@@ -1,5 +1,11 @@
 const API_BASE = "/api/v1";
 
+function redirectToLogin(response) {
+    if (response.status !== 401 || typeof document === "undefined") return;
+    const loginUrl = document.querySelector('meta[name="login-url"]')?.content;
+    if (loginUrl) window.location.replace(loginUrl);
+}
+
 export class ApiError extends Error {
     constructor(message, status = 0, code = "API_ERROR", details = []) {
         super(message);
@@ -29,6 +35,11 @@ async function request(endpoint, options = {}) {
     const isFormData = options.body instanceof FormData;
     const headers = new Headers(options.headers || {});
     headers.set("Accept", "application/json");
+    if (!["GET", "HEAD", "OPTIONS"].includes((options.method || "GET").toUpperCase())
+        && typeof document !== "undefined") {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content;
+        if (token) headers.set("X-CSRF-Token", token);
+    }
 
     if (options.body && !isFormData) {
         headers.set("Content-Type", "application/json");
@@ -48,6 +59,7 @@ async function request(endpoint, options = {}) {
         );
     }
 
+    redirectToLogin(response);
     const result = await parseJsonResponse(response);
 
     if (!response.ok || result?.success === false) {
@@ -363,6 +375,7 @@ async function downloadExcelFile(endpoint, filters = {}, fallbackName) {
     }
 
     if (!response.ok) {
+        redirectToLogin(response);
         const result = await parseJsonResponse(response).catch(() => null);
         const error = result?.error || {};
 

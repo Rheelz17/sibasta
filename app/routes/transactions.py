@@ -1,5 +1,5 @@
 
-from flask import Blueprint, jsonify, request, current_app
+from flask import Blueprint, jsonify, request, current_app, g
 
 from sqlalchemy import func, select
 from ..models import Transaction
@@ -91,6 +91,8 @@ def show_modal():
     try:
         status = get_status()
         db.session.commit()
+        if g.account.role == "pengurus":
+            status = {key: status[key] for key in ("sisa", "level")}
         return jsonify(success=True, data=status)
     except Exception:
         db.session.rollback()

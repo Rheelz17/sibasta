@@ -3,7 +3,7 @@
     <div class="page-title-row">
     <div>
         <h1 class="page-title">Data setoran</h1>
-        <p class="page-desc">Kelola pencatatan transaksi setoran, saring berdasarkan periode atau kategori, serta impor dan ekspor Excel.</p>
+        <p class="page-desc">Kelola pencatatan transaksi setoran dan saring berdasarkan periode atau kategori.{% if g.account.role == "admin" %} Data juga bisa diimpor dan diekspor lewat Excel.{% endif %}</p>
     </div>
     <div class="toolbar">
         <div class="radio-tabs" id="dataSubTabs">
@@ -26,7 +26,7 @@
         </div>
         <div class="metric-grid three" id="capitalMetrics" style="margin-bottom:12px"></div>
         <div id="capitalNotice"></div>
-        <div class="input-row" style="margin-top:12px">
+        <div class="input-row admin-only" style="margin-top:12px">
             <label class="input-label" for="capitalInput">Ubah modal</label>
             <input class="field range-input" type="number" min="0" step="1" id="capitalInput" aria-label="Jumlah modal dalam rupiah">
             <span class="small muted">rupiah</span>
@@ -44,7 +44,7 @@
         <div class="crud-actions">
             <button type="button" class="btn btn-primary btn-small" id="openCreateModalBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Catat setoran</button>
             <button type="button" class="btn btn-soft btn-small" id="exportData"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Ekspor Excel</button>
-            <span class="divider-v"></span>
+            <span class="divider-v admin-only"></span>
             <button type="button" class="btn btn-small" id="resetSample">Pakai data contoh</button>
             <button type="button" class="btn btn-danger-ghost btn-small" id="clearAllDataBtn">Kosongkan</button>
 

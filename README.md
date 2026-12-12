@@ -136,11 +136,25 @@ pip install -r requirements.txt
 python scripts/init_db.py
 ```
 
-Perintah ini membuat atau memigrasikan database lokal pada `instance/sibasta.db` ke skema v4. Pada database yang sudah dipakai, hentikan aplikasi dan siapkan salinan cadangan sebelum menjalankan migrasi. Pada instalasi database baru, skrip juga memuat data awal berupa lima kategori sampah, 15 nasabah, dan 40 setoran contoh agar aplikasi dapat langsung dicoba.
+Perintah ini membuat atau memigrasikan database lokal pada `instance/sibasta.db` ke skema v6. Pada database yang sudah dipakai, hentikan aplikasi dan siapkan salinan cadangan sebelum menjalankan migrasi. Pada instalasi database baru, skrip juga memuat data awal berupa lima kategori sampah, 15 nasabah, dan 40 setoran contoh agar aplikasi dapat langsung dicoba.
 
 File `data/contoh_nasabah.csv` dan `data/contoh_setoran.csv` merupakan sumber data contoh untuk proses inisialisasi tersebut.
 
-### 3. Jalankan aplikasi
+### 3. Buat akun Admin dan jalankan aplikasi
+
+Jalankan sekali untuk membuat akun Admin pertama. Terminal akan meminta nama pengguna dan kata sandi minimal 12 karakter. Kata sandi tidak ditampilkan saat diketik.
+
+```bash
+python run.py create-admin
+```
+
+Pada versi Windows yang sudah dikemas, jalankan `SIBASTA.exe create-admin` dari terminal yang sama. Setelah masuk, buka **Kelola akun** untuk membuat atau menonaktifkan akun Pengurus.
+
+Jika terminal IDE tidak menerima input kata sandi, gunakan dialog desktop dari instalasi Python yang menyediakan Tkinter:
+
+```powershell
+.\.venv\Scripts\python.exe run.py create-admin --dialog
+```
 
 ```bash
 python run.py
@@ -153,6 +167,10 @@ http://127.0.0.1:5000
 ```
 
 Aplikasi dijalankan menggunakan server pengembangan Flask pada komputer lokal.
+
+Tanpa `SIBASTA_SECRET_KEY`, sesi masuk berakhir saat proses aplikasi dimulai ulang. Jika aplikasi dioperasikan melalui HTTPS, atur `SIBASTA_HTTPS=1` dan sediakan `SIBASTA_SECRET_KEY` yang stabil melalui environment.
+
+Setelah migrasi dari skema v5, pengguna yang sebelumnya masuk perlu login ulang. Logout mencabut sesi pada perangkat yang dipakai. Menonaktifkan akun mencabut semua sesi akun tersebut.
 
 ### 4. Menjalankan pengujian
 

@@ -17,12 +17,8 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/sibasta.svg') }}" />
     {% block head_extra %}{% endblock %}
   </head>
-  <body>
+  <body{% if g.account %} data-role="{{ g.account.role }}"{% endif %}>
     {% block content %}{% endblock %}
-    <script
-      type="module"
-      src="{{ url_for('static', filename='js/app.js') }}"
-    ></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

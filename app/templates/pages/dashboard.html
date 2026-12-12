@@ -1,5 +1,5 @@
 {% from "components/period_filter.html" import period_filter %}
-<section class="page active" id="page-dashboard">
+<section class="page{{ ' active' if initial_page == 'dashboard' else '' }}" id="page-dashboard">
   <div class="page-title-row">
     <div>
       <h1 class="page-title">Ringkasan bank sampah</h1>

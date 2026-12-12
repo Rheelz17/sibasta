@@ -3,7 +3,7 @@
         <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" title="Buka atau tutup menu" aria-label="Buka atau tutup menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
         <div>
           <div class="page-eyebrow">Sistem Informasi Bank Sampah</div>
-          <div class="page-heading" id="headerTitle">Dashboard</div>
+          <div class="page-heading" id="headerTitle">{{ 'Kelola akun' if initial_page == 'accounts' else 'Dashboard' }}</div>
         </div>
       </div>
       <div class="top-actions">

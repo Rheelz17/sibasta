@@ -19,7 +19,8 @@ def test_homepage_renders_application_shell(client):
     assert "Modal tersedia" in script
     assert "Saldo nasabah" not in script
     assert "Database SQLite" not in page
-    assert "sidebar-bottom" not in page
+    assert 'class="sidebar-bottom"' in page
+    assert 'id="accountMenu"' in page
 
 
 def test_transaction_update_delete_and_customer_history(client, category_ids):

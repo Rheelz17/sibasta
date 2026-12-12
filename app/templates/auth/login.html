@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Masuk | SIBASTA{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/modules/login.js') }}"></script>
+{% endblock %}
+{% block content %}
+{% include "components/icons.html" %}
+<main class="login-page">
+  <div class="login-card">
+    <aside class="login-intro" aria-label="Tentang SIBASTA">
+      <div class="login-brand">
+        <img src="{{ url_for('static', filename='img/sibasta.svg') }}" alt="" width="52" height="52">
+        <div>
+          <strong>SIBASTA</strong>
+          <span>Sistem Informasi Bank Sampah</span>
+        </div>
+      </div>
+      <div class="login-intro-content">
+        <p class="login-pitch">Kelola bank sampah dalam satu tempat</p>
+        <p class="login-intro-description">Catat setoran, pantau target pengumpulan, dan susun laporan berkala untuk pengurus bank sampah.</p>
+        <ul class="login-features">
+          <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Data setoran dan nasabah</li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg>Statistik dan pencapaian target</li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>Laporan dan cetak PDF</li>
+        </ul>
+      </div>
+    </aside>
+    <section class="login-section" aria-labelledby="loginHeading">
+      <div class="login-section-content">
+        <h1 id="loginHeading">Selamat datang kembali</h1>
+        <p class="login-description">Masuk dengan akun Admin atau Pengurus SIBASTA.</p>
+        {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{{ url_for('auth.login') }}" class="login-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="login-field">
+            <label class="input-label" for="username">Nama pengguna</label>
+            <input class="field" id="username" name="username" placeholder="Masukkan nama pengguna" autocomplete="username" maxlength="32" value="{{ username|default('') }}" required>
+          </div>
+          <div class="login-field">
+            <label class="input-label" for="password">Kata sandi</label>
+            <div class="login-password">
+              <input class="field" id="password" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" maxlength="128" required>
+              <button class="login-password-toggle" id="loginPasswordToggle" type="button" aria-controls="password" hidden>Lihat</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary login-submit">Masuk ke SIBASTA <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="login-help">Hubungi Admin bank sampah jika akun Anda belum tersedia.</p>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

@@ -16,7 +16,7 @@ function notice(data) {
     if (data.level === "menipis") {
         return {
             type: "warning",
-            text: `Sisa modal tinggal ${formatPrice(data.sisa)}, pada atau di bawah ${data.batas_menipis_persen} persen dari modal yang disiapkan.`,
+            text: `Modal menipis. Sisa saldo ${formatPrice(data.sisa)}.`,
         };
     }
     return {
@@ -31,8 +31,10 @@ function renderCapital(data) {
         const card = (label, value) =>
             `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${value}</div></div>`;
         $("capitalMetrics").innerHTML = [
-            card("Modal disiapkan", formatPrice(data.modal)),
-            card("Dana keluar", formatPrice(data.dana_keluar)),
+            ...(data.modal == null ? [] : [
+                card("Modal disiapkan", formatPrice(data.modal)),
+                card("Dana keluar", formatPrice(data.dana_keluar)),
+            ]),
             card("Sisa modal", formatPrice(data.sisa)),
         ].join("");
     }

@@ -111,7 +111,7 @@ function renderCategories() {
                     </span>
                 </td>
 
-                <td>
+                <td class="admin-only">
                     <div class="icon-actions">
                         <button type="button"
                                 class="icon-btn"
@@ -150,7 +150,7 @@ function renderCategories() {
                         <th class="num">Terkumpul</th>
                         <th class="num">Dipakai</th>
                         <th>Status</th>
-                        <th>Aksi</th>
+                        <th class="admin-only">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>

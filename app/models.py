@@ -1,6 +1,35 @@
 from .extensions import db
 
 
+class UserAccount(db.Model):
+    __tablename__ = "akun_pengguna"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.Text(collation="NOCASE"), nullable=False, unique=True)
+    password_hash = db.Column(db.Text, nullable=False)
+    role = db.Column(db.Text, nullable=False)
+    aktif = db.Column(db.Integer, nullable=False, default=1, server_default=db.text("1"))
+
+    __table_args__ = (
+        db.CheckConstraint("role IN ('admin', 'pengurus')"),
+        db.CheckConstraint("aktif IN (0, 1)"),
+        {"sqlite_autoincrement": True},
+    )
+
+
+class UserSession(db.Model):
+    __tablename__ = "sesi_pengguna"
+
+    token_hash = db.Column(db.Text, primary_key=True, nullable=False)
+    akun_id = db.Column(db.Integer, db.ForeignKey("akun_pengguna.id", ondelete="CASCADE"), nullable=False)
+    expires_at = db.Column(db.Integer, nullable=False)
+
+    __table_args__ = (
+        db.Index("idx_sesi_pengguna_akun", "akun_id"),
+        db.Index("idx_sesi_pengguna_kedaluwarsa", "expires_at"),
+    )
+
+
 class SchemaMeta(db.Model):
     """Metadata versi skema database SIBASTA."""
 

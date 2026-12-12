@@ -9,10 +9,15 @@ const PAGE_TITLES = {
     probability: "Peluang capai target",
     trends: "Perkembangan setoran",
     reports: "Laporan",
-    credits: "Kredit aplikasi"
+    credits: "Kredit aplikasi",
+    accounts: "Kelola akun",
 };
 
 const byId = (id) => document.getElementById(id);
+
+function closeAccountMenu() {
+    byId("accountMenu").open = false;
+}
 
 function updateSidebar(open = false) {
     const sidebar = byId("sidebar");
@@ -21,6 +26,7 @@ function updateSidebar(open = false) {
     const visible = mobile.matches ? open : !byId("appRoot").classList.contains("sidebar-collapsed");
     byId("sidebarToggle").setAttribute("aria-expanded", String(visible));
     sidebar.inert = !visible;
+    if (!visible) closeAccountMenu();
     document.querySelector("main").inert = mobile.matches && open;
 }
 
@@ -45,6 +51,7 @@ export function navigate(page, push = true) {
     if (title) title.textContent = PAGE_TITLES[page] || "SIBASTA";
 
     if (push && location.hash !== "#" + page) history.pushState(null, "", "#" + page);
+    closeAccountMenu();
     updateSidebar();
     window.scrollTo(0, 0);
     window.dispatchEvent(new CustomEvent("sibasta:navigate", {detail:page}));
@@ -89,9 +96,19 @@ export function initNavigation() {
     });
 
     const closeDrawer = () => { updateSidebar(); byId("sidebarToggle").focus(); };
+    const accountMenu = byId("accountMenu");
     byId("mobileOverlay").addEventListener("click", closeDrawer);
+    document.addEventListener("click", (event) => {
+        if (accountMenu.open && !accountMenu.contains(event.target)) closeAccountMenu();
+    });
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && byId("sidebar").classList.contains("open")) closeDrawer();
+        if (event.key !== "Escape") return;
+        if (accountMenu.open) {
+            closeAccountMenu();
+            accountMenu.querySelector("summary").focus();
+        } else if (byId("sidebar").classList.contains("open")) {
+            closeDrawer();
+        }
     });
     mobile.addEventListener("change", () => updateSidebar());
     try {
@@ -99,7 +116,8 @@ export function initNavigation() {
     } catch {}
     const fromLocation = () => {
         const page = location.hash.slice(1);
-        navigate(Object.hasOwn(PAGE_TITLES, page) ? page : "dashboard", false);
+        const fallback = byId("appRoot").dataset.initialPage;
+        navigate(Object.hasOwn(PAGE_TITLES, page) && byId(`page-${page}`) ? page : fallback, false);
     };
     window.addEventListener("hashchange", fromLocation);
     fromLocation();

@@ -1,5 +1,7 @@
 """Batas modal kas terhadap nilai setoran yang tercatat."""
 
+from conftest import authenticated_client
+
 
 def _set_modal(client, jumlah):
     response = client.put("/api/v1/modal", json={"jumlah": jumlah})
@@ -149,7 +151,7 @@ def test_concurrent_deposits_cannot_spend_same_capital(app, client, category_ids
 
     def submit(code):
         start.wait(timeout=5)
-        return _deposit(app.test_client(), category_ids["Plastik"], 1, code).status_code
+        return _deposit(authenticated_client(app), category_ids["Plastik"], 1, code).status_code
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         outcomes = sorted(executor.map(submit, ["CAPRACE1", "CAPRACE2"]))

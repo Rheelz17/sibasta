@@ -1,12 +1,16 @@
 
 import sqlite3
 from pathlib import Path
-from app.models import Customer
+from flask.testing import FlaskClient
+from werkzeug.datastructures import Headers
+from werkzeug.security import generate_password_hash
+from app.models import Customer, UserAccount
 
 import pytest
 
 from app import create_app
 from app.extensions import db
+from app.routes.auth import issue_user_session
 
 
 # Lokasi root repository.
@@ -14,6 +18,36 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 
 # Skema database resmi SIBASTA.
 SCHEMA_FILE = ROOT_DIR / "database" / "schema.sql"
+TEST_ADMIN_HASH = generate_password_hash("test-admin-password")
+
+
+class AuthorizedClient(FlaskClient):
+    csrf = None
+
+    def open(self, *args, **kwargs):
+        if self.csrf and kwargs.get("method", "GET") not in {"GET", "HEAD", "OPTIONS"}:
+            headers = Headers(kwargs.get("headers"))
+            headers.setdefault("X-CSRF-Token", self.csrf)
+            kwargs["headers"] = headers
+        return super().open(*args, **kwargs)
+
+
+def authenticated_client(app):
+    with app.app_context():
+        account = db.session.query(UserAccount).filter_by(username="test-admin").first()
+        if account is None:
+            account = UserAccount(username="test-admin", password_hash=TEST_ADMIN_HASH, role="admin")
+            db.session.add(account)
+            db.session.commit()
+        token = issue_user_session(account.id)
+        db.session.commit()
+    app.test_client_class = AuthorizedClient
+    client = app.test_client()
+    client.csrf = "test-csrf-token"
+    with client.session_transaction() as session:
+        session["session_token"] = token
+        session["csrf_token"] = client.csrf
+    return client
 
 
 @pytest.fixture
@@ -98,7 +132,7 @@ def client(app):
     ketika melakukan pengujian API.
     """
 
-    return app.test_client()
+    return authenticated_client(app)
 
 
 @pytest.fixture

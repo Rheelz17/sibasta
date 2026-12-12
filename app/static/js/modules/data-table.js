@@ -277,7 +277,7 @@ function renderTable() {
                     <strong>${formatPrice(detail.nilai_setoran)}</strong>
                 </td>
 
-                <td>
+                <td class="admin-only">
                     <div class="icon-actions">
                         <button type="button"
                                 class="icon-btn"
@@ -318,7 +318,7 @@ function renderTable() {
                         <th class="num">Berat</th>
                         <th class="num">Harga/kg</th>
                         <th class="num">Nilai</th>
-                        <th>Aksi</th>
+                        <th class="admin-only">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>${body}</tbody>
@@ -409,8 +409,7 @@ function renderSummary() {
 
     if ($("dataTableFooter")) {
         $("dataTableFooter").textContent =
-            "Satu transaksi dapat memiliki beberapa jenis sampah. " +
-            "Tombol ubah dan hapus berlaku untuk satu transaksi beserta seluruh rinciannya.";
+            "Satu transaksi dapat memiliki beberapa jenis sampah.";
     }
 
     if ($("resetTableFilters")) {

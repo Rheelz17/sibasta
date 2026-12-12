@@ -2,11 +2,17 @@
 
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/credits.css') }}">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="login-url" content="{{ url_for('auth.login') }}">
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% endblock %}
 
 {% block content %}
 {% include "components/icons.html" %}
-<div class="app" id="appRoot">
+<div class="app" id="appRoot" data-initial-page="{{ initial_page }}">
     {% include "components/sidebar.html" %}
     <div class="mobile-overlay" id="mobileOverlay"></div>
 
@@ -24,6 +30,7 @@
             {% include "pages/perkembangan.html" %}
             {% include "pages/laporan.html" %}
             {% include "pages/kredit.html" %}
+            {% if g.account.role == "admin" %}{% include "auth/accounts.html" %}{% endif %}
         </div>
     </main>
 </div>

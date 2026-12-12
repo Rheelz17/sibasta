@@ -4,6 +4,7 @@ from contextlib import closing
 from app import create_app
 from app.extensions import db
 from scripts.init_db import initialize_database
+from conftest import authenticated_client
 
 
 def test_sample_v5_and_repeat_initialization(tmp_path):
@@ -18,7 +19,7 @@ def test_sample_v5_and_repeat_initialization(tmp_path):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(detail_transaksi)")}
         assert "jumlah_unit" not in columns
         assert {"berat_kg", "harga_per_kg", "catatan"}.issubset(columns)
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 6
         assert conn.execute("""
             SELECT MIN(tanggal), MAX(tanggal), COUNT(DISTINCT kode_nasabah), COUNT(*)
             FROM transaksi WHERE sumber='contoh'
@@ -31,7 +32,7 @@ def test_sample_v5_and_repeat_initialization(tmp_path):
     initialize_database(db_file=path)
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path.as_posix()}"})
     try:
-        client = app.test_client()
+        client = authenticated_client(app)
         profiles = client.get("/api/v1/customers").get_json()["data"]
         assert len(profiles) == 15
         assert profiles[0] == {

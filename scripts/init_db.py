@@ -1,4 +1,4 @@
-"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v4."""
+"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v6."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import re
 import sqlite3
 import sys
 from contextlib import closing
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 def bundle_root() -> Path:
@@ -109,6 +110,22 @@ def infer_schema_version(db, tables, version):
         if target[2].upper() != "NUMERIC" or target[3] or "check(target_mingguan_kgbetween0and1000000000)" not in sql:
             raise unsupported("definisi target_mingguan_kg")
     inferred = 1 if not has_customers else 2 if has_units else 4 if target else 3
+    if "akun_pengguna" in tables:
+        account_columns = columns_in(db, "akun_pengguna")
+        if (inferred != 4
+                or set(account_columns) != {"id", "username", "password_hash", "role", "aktif"}
+                or [row[1] for row in account_columns.values() if row[5]] != ["id"]
+                or ("username",) not in unique_columns(db, "akun_pengguna")):
+            raise unsupported("struktur akun pengguna")
+        inferred = 5
+    if "sesi_pengguna" in tables:
+        session_columns = columns_in(db, "sesi_pengguna")
+        if (inferred != 5
+                or set(session_columns) != {"token_hash", "akun_id", "expires_at"}
+                or [row[1] for row in session_columns.values() if row[5]] != ["token_hash"]
+                or ("akun_id", "akun_pengguna", "id", "CASCADE") not in foreign_keys_in(db, "sesi_pengguna")):
+            raise unsupported("struktur sesi pengguna")
+        inferred = 6
 
     metadata = None
     if "schema_meta" in tables:
@@ -260,6 +277,22 @@ def migrate_v3_to_v4(db):
         ALTER TABLE kategori_sampah ADD COLUMN target_mingguan_kg NUMERIC
         CHECK (target_mingguan_kg BETWEEN 0 AND 1000000000)
     """)
+    saved_targets = db.execute("""
+        SELECT kategori.id, meta.value
+        FROM kategori_sampah AS kategori
+        JOIN schema_meta AS meta ON meta.key = 'target_mingguan_kg:' || kategori.id
+    """)
+    for category_id, value in saved_targets:
+        try:
+            amount = Decimal(value)
+            if not amount.is_finite() or not 0 <= amount <= 1_000_000_000:
+                raise InvalidOperation
+        except InvalidOperation as error:
+            raise ValueError(f"Target lama untuk kategori {category_id} tidak valid.") from error
+        db.execute(
+            "UPDATE kategori_sampah SET target_mingguan_kg = ? WHERE id = ?",
+            (str(amount), category_id),
+        )
 
 
 def load_sample_transactions(db):
@@ -324,17 +357,19 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
                 migrate_v2_to_v3(db)
             if inferred <= 3:
                 migrate_v3_to_v4(db)
+            if inferred <= 5:
+                apply_schema(db, seed=False)
             db.execute("""
-                INSERT INTO schema_meta (key, value) VALUES ('schema_version', '4')
+                INSERT INTO schema_meta (key, value) VALUES ('schema_version', '6')
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE value <> excluded.value
             """)
-            db.execute("PRAGMA user_version = 4")
+            db.execute("PRAGMA user_version = 6")
 
         errors = db.execute("PRAGMA foreign_key_check").fetchall()
         if errors:
             raise RuntimeError(f"Foreign key check gagal: {errors}")
 
-    print(f"Database SIBASTA v4 siap digunakan: {db_file}")
+    print(f"Database SIBASTA v6 siap digunakan: {db_file}")
 
 
 if __name__ == "__main__":

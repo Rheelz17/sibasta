@@ -25,12 +25,16 @@ def _open_when_ready(url):
 
 
 def main():
+    from scripts.init_db import initialize_database
+
+    initialize_database(db_file=Path(app.instance_path) / "sibasta.db")
+    if sys.argv[1:2] == ["create-admin"]:
+        with app.app_context():
+            app.cli.main(args=sys.argv[1:], prog_name="SIBASTA")
+        return
+
     frozen = getattr(sys, "frozen", False)
     if frozen:
-        from scripts.init_db import initialize_database
-
-        db_file = Path(sys.executable).resolve().parent / "instance" / "sibasta.db"
-        initialize_database(db_file=db_file)
         port = _free_port()
         url = f"http://127.0.0.1:{port}"
         print("SIBASTA sedang berjalan.")

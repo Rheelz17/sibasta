@@ -1,4 +1,7 @@
+import os
+import secrets
 import sys
+from datetime import timedelta
 from pathlib import Path
 from flask import Flask
 from .extensions import db, migrate
@@ -27,7 +30,14 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SQLALCHEMY_DATABASE_URI="sqlite:///sibasta.db",
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        MAX_CONTENT_LENGTH=5 * 1024 * 1024
+        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+        SECRET_KEY=os.environ.get("SIBASTA_SECRET_KEY") or secrets.token_hex(32),
+        SESSION_COOKIE_NAME="sibasta_session",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SIBASTA_HTTPS") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        SESSION_REFRESH_EACH_REQUEST=False,
     )
 
     # Konfigurasi tambahan untuk testing atau kebutuhan khusus.
@@ -70,5 +80,8 @@ def create_app(test_config=None):
     # Daftarkan API CSV
     from .routes.csv_io import bp as csv_io_bp
     app.register_blueprint(csv_io_bp)
+
+    from .routes.auth import init_auth
+    init_auth(app)
 
     return app

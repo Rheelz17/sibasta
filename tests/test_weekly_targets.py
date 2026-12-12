@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pytest
 
 from app import create_app
+from conftest import authenticated_client
 from app.services import periods
 
 TARGETS = {"Plastik": 80, "Logam": 65, "Kertas": 40, "Kaca": 25}
@@ -67,7 +68,7 @@ def test_progress_sync_report_and_restart(app, client, category_ids, monkeypatch
     save(client, category_ids, {"Plastik": 100})
     assert get(client, "weekly-targets")["total_target_kg"] == 230
     new_app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": app.config["SQLALCHEMY_DATABASE_URI"]})
-    restarted = new_app.test_client()
+    restarted = authenticated_client(new_app)
     assert get(restarted, "weekly-targets")["total_target_kg"] == 230
 
     dashboard = get(restarted, "dashboard")["target_achievement"]

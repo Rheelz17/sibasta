@@ -56,20 +56,18 @@ export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,c
   if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
   const hasX = !horizontal && !!xTitle;
   const hasY = !horizontal && !!yTitle;
-  const W=680,H=horizontal?Math.max(140, data.length * 26 + 48):230+(hasX?18:0),L=horizontal?158:(hasY?64:45),R=18,T=14,B=horizontal?31:(hasX?58:40),iw=W-L-R,ih=H-T-B;
+  const W=680,H=horizontal?data.length * 24 + 8:230+(hasX?18:0),L=horizontal?122:(hasY?64:45),R=18,T=horizontal?4:14,B=horizontal?4:(hasX?58:40),iw=W-L-R,ih=H-T-B;
   const peak = Math.max(1, data.reduce((m, d) => Math.max(m, d.value), 0), target || 0);
   const steps = integerTicks ? Math.min(peak, 4) : 4;
   const max = integerTicks ? Math.ceil(peak / steps) * steps : peak * 1.16;
   let out='';
   if(horizontal){
     const rowH=ih/data.length;
-    out+=`<text class="chart-axis-title" x="${L-10}" y="11" text-anchor="end" font-size="11">Kategori</text>
-      <text class="chart-axis-title" x="${L+iw/2}" y="${H-6}" text-anchor="middle" font-size="11">${esc(xTitle || unit)}</text>`;
     data.forEach((d,i)=>{
       const k = d.key || d.label;
       const isSel = clickable && selectedKey && k === selectedKey;
       const op = clickable && selectedKey && !isSel ? '0.62' : '1';
-      const yy=T+i*rowH+rowH*.2,bh=rowH*.55,bw=d.value/max*iw;
+      const bh=rowH*.72,yy=T+i*rowH+(rowH-bh)/2,bw=d.value/max*iw;
       const gAttr = clickable ? barKey(k) : '';
       const stroke = isSel ? 'stroke="#102c21" stroke-width="1.8"' : '';
       out+=`<g ${gAttr} opacity="${op}"><title>${esc(d.label)} · ${num(d.value,2)} ${esc(unit)}</title><text x="${L-10}" y="${yy+bh*.72}" text-anchor="end" font-size="11" font-weight="${isSel?'700':'500'}" fill="${isSel?'#102c21':'#65736a'}">${esc(d.label.length > 22 ? d.label.slice(0, 21) + "…" : d.label)}</text><rect x="${L}" y="${yy}" width="${iw}" height="${bh}" rx="5" fill="#f0f4f1"/><rect x="${L}" y="${yy}" width="${bw}" height="${bh}" rx="5" fill="${safeColor(d.color || color)}" ${stroke}/><text x="${Math.min(L+bw+7,W-R)}" y="${yy+bh*.72}" font-size="10" font-weight="700" fill="#46564b">${num(d.value,d.value%1?1:0)}</text></g>`;
