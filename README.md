@@ -27,7 +27,7 @@ Pencatatan setoran sampah anorganik di tingkat RW menghasilkan data historis yan
 - Menampilkan pencapaian berat mingguan dari target tersimpan per jenis sampah aktif.
 - Menampilkan komposisi sampah anorganik berdasarkan berat atau frekuensi rincian setoran.
 - Menyajikan informasi utama dan daftar nasabah dengan berat setoran terbesar.
-- Menyediakan filter kalender bersama. Pilihan Dashboard mengikuti mode Mingguan atau Bulanan dan rentangnya dibawa ke halaman analisis lain.
+- Menyediakan filter kalender bersama. Pola pilihan Mingguan/Bulanan berlaku pada layar analisis. Ringkasan, grafik Dashboard, dan halaman analisis menyimpan pilihan periode masing-masing.
 
 ### 2. Data Setoran
 
@@ -170,7 +170,7 @@ Pengujian menggunakan database sementara dan tidak ditujukan untuk mengubah data
 
 1. Jalankan aplikasi dan buka `http://127.0.0.1:5000`.
 2. Halaman Dashboard menampilkan ringkasan data setoran.
-3. Pilih **Mingguan** atau **Bulanan** di Dashboard, lalu pilih **Periode analisis**. Awalnya Dashboard menampilkan 12 minggu terakhir.
+3. Pilih **Mingguan** atau **Bulanan** di Dashboard, lalu pilih **Periode analisis**. Ringkasan mulai dari minggu ini, sedangkan grafik Dashboard mulai dari 12 minggu terakhir. Keduanya dapat dipilih secara terpisah.
 4. Pilih **Atur target**, isi kilogram per kategori, lalu klik **Simpan**. Kolom kosong berarti target belum diatur. Angka 0 tersimpan sebagai target nol.
 5. Gunakan panah pada kartu **Pencapaian target** untuk memeriksa minggu lain. Minggu evaluasi tersendiri dari cakupan filter analisis.
 5. Pilih grafik atau kategori untuk melihat rincian yang tersedia.
@@ -219,7 +219,7 @@ Gunakan tombol **Ekspor Excel** pada halaman Data Setoran atau tombol **Ekspor C
 
 ### 7. Membuat laporan PDF
 
-1. Atur filter periode pada Dashboard sesuai cakupan laporan yang dibutuhkan.
+1. Atur jenis dan rentang periode pada halaman **Laporan**. Pilihan awal adalah Minggu ini dan juga berlaku untuk tombol PDF pada Dashboard.
 2. Simpan target kategori pada Dashboard. Untuk parameter simulasi binomial, buka halaman **Peluang Capai Target** dan sesuaikan nilai `n` serta `k`.
 3. Buka menu **Laporan** dan tunggu sampai pratinjau diperbarui.
 4. Klik **Unduh laporan PDF** atau gunakan tombol cetak/simpan PDF dari Dashboard.

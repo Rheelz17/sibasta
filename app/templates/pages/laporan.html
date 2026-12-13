@@ -1,3 +1,4 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page" id="page-reports">
     <div class="page-title-row">
         <div>
@@ -12,7 +13,7 @@
         </div>
     </div>
 
-    <div id="reportStatus" class="analysis-status" role="status" aria-live="polite"></div>
+    {{ period_filter("reportFilter", "Periode laporan", analysis_periods, "week", "month") }}
     <div id="reportContent" class="report-preview">
         <div class="empty-state">Laporan akan dimuat saat halaman ini dibuka.</div>
     </div>

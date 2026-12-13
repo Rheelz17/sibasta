@@ -84,3 +84,18 @@ def test_empty_dashboard_and_invalid_filters(client):
     for url in ["dashboard?start_date=2025-02-30", "trends?start_date=2025-01-01&end_date=2024-01-01",
                 "composition?metric=invalid", "trends?granularity=day", "dashboard?weeks=-1"]:
         assert client.get("/api/v1/" + url).status_code == 400
+
+
+def test_separate_dashboard_summary_and_chart_scopes(client, deposits, category_ids):
+    summary = client.get("/api/v1/dashboard", query_string={
+        "start_date": "2024-04-01", "include_targets": "0", "include_monthly": "0",
+    }).json["data"]
+    chart = client.get("/api/v1/trends?granularity=week&breakdown=1").json["data"]
+    assert summary["total_berat_kg"] == 6
+    assert summary["mingguan"][0]["period_start"] == "2024-04-01"
+    assert summary["modal_tersedia"] == 485000
+    assert "target_achievement" not in summary and "bulanan" not in summary
+    assert sum(point["total_berat_kg"] for point in chart) == 12
+    assert chart[0]["kategori_dominan"] == "Kertas"
+    assert chart[0]["berat_kategori"][str(category_ids["Kertas"])] == 4
+    assert chart[1]["kategori_dominan"] == "Kertas"

@@ -197,18 +197,18 @@ export async function deleteCategory(id) {
 }
 
 
-export async function getAnalytics(page, filters) {
-    return (await request(`/${page}${buildQuery(filters)}`)).data;
+export async function getAnalytics(page, filters, signal) {
+    return (await request(`/${page}${buildQuery(filters)}`, {signal})).data;
 }
 
 // Statistik deskriptif: unit weekly, transaction, atau item.
-export async function getDescriptiveStats(params = {}) {
-    const response = await request(`/analytics/descriptive${buildQuery(params)}`);
+export async function getDescriptiveStats(params = {}, signal) {
+    const response = await request(`/analytics/descriptive${buildQuery(params)}`, {signal});
     return response.data;
 }
 
-export async function getProbability(params = {}) {
-    return (await request(`/analytics/probability${buildQuery(params)}`)).data;
+export async function getProbability(params = {}, signal) {
+    return (await request(`/analytics/probability${buildQuery(params)}`, {signal})).data;
 }
 
 export async function getActualAchievement(weekStart) {
@@ -222,8 +222,8 @@ export async function saveWeeklyTargets(targets) {
 }
 
 // Ringkasan laporan dari data aktif, statistik mingguan, dan probabilitas.
-export async function getReportSummary(params = {}) {
-    const response = await request(`/reports/summary${buildQuery(params)}`);
+export async function getReportSummary(params = {}, signal) {
+    const response = await request(`/reports/summary${buildQuery(params)}`, {signal});
     return response.data;
 }
 

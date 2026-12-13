@@ -1,5 +1,6 @@
 import { svgBarChart, table } from "./analytics-charts.js";
 import { getDescriptiveStats } from "../api.js";
+import {analysisLoader, bindPeriodFilter, periodSelection} from "./period-filter.js";
 
 const $ = (id) => document.getElementById(id);
 const num = (value, digits = 2) =>
@@ -41,24 +42,7 @@ function renderEmptyState(message) {
     if ($("statsInsight")) $("statsInsight").textContent = message;
 }
 
-function renderError(error) {
-    console.error("Gagal memuat statistik deskriptif:", error);
-    if ($("statsMetrics")) $("statsMetrics").innerHTML = "";
-    if ($("statsHistogram")) {
-        $("statsHistogram").innerHTML = '<div class="empty-chart">Data statistik gagal dimuat.</div>';
-    }
-    if ($("statsTable")) $("statsTable").innerHTML = "";
-    $("statsFrequencyTable").innerHTML = "";
-    if ($("statsInsight")) {
-        $("statsInsight").textContent = error?.message || "Terjadi kesalahan saat memuat statistik.";
-    }
-}
-
-let revision = 0;
-
-async function refreshStatistik() {
-    const id = ++revision;
-    const unit = $("statsUnit")?.value || "weekly";
+function renderStatistics(data, unit) {
     const labels = {
         weekly: "Sebaran total berat mingguan (Senin–Minggu)",
         transaction: "Sebaran total berat per transaksi unik",
@@ -66,16 +50,6 @@ async function refreshStatistik() {
     };
 
     if ($("statsChartSub")) $("statsChartSub").textContent = labels[unit] || "";
-    if ($("statsInsight")) $("statsInsight").textContent = "Memuat ringkasan statistik...";
-
-    let data;
-    try {
-        data = await getDescriptiveStats({unit, period: $("globalPeriod").value});
-    } catch (error) {
-        if (id === revision) renderError(error);
-        return;
-    }
-    if (id !== revision) return;
     if (!data || data.n === 0) {
         renderEmptyState(data?.note || "Belum ada data.");
         return;
@@ -129,10 +103,15 @@ async function refreshStatistik() {
 }
 
 export function initStatistik() {
+    const load = analysisLoader("statisticsFilter",
+        (signal, unit) => getDescriptiveStats({unit, period: periodSelection("statisticsFilter").period}, signal),
+        renderStatistics);
+    const refresh = () => load($("statsUnit").value);
     const refreshActive = () => {
-        if ($("page-descriptive").classList.contains("active")) refreshStatistik();
+        if ($("page-descriptive").classList.contains("active")) refresh();
     };
-    for (const id of ["statsUnit", "globalPeriod"]) $(id).addEventListener("change", refreshActive);
+    bindPeriodFilter("statisticsFilter", refresh);
+    $("statsUnit").addEventListener("change", refresh);
     window.addEventListener("sibasta:navigate", refreshActive);
     window.addEventListener("sibasta:data-changed", refreshActive);
 }

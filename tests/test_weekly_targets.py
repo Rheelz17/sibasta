@@ -169,13 +169,17 @@ def test_calendar_periods_shared_with_independent_granularity(client, category_i
     ("week", "2025-12-29", "2026-01-04"),
     ("last-week", "2025-12-22", "2025-12-28"),
     ("4w", "2025-12-08", "2026-01-04"),
+    ("8w", "2025-11-10", "2026-01-04"),
     ("12w", "2025-10-13", "2026-01-04"),
+    ("26w", "2025-07-07", "2026-01-04"),
     ("52w", "2025-01-06", "2026-01-04"),
     ("month", "2026-01-01", "2026-01-04"),
     ("last-month", "2025-12-01", "2025-12-31"),
     ("3m", "2025-11-01", "2026-01-04"),
     ("6m", "2025-08-01", "2026-01-04"),
     ("12m", "2025-02-01", "2026-01-04"),
+    ("24m", "2024-02-01", "2026-01-04"),
+    ("36m", "2023-02-01", "2026-01-04"),
     ("all", None, "2026-01-04"),
 ])
 def test_analytical_calendar_bounds(period, start, end, monkeypatch):
@@ -231,3 +235,33 @@ def test_jakarta_calendar_changes_date_at_1700_utc(monkeypatch):
     assert periods.today() == date(2026, 1, 1)
     assert periods.analysis_period({"period": "last-month"})["end_date"] == "2025-12-31"
     assert periods.calendar_bounds("last-month", date(2024, 3, 1)) == ("2024-02-01", "2024-02-29")
+
+
+def test_three_year_range_preserves_monthly_points_and_weekly_target(client, category_ids, monkeypatch):
+    from app.services import validators
+
+    def current_date():
+        return date(2026, 12, 15)
+
+    monkeypatch.setattr(periods, "today", current_date)
+    monkeypatch.setattr(validators, "today", current_date)
+    save(client, category_ids, {"Plastik": 10})
+    samples = [
+        ("2023-12-31", 100), ("2024-01-01", 12), ("2024-12-31", 4),
+        ("2025-01-02", 7), ("2026-12-07", 15), ("2026-12-14", 16),
+    ]
+    for index, (day, weight) in enumerate(samples):
+        deposit(client, category_ids, day, {"Plastik": weight}, f"LONG{index}")
+
+    periods_and_weights = {"12m": 31, "24m": 38, "36m": 54, "all": 154}
+    for period, total in periods_and_weights.items():
+        trend = get(client, "trends", period=period, granularity="month")
+        assert sum(row["total_berat_kg"] for row in trend) == total
+    stats = get(client, "analytics/descriptive", period="36m", unit="transaction")
+    assert stats["n"] == 5 and stats["mean"] == pytest.approx(10.8)
+    probability = get(client, "analytics/probability", period="36m")["target_achievement"]
+    assert probability["target_kg"] == 10
+    assert probability["weeks_met"] == 3
+    assert all(row["key"] < "2026-12-14" for row in probability["weekly_series"])
+    current = get(client, "analytics/probability", period="week")["target_achievement"]
+    assert current["empirical_probability"] is None

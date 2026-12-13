@@ -1,5 +1,6 @@
 import { getAnalytics } from "../api.js";
 import { $, escapeHtml as esc, formatInteger, formatWeight as kg, formatPrice as rp } from "./data-state.js";
+import {analysisLoader, bindPeriodFilter, periodSelection} from "./period-filter.js";
 import {initWeeklyTargets} from "./weekly-targets.js";
 import { lineChart, barChart, table, number, color } from "./analytics-charts.js";
 
@@ -10,9 +11,10 @@ const change = (first, last) => first ? (last - first) * 100 / first : null;
 const signed = value => value == null ? "—" : `${value > 0 ? "+" : ""}${percent(value)}`;
 const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
 const units = {weight: "kg", count: "rincian"};
-const state = { page: "", granularity: "week", compositionMetric: "weight",
-    period: null, category: null, compositionCategory: null, data: null };
-let revision = 0;
+const state = {
+    summary: null, dashboardTrend: null, trendPoint: null,
+    composition: null, compositionMetric: "weight", category: null, compositionCategory: null,
+};
 
 function kpi(label, value, foot, icon) {
     return `<div class="card kpi"><div class="kpi-top"><span class="kpi-label">${label}</span>
@@ -20,38 +22,51 @@ function kpi(label, value, foot, icon) {
         <div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
 }
 
-function renderDashboard(d) {
-    const weeks = d.mingguan, series = state.granularity === "week" ? weeks : d.bulanan;
-    const priceNote = !d.jumlah_rincian ? "Belum ada setoran" :
-        !d.rincian_berharga ? "Harga belum tercatat" :
-        d.rincian_berharga < d.jumlah_rincian ? `${formatInteger(d.rincian_berharga)}/${formatInteger(d.jumlah_rincian)} rincian berharga` :
-        d.estimasi_nilai_kotor === 0 ? "Harga tercatat Rp0" : "";
-    $("dashboardKpis").innerHTML = [
-        kpi("Total berat sampah", kg(d.total_berat_kg), `${formatInteger(d.jumlah_transaksi)} transaksi`, "scale"),
-        kpi("Nilai setoran", rp(d.estimasi_nilai_kotor).replace("Rp ", "Rp"), priceNote, "list"),
-        kpi("Nasabah menyetor", formatInteger(d.nasabah_aktif), "", "users"),
-        kpi("Modal tersedia", rp(d.modal_tersedia).replace("Rp ", "Rp"), {
-            habis: "Modal habis", menipis: "Modal menipis", aman: "Saldo saat ini",
-        }[d.status_modal], "doc"),
+function renderDashboardSummary(data) {
+    const {summary: previous} = state;
+    state.summary = data;
+    const priceNote = !data.jumlah_rincian ? "Belum ada setoran" :
+        !data.rincian_berharga ? "Harga belum tercatat" :
+        data.rincian_berharga < data.jumlah_rincian ? `${formatInteger(data.rincian_berharga)}/${formatInteger(data.jumlah_rincian)} rincian berharga` :
+        data.estimasi_nilai_kotor === 0 ? "Harga tercatat Rp0" : "";
+    $("dashboardSummaryMetrics").innerHTML = [
+        kpi("Total berat sampah", kg(data.total_berat_kg), `${formatInteger(data.jumlah_transaksi)} transaksi`, "scale"),
+        kpi("Nilai setoran", rp(data.estimasi_nilai_kotor).replace("Rp ", "Rp"), priceNote, "list"),
+        kpi("Nasabah menyetor", formatInteger(data.nasabah_aktif), "", "users"),
     ].join("");
-    const point = series.find(p => p.period_start === state.period) || series.at(-1);
-    state.period = point?.period_start;
-    $("dashboardTrend").innerHTML = lineChart(series, {selected: state.period, granularity: state.granularity});
-    const dominant = point && d.kategori.reduce((best, c) =>
-        (point.berat_kategori[c.kategori_id] || 0) > (point.berat_kategori[best?.kategori_id] || 0) ? c : best, null);
+    if (previous?.modal_tersedia !== data.modal_tersedia || previous?.status_modal !== data.status_modal) {
+        $("dashboardCapital").innerHTML = kpi("Modal tersedia", rp(data.modal_tersedia).replace("Rp ", "Rp"), {
+            habis: "Modal habis", menipis: "Modal menipis", aman: "Saldo saat ini",
+        }[data.status_modal], "doc");
+    }
+    renderDashboardComposition(data);
+    $("dashboardTop").innerHTML = data.penyetor_terbanyak.map((p,i) =>
+        `<div class="rank"><span class="rank-no">${i+1}</span><div class="rank-body"><div class="rank-top">
+        <span>${esc(p.nama)}</span><strong>${kg(p.berat_kg)}</strong></div><div class="comp-track">
+        <div class="comp-fill" style="width:${p.berat_kg*100/data.penyetor_terbanyak[0].berat_kg}%;background:var(--green)"></div></div></div></div>`).join("") || '<div class="empty-state">Belum ada setoran pada periode ini.</div>';
+}
+
+function renderDashboardTrend(series, {granularity}) {
+    state.dashboardTrend = {series, granularity};
+    const point = series.find(p => p.period_start === state.trendPoint) || series.at(-1);
+    state.trendPoint = point?.period_start;
+    $("dashboardTrend").innerHTML = lineChart(series, {selected: state.trendPoint, granularity: granularity});
     $("dashboardPeriodDetail").innerHTML = point ? `
         <div class="period-strip">
-            <div><span class="pill pill-green" style="margin-right:6px">Detail ${state.granularity === "month" ? "Bulan" : "Minggu"}</span><strong>${esc(point.label)}</strong></div>
+            <div><span class="pill pill-green" style="margin-right:6px">Detail ${granularity === "month" ? "Bulan" : "Minggu"}</span><strong>${esc(point.label)}</strong></div>
             <div class="period-strip-metrics">
                 <span>Berat: <strong>${kg(point.total_berat_kg)}</strong></span>
                 <span>Transaksi: <strong>${formatInteger(point.jumlah_transaksi)}</strong></span>
                 <span>Nasabah: <strong>${point.nasabah_aktif ? formatInteger(point.nasabah_aktif) : "-"}</strong></span>
-                <span>Dominan: <strong>${dominant ? esc(dominant.nama) : "-"}</strong></span>
+                <span>Dominan: <strong>${esc(point.kategori_dominan || "-")}</strong></span>
             </div>
         </div>` : "";
+}
 
+function renderDashboardComposition(data) {
+    const weeks = data.mingguan;
     const mode = $("dashCompMode").value;
-    const categories = d.kategori.map(c => ({...c, value: mode === "weight" ? c.total_berat_kg : c.jumlah_detail}))
+    const categories = data.kategori.map(c => ({...c, value: mode === "weight" ? c.total_berat_kg : c.jumlah_detail}))
         .sort((a,b) => b.value-a.value);
     const c = categories.find(row => row.kategori_id === state.category) || categories[0];
     state.category = c?.kategori_id;
@@ -75,14 +90,11 @@ function renderDashboard(d) {
             ${lineChart(weeks.map(p => ({...p, total_berat_kg: p.berat_kategori[c.kategori_id] || 0})), {compact: true, stroke: c.warna})}
         </div>` : '<div class="empty-state">Belum ada data kategori untuk ditampilkan.</div>';
 
-    $("dashboardTop").innerHTML = d.penyetor_terbanyak.map((p,i) =>
-        `<div class="rank"><span class="rank-no">${i+1}</span><div class="rank-body"><div class="rank-top">
-        <span>${esc(p.nama)}</span><strong>${kg(p.berat_kg)}</strong></div><div class="comp-track">
-        <div class="comp-fill" style="width:${p.berat_kg*100/d.penyetor_terbanyak[0].berat_kg}%;background:var(--green)"></div></div></div></div>`).join("") || '<div class="empty-state">Belum ada setoran pada periode ini.</div>';
 }
 
-function renderComposition(rows) {
-    const unit = units[state.compositionMetric];
+function renderComposition(rows, {metric: selectedMetric}) {
+    state.composition = {rows, metric: selectedMetric};
+    const unit = units[selectedMetric];
     const c = rows.find(row => row.kategori_id === state.compositionCategory) || rows[0];
     state.compositionCategory = c?.kategori_id;
     $("compositionBars").innerHTML = barChart(rows, state.compositionCategory, true, unit);
@@ -98,105 +110,92 @@ function renderComposition(rows) {
     }));
 }
 
-function renderTrends(points) {
+function renderTrends(points, {granularity}) {
     const weights = points.map(p => p.total_berat_kg);
     $("trendMetrics").innerHTML = metric("Jumlah periode", points.length, "Periode yang ditampilkan") +
         metric("Rata-rata", points.length ? kg(sum(points,"total_berat_kg") / points.length) : "—", "Berat per periode") +
         metric("Periode tertinggi", points.length ? kg(weights.reduce((a,b) => Math.max(a,b),0)) : "—", "Berat paling tinggi") +
         metric("Perubahan awal–akhir", points.length > 1 ? signed(change(weights[0], weights.at(-1))) : "—", "Periode pertama ke terakhir");
-    $("trendChart").innerHTML = lineChart(points, {granularity: $("trendGranularity").value});
+    $("trendChart").innerHTML = lineChart(points, {granularity});
     $("trendTable").innerHTML = table(["Periode","Total berat","Jumlah transaksi","Nasabah aktif","Perubahan"],
         points.map((p,i) => [p.label, kg(weights[i]), p.jumlah_transaksi, p.nasabah_aktif, signed(change(weights[i-1],weights[i]))]));
 }
 
-const pages = {
-    dashboard: {load: () => getAnalytics("dashboard", {period:$("globalPeriod").value, include_targets: "0"}), render:renderDashboard},
-    composition: {load: () => getAnalytics("composition", {period:$("globalPeriod").value, metric:state.compositionMetric}), render:renderComposition},
-    trends: {load: () => getAnalytics("trends", {period:$("globalPeriod").value, periods:$("trendPeriod").value, granularity:$("trendGranularity").value}), render:renderTrends},
-};
-
-async function refresh() {
-    const id = ++revision, page = pages[state.page];
-    state.data = null;
-    if (!page) return;
-    const section = $("page-" + state.page), status = section.querySelector(".analysis-status");
-    section.classList.add("loading-analysis");
-    status.textContent = "Memuat data…";
-    try {
-        const result = await page.load();
-        if (id !== revision) return;
-        state.data = result;
-        page.render(result);
-        section.classList.remove("loading-analysis");
-        status.textContent = "";
-    } catch (error) {
-        if (id === revision) status.innerHTML = `<div class="alert alert-error">${esc(error.message)} <button class="btn btn-xs" data-retry>Coba lagi</button></div>`;
-    }
-}
-
 export function initAnalytics() {
-    Object.keys(pages).forEach(key => $("page-"+key).querySelector(".page-title-row").insertAdjacentHTML("afterend",
-        '<div class="analysis-status" role="status"></div>'));
-    const filter = $("globalPeriod");
-    const mode = $("dashTrendGranularity");
-    const options = Array.from(filter.options);
-    const selectedByMode = {week: "12w", month: "3m"};
-    function showPeriodOptions() {
-        const previous = filter.value;
-        const allowed = options.filter(option => ["all", state.granularity].includes(option.dataset.gran));
-        filter.replaceChildren(...allowed);
-        filter.value = allowed.some(option => option.value === previous)
-            ? previous : selectedByMode[state.granularity];
-    }
-    showPeriodOptions();
-    mode.addEventListener("click", event => {
-        const tab = event.target.closest("[data-gran]");
-        if (!tab || tab.dataset.gran === state.granularity) return;
-        selectedByMode[state.granularity] = filter.value;
-        state.granularity = tab.dataset.gran;
-        mode.querySelectorAll("button").forEach(button => {
-            button.classList.toggle("active", button === tab);
-            button.setAttribute("aria-pressed", String(button === tab));
-        });
-        showPeriodOptions();
-        refresh();
-    });
+    const summary = analysisLoader("dashboardSummaryFilter",
+        (signal, {period}) => getAnalytics("dashboard", {period, include_targets: "0", include_monthly: "0"}, signal),
+        renderDashboardSummary);
+    const dashboardTrend = analysisLoader("dashboardTrendFilter",
+        (signal, selection) => getAnalytics("trends", {...selection, breakdown: "1"}, signal),
+        renderDashboardTrend);
+    const composition = analysisLoader("compositionFilter",
+        (signal, selection) => getAnalytics("composition", selection, signal),
+        renderComposition);
+    const trends = analysisLoader("trendsFilter",
+        (signal, selection) => getAnalytics("trends", selection, signal),
+        renderTrends);
+
+    const refreshSummary = () => summary(periodSelection("dashboardSummaryFilter"));
+    const refreshDashboardTrend = () => dashboardTrend(periodSelection("dashboardTrendFilter"));
+    const refreshComposition = () => composition({period: periodSelection("compositionFilter").period, metric: state.compositionMetric});
+    const refreshTrends = () => trends(periodSelection("trendsFilter"));
+    bindPeriodFilter("dashboardSummaryFilter", refreshSummary);
+    bindPeriodFilter("dashboardTrendFilter", refreshDashboardTrend, {grouping: true});
+    bindPeriodFilter("compositionFilter", refreshComposition);
+    bindPeriodFilter("trendsFilter", refreshTrends, {grouping: true});
     initWeeklyTargets();
-    window.addEventListener("sibasta:navigate", event => {
-        state.page = event.detail;
-        mode.hidden = state.page !== "dashboard";
-        $("analysisPeriodBar").hidden = !["dashboard", "composition", "trends", "descriptive", "probability", "reports"].includes(state.page);
-        refresh();
-    });
-    window.addEventListener("sibasta:data-changed", refresh);
-    for (const id of ["globalPeriod", "trendPeriod", "trendGranularity"]) {
-        $(id).addEventListener("change", refresh);
+
+    function refreshPage(page) {
+        if (page === "dashboard") {
+            refreshSummary();
+            refreshDashboardTrend();
+        } else if (page === "composition") {
+            refreshComposition();
+        } else if (page === "trends") {
+            refreshTrends();
+        }
     }
-    $("dashCompMode").addEventListener("change", () => { if (state.data) renderDashboard(state.data); });
+
+    window.addEventListener("sibasta:navigate", event => refreshPage(event.detail));
+    window.addEventListener("sibasta:data-changed", () => {
+        refreshPage(document.querySelector(".page.active")?.id.slice(5));
+    });
+    $("dashCompMode").addEventListener("change", () => {
+        if (state.summary) renderDashboardComposition(state.summary);
+    });
     $("dashDownloadReport").addEventListener("click", () => {
         window.dispatchEvent(new Event("sibasta:export-report"));
     });
     $("compositionDetailsToggle").addEventListener("click", event => {
         event.currentTarget.setAttribute("aria-expanded", $("compositionDetails").classList.toggle("open"));
     });
-    document.querySelector(".content").addEventListener("click", event => {
-        if (event.target.closest(".analysis-status [data-retry]")) return refresh();
-        const tab = event.target.closest("#compositionMode button");
-        if (tab) {
-            tab.parentElement.querySelectorAll("button").forEach(b => {
-                b.classList.toggle("active", b === tab);
-                b.setAttribute("aria-pressed", b === tab);
-            });
-            state.compositionMetric = tab.dataset.mode;
-            return refresh();
-        }
-        const item = event.target.closest("[data-pt-key], [data-bar-key]");
-        if (!item || !state.data) return;
-        const container = item.closest("#dashboardTrend, #dashboardCompChart, #compositionBars");
-        if (!container) return;
-        if (container.id === "dashboardTrend") state.period = item.dataset.ptKey;
-        if (container.id === "dashboardCompChart") state.category = Number(item.dataset.barKey);
-        if (container.id === "compositionBars") state.compositionCategory = Number(item.dataset.barKey);
-        pages[state.page].render(state.data);
+
+    $("compositionMode").addEventListener("click", event => {
+        const tab = event.target.closest("[data-mode]");
+        if (!tab || tab.dataset.mode === state.compositionMetric) return;
+        tab.parentElement.querySelectorAll("button").forEach(button => {
+            button.classList.toggle("active", button === tab);
+            button.setAttribute("aria-pressed", button === tab);
+        });
+        state.compositionMetric = tab.dataset.mode;
+        refreshComposition();
+    });
+    $("dashboardTrend").addEventListener("click", event => {
+        const point = event.target.closest("[data-pt-key]");
+        if (!point || !state.dashboardTrend) return;
+        state.trendPoint = point.dataset.ptKey;
+        renderDashboardTrend(state.dashboardTrend.series, state.dashboardTrend);
+    });
+    $("dashboardCompChart").addEventListener("click", event => {
+        const bar = event.target.closest("[data-bar-key]");
+        if (!bar || !state.summary) return;
+        state.category = Number(bar.dataset.barKey);
+        renderDashboardComposition(state.summary);
+    });
+    $("compositionBars").addEventListener("click", event => {
+        const bar = event.target.closest("[data-bar-key]");
+        if (!bar || !state.composition) return;
+        state.compositionCategory = Number(bar.dataset.barKey);
+        renderComposition(state.composition.rows, state.composition);
     });
 }
