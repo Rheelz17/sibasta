@@ -1,4 +1,4 @@
--- SIBASTA database schema v3
+-- SIBASTA database schema v4
 -- Database: SQLite
 -- Jalankan hanya untuk inisialisasi database baru.
 -- Relasi foreign key wajib diaktifkan pada setiap koneksi: PRAGMA foreign_keys = ON;
@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS kategori_sampah (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nama TEXT NOT NULL COLLATE NOCASE UNIQUE,
     harga_default_per_kg INTEGER,
+    target_mingguan_kg NUMERIC CHECK (target_mingguan_kg BETWEEN 0 AND 1000000000),
     warna TEXT NOT NULL DEFAULT '#89968e',
     aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1)),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -82,9 +83,9 @@ VALUES
     ('Lainnya', 1000, '#8a877d', 1);
 
 INSERT OR REPLACE INTO schema_meta (key, value)
-VALUES ('schema_version', '3');
+VALUES ('schema_version', '4');
 
 INSERT OR IGNORE INTO schema_meta (key, value)
 VALUES ('modal_rupiah', '500000');
 
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;

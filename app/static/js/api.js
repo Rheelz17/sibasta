@@ -60,7 +60,7 @@ async function request(endpoint, options = {}) {
         );
     }
 
-    if (!result) {
+    if (result?.success !== true) {
         throw new ApiError(
             "Server tidak mengembalikan JSON yang diharapkan.",
             response.status,
@@ -207,20 +207,14 @@ export async function getDescriptiveStats(params = {}) {
     return response.data;
 }
 
-// Analisis probabilitas berdasarkan agregasi setoran mingguan.
-export async function getTargetProbability(params = {}) {
-    const response = await request(`/analytics/probability/target${buildQuery(params)}`);
-    return response.data;
+export async function getProbability(params = {}) {
+    return (await request(`/analytics/probability${buildQuery(params)}`)).data;
 }
 
-export async function getConditionalProbability(params = {}) {
-    const response = await request(`/analytics/probability/conditional${buildQuery(params)}`);
-    return response.data;
-}
-
-export async function getBinomialProbability(params = {}) {
-    const response = await request(`/analytics/probability/binomial${buildQuery(params)}`);
-    return response.data;
+export async function saveWeeklyTargets(targets) {
+    return (await request("/weekly-targets", {
+        method: "PUT", body: JSON.stringify({targets}),
+    })).data;
 }
 
 // Ringkasan laporan dari data aktif, statistik mingguan, dan probabilitas.

@@ -1,4 +1,4 @@
-import { svgBarChart } from "./analytics-charts.js";
+import { svgBarChart, table } from "./analytics-charts.js";
 import { getDescriptiveStats } from "../api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,11 +9,11 @@ const num = (value, digits = 2) =>
 const kg = (value) =>
     value === null || value === undefined ? "—" : `${num(value, 2)} kg`;
 
-function renderHistogramSvg(bins, unit) {
+export function renderHistogramSvg(bins, unit) {
     const axes = {
-        weekly: ["Berat mingguan (kg)", "Jumlah minggu"],
-        transaction: ["Berat per kunjungan (kg)", "Jumlah kunjungan"],
-        item: ["Berat per rincian (kg)", "Jumlah rincian"],
+        weekly: ["Interval berat mingguan (kg)", "Frekuensi minggu"],
+        transaction: ["Interval berat transaksi (kg)", "Frekuensi transaksi"],
+        item: ["Interval berat rincian (kg)", "Frekuensi rincian"],
     };
     const [xTitle, yTitle] = axes[unit] || ["Berat (kg)", "Jumlah observasi"];
     return svgBarChart((bins || []).map(bin => ({
@@ -32,6 +32,7 @@ function renderEmptyState(message) {
         $("statsHistogram").innerHTML = '<div class="empty-chart">Belum ada data untuk dianalisis.</div>';
     }
     if ($("statsTable")) $("statsTable").innerHTML = "";
+    $("statsFrequencyTable").innerHTML = "";
     if ($("statsInsight")) $("statsInsight").textContent = message;
 }
 
@@ -42,12 +43,16 @@ function renderError(error) {
         $("statsHistogram").innerHTML = '<div class="empty-chart">Data statistik gagal dimuat.</div>';
     }
     if ($("statsTable")) $("statsTable").innerHTML = "";
+    $("statsFrequencyTable").innerHTML = "";
     if ($("statsInsight")) {
         $("statsInsight").textContent = error?.message || "Terjadi kesalahan saat memuat statistik.";
     }
 }
 
-export async function refreshStatistik() {
+let revision = 0;
+
+async function refreshStatistik() {
+    const id = ++revision;
     const unit = $("statsUnit")?.value || "weekly";
     const labels = {
         weekly: "Sebaran total berat mingguan (Senin–Minggu)",
@@ -58,7 +63,14 @@ export async function refreshStatistik() {
     if ($("statsChartSub")) $("statsChartSub").textContent = labels[unit] || "";
     if ($("statsInsight")) $("statsInsight").textContent = "Memuat ringkasan statistik...";
 
-    const data = await getDescriptiveStats({ unit, weeks: $("globalPeriod").value });
+    let data;
+    try {
+        data = await getDescriptiveStats({unit, period: $("globalPeriod").value});
+    } catch (error) {
+        if (id === revision) renderError(error);
+        return;
+    }
+    if (id !== revision) return;
     if (!data || data.n === 0) {
         renderEmptyState(data?.note || "Belum ada data.");
         return;
@@ -68,9 +80,9 @@ export async function refreshStatistik() {
         `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${value}</div><div class="metric-note">${note}</div></div>`;
 
     $("statsMetrics").innerHTML = [
-        metricCard("Jumlah observasi (n)", num(data.n, 0), `Unit: ${unit}`),
-        metricCard("Rata-rata (Mean)", kg(data.mean), "Ukuran pemusatan"),
-        metricCard("Median", kg(data.median), "Nilai tengah"),
+        metricCard("Jumlah observasi (n)", num(data.n, 0), `Unit per ${data.unit_label}`),
+        metricCard("Rata-rata (Mean)", kg(data.mean), `Rata-rata berat per ${data.unit_label}`),
+        metricCard("Median", kg(data.median), `Nilai tengah berat per ${data.unit_label} setelah diurutkan`),
         metricCard(
             "Standar deviasi",
             data.sample_std_dev === null ? "—" : kg(data.sample_std_dev),
@@ -82,12 +94,12 @@ export async function refreshStatistik() {
         ? data.mode.map((value) => kg(value)).join(", ")
         : "Tidak ada modus unik";
     const rows = [
-        ["Mean", kg(data.mean)],
+        ["Mean (rata-rata)", kg(data.mean)],
         ["Median", kg(data.median)],
-        ["Modus", modeDisplay],
-        ["Minimum", kg(data.min)],
-        ["Maksimum", kg(data.max)],
-        ["Range", kg(data.range)],
+        [`Modus (berat per ${data.unit_label} yang paling sering muncul)`, modeDisplay],
+        [`Minimum (berat terendah per ${data.unit_label})`, kg(data.min)],
+        [`Maksimum (berat tertinggi per ${data.unit_label})`, kg(data.max)],
+        ["Rentang (maksimum dikurangi minimum)", kg(data.range)],
         ["Varians sampel (s²)", data.sample_variance === null
             ? "Tidak dapat dihitung (n < 2)"
             : `${num(data.sample_variance, 4)} kg²`],
@@ -105,24 +117,17 @@ export async function refreshStatistik() {
     </table></div>`;
 
     $("statsHistogram").innerHTML = renderHistogramSvg(data.histogram, unit);
-    // mode_info dan note dihasilkan server dari nilai numerik/teks tetap, bukan input HTML pengguna.
-    $("statsInsight").textContent = `${data.mode_info} ${data.note}`;
+    $("statsFrequencyTable").innerHTML = table(["Interval berat (kg)", `Frekuensi per ${data.unit_label}`],
+        data.histogram.map(bin => [bin.label, bin.count]));
+    const scope = unit === "weekly" ? " Observasi mingguan mencakup minggu dengan setoran di dalam filter." : "";
+    $("statsInsight").textContent = `${data.interpretation} ${data.mode_info} ${data.note}${scope}`;
 }
 
 export function initStatistik() {
-    $("statsUnit")?.addEventListener("change", () => {
-        refreshStatistik().catch(renderError);
-    });
-
-    // Refresh setiap kali pengguna membuka kembali halaman statistik.
-    window.addEventListener("sibasta:navigate", (event) => {
-        if (event.detail === "descriptive") {
-            refreshStatistik().catch(renderError);
-        }
-    });
-
-    // Menangani kondisi ketika modul diinisialisasi saat halaman statistik aktif.
-    if ($("page-descriptive")?.classList.contains("active")) {
-        refreshStatistik().catch(renderError);
-    }
+    const refreshActive = () => {
+        if ($("page-descriptive").classList.contains("active")) refreshStatistik();
+    };
+    for (const id of ["statsUnit", "globalPeriod"]) $(id).addEventListener("change", refreshActive);
+    window.addEventListener("sibasta:navigate", refreshActive);
+    window.addEventListener("sibasta:data-changed", refreshActive);
 }

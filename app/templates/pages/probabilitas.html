@@ -16,11 +16,13 @@
                         <div class="card-sub">Kejadian: total setoran mingguan mencapai target</div>
                     </div>
                     </div>
-                    <div class="input-row" style="margin-bottom:14px">
-                    <label class="input-label" for="probTarget">Target per minggu</label>
-                    <input class="field range-input" type="number" min="0" step="0.5" id="probTarget" value="20">
-                    <span class="small muted">kg</span>
-                    </div>
+                    <form class="input-row" id="probSimulationForm">
+                        <label class="input-label" for="probTarget">Simulasi total sementara (kg/minggu)</label>
+                        <input class="field range-input" type="number" min="0" max="1000000000"
+                               step="0.001" id="probTarget" placeholder="Opsional">
+                        <button class="btn btn-soft" type="submit">Hitung simulasi</button>
+                    </form>
+                    <p class="small muted" id="probSimulationResult" role="status"></p>
                     <div id="probResult"></div>
                     <button type="button" class="details-toggle" id="probFormulaToggle" style="margin-top:14px">ⓘ Lihat rumus probabilitas empiris</button>
                     <div class="details-body" id="probFormula">
@@ -35,7 +37,7 @@
                     <div class="card-head">
                     <div>
                         <h3 class="card-title">Pencapaian per minggu</h3>
-                        <div class="card-sub">Bandingkan berat aktual dengan target yang dipilih</div>
+                        <div class="card-sub">Minggu lengkap · hijau = tercapai, kuning = belum tercapai, garis putus-putus = target total</div>
                     </div>
                     </div>
                     <div id="probChart" class="chart-wrap"></div>
@@ -45,11 +47,16 @@
                 <div class="card card-pad" style="margin-bottom:16px">
                     <div class="card-head">
                     <div>
-                        <h3 class="card-title">Rincian total per jenis sampah</h3>
-                        <div class="card-sub">Pembagian berat dan nilai pada periode yang sama dengan peluang di atas</div>
+                        <h3 class="card-title">Peluang empiris per kategori</h3>
+                        <div class="card-sub">Target kategori aktif pada setiap minggu pengamatan lengkap</div>
                     </div>
                     </div>
+                    <p class="small muted" id="probObservationNote"></p>
                     <div id="probCategoryBreakdown"></div>
+                    <details style="margin-top:12px">
+                        <summary>Berat dan nilai setoran pada periode terpilih</summary>
+                        <div id="probComposition"></div>
+                    </details>
                 </div>
 
                 <div class="grid equal-col" style="margin-bottom:16px">
@@ -78,11 +85,11 @@
                     <input class="field range-input" id="binomN" type="number" min="1" max="30" value="8">
                     </div>
                     <div class="input-row" style="margin-bottom:12px">
-                    <label class="input-label" for="binomK">Peluang sukses minimum (k)</label>
+                    <label class="input-label" for="binomK">Jumlah keberhasilan (k)</label>
                     <input class="field range-input" id="binomK" type="number" min="0" max="30" value="6">
                     </div>
                     <div id="binomialResult"></div>
-                    <div class="footer-note">Simulasi menggunakan p dari proporsi historis pencapaian target.</div>
+                    <div class="footer-note">Model mengasumsikan hasil tiap minggu independen dan peluang sukses p tetap, dengan p diestimasi dari frekuensi historis target total.</div>
                 </div>
                 </div>
 

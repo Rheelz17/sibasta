@@ -1,4 +1,3 @@
-from sqlalchemy import func, select
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -6,12 +5,11 @@ from ..extensions import db
 from ..services import analytics
 from ..services.descriptive_service import compute_descriptive
 from ..services.probability_service import (
-    compute_binomial_probability,
-    compute_conditional_probability,
-    compute_target_probability,
+    binomial_probability, conditional_probability, probability_summary,
 )
 from ..services.errors import ValidationError
-from ..services.validators import validate_transaction_filters
+from ..services.periods import analysis_period, date_bounds
+from ..services.targets import active_targets, settings, target_value, update_targets, weekly_evaluation
 
 bp = Blueprint("analytics", __name__, url_prefix="/api/v1")
 
@@ -28,9 +26,8 @@ def period_limit(name):
     return None if value == "all" else int(value)
 
 
-def dataset():
-    filters = validate_transaction_filters(request.args)
-    return analytics.filtered_details(filters["start_date"], filters["end_date"], period_limit("weeks"))
+def dataset(period):
+    return analytics.filtered_details(**date_bounds(period))
 
 
 @bp.errorhandler(ValidationError)
@@ -49,67 +46,74 @@ def database_error(error):
 
 @bp.get("/dashboard")
 def dashboard():
-    return jsonify(success=True, data=analytics.dashboard(dataset()))
+    period = analysis_period(request.args)
+    data = analytics.dashboard(dataset(period))
+    data["target_achievement"] = weekly_evaluation(**date_bounds(period))
+    data["filters"] = period
+    return jsonify(success=True, data=data)
 
 
 @bp.get("/composition")
 def composition():
-    return jsonify(success=True, data=analytics.composition(dataset(), option("metric", ("weight", "count"))))
+    return jsonify(success=True, data=analytics.composition(dataset(analysis_period(request.args)), option("metric", ("weight", "count"))))
 
 
 @bp.get("/trends")
 def trends():
-    return jsonify(success=True, data=analytics.trends(dataset(), option("granularity", ("week", "month")),
+    return jsonify(success=True, data=analytics.trends(dataset(analysis_period(request.args)), option("granularity", ("week", "month")),
                                                        period_limit("periods")))
 
-def analysis_dates():
-    filters = validate_transaction_filters(request.args)
-    start, end = filters["start_date"], filters["end_date"]
-    weeks = period_limit("weeks")
-    if weeks:
-        data = analytics.filtered_details(start, end, weeks)
-        first, last = db.session.execute(select(func.min(data.c.tanggal), func.max(data.c.tanggal))).one()
-        if first:
-            start, end = first, last
-    return {"start_date": start, "end_date": end}
+def evaluation(period=None):
+    raw = request.args.get("target_kg")
+    simulation = None if raw is None else target_value(raw)
+    return weekly_evaluation(**date_bounds(period or analysis_period(request.args)), simulation_target=simulation)
+
+
+@bp.get("/weekly-targets")
+def get_weekly_targets():
+    return jsonify(success=True, data=settings(active_targets()))
+
+
+@bp.put("/weekly-targets")
+def save_weekly_targets():
+    try:
+        return jsonify(success=True, data=update_targets(request.get_json(silent=True)))
+    except ValidationError:
+        db.session.rollback()
+        raise
 
 
 @bp.get("/analytics/descriptive")
 def descriptive():
-    """Ringkasan statistik deskriptif dari data transaksi aktif."""
     data = compute_descriptive(
         unit=request.args.get("unit", "weekly"),
-        **analysis_dates(),
+        **date_bounds(analysis_period(request.args)),
+        validated_dates=True,
     )
     return jsonify(success=True, data=data)
 
+
 @bp.get("/analytics/probability/target")
 def probability_target():
-    """Peluang empiris pencapaian target setoran mingguan."""
-    data = compute_target_probability(
-        target_kg=request.args.get("target_kg", 20),
-        **analysis_dates(),
-    )
-    return jsonify(success=True, data=data)
+    return jsonify(success=True, data=evaluation())
 
 
 @bp.get("/analytics/probability/conditional")
 def probability_conditional():
-    """Peluang pencapaian target ketika nasabah aktif relatif tinggi."""
-    data = compute_conditional_probability(
-        target_kg=request.args.get("target_kg", 20),
-        **analysis_dates(),
-    )
-    return jsonify(success=True, data=data)
+    return jsonify(success=True, data=conditional_probability(evaluation()))
 
 
 @bp.get("/analytics/probability/binomial")
 def probability_binomial():
-    """Distribusi binomial berdasarkan proporsi historis pencapaian target."""
-    data = compute_binomial_probability(
-        n=request.args.get("n", 8),
-        k=request.args.get("k", 6),
-        target_kg=request.args.get("target_kg", 20),
-        **analysis_dates(),
-    )
-    return jsonify(success=True, data=data)
+    return jsonify(success=True, data=binomial_probability(
+        evaluation(), request.args.get("n", 8), request.args.get("k", 6),
+    ))
+
+
+@bp.get("/analytics/probability")
+def probability():
+    period = analysis_period(request.args)
+    target = evaluation(period)
+    result = probability_summary(target, request.args.get("n", 8), request.args.get("k", 6))
+    result["composition"] = analytics.composition(dataset(period), "weight")
+    return jsonify(success=True, data=result)

@@ -1,6 +1,7 @@
 import { getAnalytics } from "../api.js";
 import { $, escapeHtml as esc, formatInteger, formatWeight as kg, formatPrice as rp } from "./data-state.js";
-import { lineChart, barChart, table, emptyChart, number, color } from "./analytics-charts.js";
+import {initWeeklyTargets, renderDashboardTargets} from "./weekly-targets.js";
+import { lineChart, barChart, table, number, color } from "./analytics-charts.js";
 
 const metric = (label, value, note = "") => `<div class="metric"><div class="metric-label">${label}</div>
     <div class="metric-value">${value}</div><div class="metric-note">${note}</div></div>`;
@@ -8,7 +9,7 @@ const percent = value => `${number(value)}%`;
 const change = (first, last) => first ? (last - first) * 100 / first : null;
 const signed = value => value == null ? "—" : `${value > 0 ? "+" : ""}${percent(value)}`;
 const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
-const units = {weight: "kg", count: "rincian", units: "unit"};
+const units = {weight: "kg", count: "rincian"};
 const state = { page: "", granularity: "week", compositionMetric: "weight",
     period: null, category: null, compositionCategory: null, data: null };
 let revision = 0;
@@ -19,27 +20,6 @@ function kpi(label, value, foot, icon) {
         <div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`;
 }
 
-function renderTarget(weeks) {
-    const input = $("dashTarget");
-    if (!weeks.length || !input.checkValidity() || !input.value) {
-        $("dashboardTarget").textContent = weeks.length ? "Masukkan target mingguan yang valid." : "Belum ada minggu dengan setoran.";
-        return;
-    }
-    const target = input.valueAsNumber;
-    const hit = weeks.filter(p => p.total_berat_kg >= target).length;
-    const rate = hit * 100 / weeks.length;
-    $("dashboardTarget").innerHTML = `
-        <div style="display:flex;align-items:center;gap:14px">
-            <div style="font-size:30px;font-weight:800;color:var(--green);letter-spacing:-1px">${percent(rate)}</div>
-            <div>
-                <div style="font-size:12px;font-weight:700">${hit} dari ${weeks.length} minggu mencapai target</div>
-                <div class="small muted">${weeks.length - hit} minggu belum mencapai target</div>
-            </div>
-        </div>
-        <div class="comp-track" style="height:10px;margin-top:13px"><div class="comp-fill" style="width:${rate}%;background:var(--green)"></div></div>
-        <div class="small muted" style="margin-top:8px">Target acuan: ${kg(target)} per minggu, Rata-rata mingguan: ${kg(sum(weeks, "total_berat_kg") / weeks.length)}.</div>`;
-}
-
 function renderDashboard(d) {
     const weeks = d.mingguan, series = state.granularity === "week" ? weeks : d.bulanan;
     $("dashboardKpis").innerHTML = [
@@ -48,13 +28,13 @@ function renderDashboard(d) {
         kpi("Nasabah menyetor", number(d.nasabah_aktif), `${d.nasabah_terdaftar_aktif} nasabah terdaftar aktif`, "users"),
         kpi("Modal tersedia", rp(d.modal_tersedia), {
             habis: "Kas habis, setoran baru tidak bisa dicatat",
-            menipis: "Sisa kas menipis, di bawah 20 persen",
+            menipis: "Sisa kas mencapai ambang modal menipis",
             aman: "Sisa kas untuk membayar setoran",
         }[d.status_modal] || "Sisa kas untuk membayar setoran", "doc"),
     ].join("");
     const point = series.find(p => p.period_start === state.period) || series.at(-1);
     state.period = point?.period_start;
-    $("dashboardTrend").innerHTML = lineChart(series, {selected: state.period});
+    $("dashboardTrend").innerHTML = lineChart(series, {selected: state.period, granularity: state.granularity});
     const dominant = point && d.kategori.reduce((best, c) =>
         (point.berat_kategori[c.kategori_id] || 0) > (point.berat_kategori[best?.kategori_id] || 0) ? c : best, null);
     $("dashboardPeriodDetail").innerHTML = point ? `
@@ -67,7 +47,6 @@ function renderDashboard(d) {
                 <span>Dominan: <strong>${dominant ? esc(dominant.nama) : "-"}</strong></span>
             </div>
         </div>` : "";
-    renderTarget(weeks);
 
     const mode = $("dashCompMode").value;
     const categories = d.kategori.map(c => ({...c, value: mode === "weight" ? c.total_berat_kg : c.jumlah_detail}))
@@ -116,8 +95,6 @@ function renderDashboard(d) {
 }
 
 function renderComposition(rows) {
-    $("compositionMode").querySelector('[data-mode="units"]').hidden =
-        state.compositionMetric !== "units" && !rows.some(c => c.jumlah_unit > 0);
     const unit = units[state.compositionMetric];
     const c = rows.find(row => row.kategori_id === state.compositionCategory) || rows[0];
     state.compositionCategory = c?.kategori_id;
@@ -127,12 +104,9 @@ function renderComposition(rows) {
     $("compositionInsight").innerHTML = c ? `<strong>${esc(c.nama)}</strong> menyumbang ${percent(c.share_percent)}
         dari total (${kg(c.total_berat_kg)}, ${c.jumlah_detail} rincian).` : "Belum ada data kategori.";
     const weight = sum(rows, "total_berat_kg"), count = sum(rows, "jumlah_detail");
-    const byUnits = state.compositionMetric === "units";
     const headers = ["Kategori","Total berat","Jumlah rincian","Kontribusi berat","Kontribusi frekuensi"];
-    if (byUnits) headers.push("Jumlah unit", "Kontribusi unit");
     $("compositionTable").innerHTML = table(headers, rows.map(c => {
         const cells = [c.nama, kg(c.total_berat_kg), c.jumlah_detail, percent(100*c.total_berat_kg/weight), percent(100*c.jumlah_detail/count)];
-        if (byUnits) cells.push(c.jumlah_unit, percent(c.share_percent));
         return cells;
     }));
 }
@@ -143,21 +117,22 @@ function renderTrends(points) {
         metric("Rata-rata", points.length ? kg(sum(points,"total_berat_kg") / points.length) : "—", "Berat per periode") +
         metric("Periode tertinggi", points.length ? kg(weights.reduce((a,b) => Math.max(a,b),0)) : "—", "Berat paling tinggi") +
         metric("Perubahan awal–akhir", points.length > 1 ? signed(change(weights[0], weights.at(-1))) : "—", "Periode pertama ke terakhir");
-    $("trendChart").innerHTML = lineChart(points);
+    $("trendChart").innerHTML = lineChart(points, {granularity: $("trendGranularity").value});
     $("trendTable").innerHTML = table(["Periode","Total berat","Jumlah transaksi","Nasabah aktif","Perubahan"],
         points.map((p,i) => [p.label, kg(weights[i]), p.jumlah_transaksi, p.nasabah_aktif, signed(change(weights[i-1],weights[i]))]));
 }
 
 const pages = {
-    dashboard: {load: () => getAnalytics("dashboard", {weeks:$("globalPeriod").value}), render:renderDashboard},
-    composition: {load: () => getAnalytics("composition", {weeks:$("compositionPeriod").value, metric:state.compositionMetric}), render:renderComposition},
-    trends: {load: () => getAnalytics("trends", {weeks:$("globalPeriod").value, periods:$("trendPeriod").value, granularity:$("trendGranularity").value}), render:renderTrends},
+    dashboard: {load: () => getAnalytics("dashboard", {period:$("globalPeriod").value}), render:renderDashboard},
+    composition: {load: () => getAnalytics("composition", {period:$("globalPeriod").value, metric:state.compositionMetric}), render:renderComposition},
+    trends: {load: () => getAnalytics("trends", {period:$("globalPeriod").value, periods:$("trendPeriod").value, granularity:$("trendGranularity").value}), render:renderTrends},
 };
 
 async function refresh() {
     const id = ++revision, page = pages[state.page];
     state.data = null;
     if (!page) return;
+    if (state.page === "dashboard") $("saveWeeklyTargets").disabled = true;
     const section = $("page-" + state.page), status = section.querySelector(".analysis-status");
     section.classList.add("loading-analysis");
     status.textContent = "Memuat data…";
@@ -166,6 +141,7 @@ async function refresh() {
         if (id !== revision) return;
         state.data = result;
         page.render(result);
+        if (state.page === "dashboard") renderDashboardTargets(result.target_achievement);
         section.classList.remove("loading-analysis");
         status.textContent = "";
     } catch (error) {
@@ -176,15 +152,16 @@ async function refresh() {
 export function initAnalytics() {
     Object.keys(pages).forEach(key => $("page-"+key).querySelector(".page-title-row").insertAdjacentHTML("afterend",
         '<div class="analysis-status" role="status"></div>'));
-    window.addEventListener("sibasta:navigate", event => { state.page = event.detail; refresh(); });
+    initWeeklyTargets();
+    window.addEventListener("sibasta:navigate", event => {
+        state.page = event.detail;
+        $("analysisPeriodBar").hidden = !["dashboard", "composition", "trends", "descriptive", "probability", "reports"].includes(state.page);
+        refresh();
+    });
     window.addEventListener("sibasta:data-changed", refresh);
-    for (const id of ["globalPeriod","compositionPeriod","trendPeriod","trendGranularity"]) {
-        $(id).addEventListener("change", () => {
-            if (id === "globalPeriod") $("compositionPeriod").value = $(id).value;
-            refresh();
-        });
+    for (const id of ["globalPeriod", "trendPeriod", "trendGranularity"]) {
+        $(id).addEventListener("change", refresh);
     }
-    $("dashTarget").addEventListener("input", () => { if (state.data) renderTarget(state.data.mingguan); });
     $("dashCompMode").addEventListener("change", () => { if (state.data) renderDashboard(state.data); });
     $("dashDownloadReport").addEventListener("click", () => {
         window.dispatchEvent(new Event("sibasta:export-report"));
@@ -193,7 +170,7 @@ export function initAnalytics() {
         event.currentTarget.setAttribute("aria-expanded", $("compositionDetails").classList.toggle("open"));
     });
     document.querySelector(".content").addEventListener("click", event => {
-        if (event.target.closest("[data-retry]")) return refresh();
+        if (event.target.closest(".analysis-status [data-retry]")) return refresh();
         const tab = event.target.closest("#dashTrendGranularity button, #compositionMode button");
         if (tab) {
             tab.parentElement.querySelectorAll("button").forEach(b => {

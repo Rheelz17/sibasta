@@ -2,7 +2,7 @@ from sqlalchemy import select, func, or_, text
 from sqlalchemy.orm import selectinload, joinedload
 from sqlalchemy.exc import IntegrityError
 
-from ..extensions import db
+from ..extensions import begin_write, db
 from ..models import Category, Customer, Transaction, TransactionDetail
 
 from .errors import (
@@ -114,7 +114,8 @@ def _serialize_transaction(transaction):
 
 def _resolve_transaction_items(
     items,
-    allowed_inactive_category_ids=None
+    allowed_inactive_category_ids=None,
+    previous_prices=None,
 ):
     """
     Memvalidasi kategori dan menentukan harga per kg.
@@ -127,6 +128,7 @@ def _resolve_transaction_items(
         allowed_inactive_category_ids or set()
     )
 
+    previous_prices = previous_prices or {}
     category_ids = [
         item["kategori_id"]
         for item in items
@@ -175,10 +177,10 @@ def _resolve_transaction_items(
 
         # Jika kosong, gunakan harga default kategori.
         if price is None:
-            price = category.harga_default_per_kg
+            price = previous_prices.get(category.id, category.harga_default_per_kg)
 
         # Jika keduanya tidak tersedia, tolak.
-        if price is None:
+        if price is None and category.id not in previous_prices:
             errors.append({
                 "field": f"items[{index}].harga_per_kg",
                 "message": (
@@ -380,6 +382,7 @@ def create_transaction(payload):
     """Membuat transaksi baru beserta seluruh detailnya."""
 
     data = validate_transaction_payload(payload)
+    begin_write()
 
     _validate_transaction_customer(
         data["kode_nasabah"]
@@ -446,6 +449,7 @@ def create_transaction(payload):
 def update_transaction(transaction_id, payload):
     """Memperbarui header dan seluruh detail transaksi."""
 
+    begin_write()
     transaction = db.session.execute(
         _transaction_query().where(
             Transaction.id == transaction_id
@@ -473,7 +477,8 @@ def update_transaction(transaction_id, payload):
 
     data["items"] = _resolve_transaction_items(
         data["items"],
-        allowed_inactive_category_ids=allowed_inactive_category_ids
+        allowed_inactive_category_ids=allowed_inactive_category_ids,
+        previous_prices={detail.kategori_id: detail.harga_per_kg for detail in transaction.details},
     )
 
     # Periksa ID duplikat, kecuali transaksi yang sedang diedit

@@ -16,7 +16,7 @@ function notice(data) {
     if (data.level === "menipis") {
         return {
             type: "warning",
-            text: `Sisa modal tinggal ${formatPrice(data.sisa)}, di bawah ${data.batas_menipis_persen} persen dari modal yang disiapkan.`,
+            text: `Sisa modal tinggal ${formatPrice(data.sisa)}, pada atau di bawah ${data.batas_menipis_persen} persen dari modal yang disiapkan.`,
         };
     }
     return {

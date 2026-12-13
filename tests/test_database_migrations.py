@@ -1,4 +1,4 @@
-"""Pengujian migrasi skema SQLite SIBASTA ke versi 3."""
+"""Pengujian migrasi skema SQLite SIBASTA ke versi 4."""
 
 import sqlite3
 from contextlib import closing
@@ -87,7 +87,7 @@ def create_v2_database(path):
         connection.commit()
 
 
-def test_v2_to_v3_migration_preserves_transaction_details_and_ids(tmp_path):
+def test_v2_to_v4_migration_preserves_transaction_details_and_ids(tmp_path):
     path = tmp_path / "sibasta_v2.db"
     create_v2_database(path)
 
@@ -110,10 +110,10 @@ def test_v2_to_v3_migration_preserves_transaction_details_and_ids(tmp_path):
             (12, 2, 2, 1.5, 1500, "Kertas bekas"),
         ]
 
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute(
             "SELECT value FROM schema_meta WHERE key='schema_version'"
-        ).fetchone()[0] == "3"
+        ).fetchone()[0] == "4"
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
         index_names = {
@@ -136,17 +136,38 @@ def test_v2_to_v3_migration_preserves_transaction_details_and_ids(tmp_path):
         assert next_id == 41
 
 
-def test_v3_initialization_does_not_recreate_or_downgrade_schema(tmp_path):
-    path = tmp_path / "sibasta_v3.db"
+def test_v4_initialization_does_not_recreate_or_downgrade_schema(tmp_path):
+    path = tmp_path / "sibasta_v4.db"
     initialize_database(db_file=path)
     initialize_database(db_file=path)
 
     with closing(sqlite3.connect(path)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute(
             "SELECT value FROM schema_meta WHERE key='schema_version'"
-        ).fetchone()[0] == "3"
+        ).fetchone()[0] == "4"
         assert connection.execute(
             "SELECT COUNT(*) FROM detail_transaksi"
         ).fetchone()[0] == 40
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_v3_migration_adds_unset_target_and_preserves_transactions(tmp_path):
+    path = tmp_path / "sibasta_v3.db"
+    create_v2_database(path)
+    from scripts.init_db import migrate_v2_to_v3
+
+    with closing(sqlite3.connect(path)) as connection, connection:
+        migrate_v2_to_v3(connection)
+    initialize_database(db_file=path)
+
+    with closing(sqlite3.connect(path)) as connection, connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (None,)
+        assert connection.execute("SELECT harga_per_kg FROM detail_transaksi WHERE id=10").fetchone() == (3000,)
+        connection.execute("UPDATE kategori_sampah SET target_mingguan_kg=80 WHERE id=1")
+
+    initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (80,)
+        assert connection.execute("SELECT COUNT(*) FROM transaksi").fetchone() == (2,)

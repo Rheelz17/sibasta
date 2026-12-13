@@ -3,6 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ..extensions import db
 from ..services.errors import ValidationError
+from ..services.periods import analysis_period
 from ..services.report_service import compute_report_summary
 
 bp = Blueprint("reports", __name__, url_prefix="/api/v1/reports")
@@ -36,11 +37,10 @@ def report_database_error(error):
 
 @bp.get("/summary")
 def get_report_summary():
+    if "target_kg" in request.args:
+        raise ValidationError("Laporan memakai target kategori yang tersimpan. Gunakan halaman peluang untuk simulasi.")
     data = compute_report_summary(
-        weeks=request.args.get("weeks", "all"),
-        target_kg=request.args.get("target_kg", 20),
-        start_date=request.args.get("start_date") or None,
-        end_date=request.args.get("end_date") or None,
+        period=analysis_period(request.args),
         binomial_n=request.args.get("n", 8),
         binomial_k=request.args.get("k", 6),
     )

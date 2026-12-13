@@ -18,7 +18,7 @@ def test_sample_v5_and_repeat_initialization(tmp_path):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(detail_transaksi)")}
         assert "jumlah_unit" not in columns
         assert {"berat_kg", "harga_per_kg", "catatan"}.issubset(columns)
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
         assert conn.execute("""
             SELECT MIN(tanggal), MAX(tanggal), COUNT(DISTINCT kode_nasabah), COUNT(*)
             FROM transaksi WHERE sumber='contoh'
