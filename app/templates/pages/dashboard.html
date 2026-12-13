@@ -2,7 +2,6 @@
   <div class="page-title-row">
     <div>
       <h1 class="page-title">Ringkasan bank sampah</h1>
-      <p class="page-desc">Pantau kondisi setoran dan eksplorasi rincian statistik melalui grafik interaktif.</p>
     </div>
     <div class="date-filter">
       <button type="button" class="btn btn-soft" id="dashDownloadReport"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg> Unduh laporan PDF</button>
@@ -12,16 +11,12 @@
   <div class="grid kpi-grid" id="dashboardKpis"></div>
 
   <!-- Baris 1: Grafik Tren Setoran + Pencapaian Target -->
-  <div class="grid two-col" style="margin-bottom:16px">
+  <div class="grid two-col dashboard-overview">
     <div class="card card-pad">
       <div class="card-head">
         <div>
           <h3 class="card-title">Perkembangan berat setoran</h3>
           <div class="card-sub">Klik titik pada grafik untuk melihat rincian periode</div>
-        </div>
-        <div class="radio-tabs" id="dashTrendGranularity">
-          <button type="button" class="active" data-gran="week">Mingguan</button>
-          <button type="button" data-gran="month">Bulanan</button>
         </div>
       </div>
       <div class="chart-wrap" id="dashboardTrend"></div>
@@ -30,27 +25,33 @@
 
     <div class="card card-pad">
       <div class="card-head">
-        <div>
-          <h3 class="card-title">Pencapaian target pengumpulan</h3>
-          <div class="card-sub">Berat aktual dan target per minggu kalender</div>
-        </div>
+        <h3 class="card-title">Pencapaian target</h3>
+        <button class="btn btn-soft btn-xs" id="editWeeklyTargets" type="button" disabled>Atur target</button>
       </div>
-      <label class="input-label" for="targetWeek">Minggu pencapaian</label>
-      <select class="select" id="targetWeek"></select>
+      <div class="week-navigation" role="group" aria-label="Minggu evaluasi target">
+        <button class="btn btn-xs" id="targetWeekPrevious" type="button" aria-label="Minggu sebelumnya" disabled>‹</button>
+        <strong id="targetWeekLabel" aria-live="polite">Minggu ini</strong>
+        <button class="btn btn-xs" id="targetWeekNext" type="button" aria-label="Minggu berikutnya" disabled>›</button>
+        <button class="btn btn-xs" id="targetWeekToday" type="button" disabled>Ke minggu ini</button>
+      </div>
+      <p class="small muted" id="targetWeekContext">Minggu evaluasi berdiri sendiri dari periode analisis.</p>
       <div id="dashboardTarget"></div>
     </div>
   </div>
 
-  <details class="card card-pad weekly-settings" style="margin-bottom:16px">
-    <summary>Atur target mingguan per kategori</summary>
+  <dialog class="card card-pad weekly-settings" id="weeklyTargetDialog" aria-labelledby="weeklyTargetHeading">
+    <h2 class="card-title" id="weeklyTargetHeading">Atur target mingguan</h2>
     <form id="weeklyTargetForm">
-      <p class="small muted">Kosongkan kolom untuk membatalkan target. Nilai 0 tetap merupakan target.</p>
+      <p class="small muted">Biarkan kosong bila target belum diatur. Angka 0 menetapkan target nol.</p>
       <div class="weekly-target-inputs" id="weeklyTargetInputs"></div>
       <p id="weeklyTargetTotal"></p>
-      <button class="btn btn-primary" type="submit" id="saveWeeklyTargets" disabled>Simpan target mingguan</button>
+      <div class="input-row">
+        <button class="btn btn-primary" type="submit" id="saveWeeklyTargets">Simpan</button>
+        <button class="btn" type="button" id="cancelWeeklyTargets">Batal</button>
+      </div>
       <p class="small" id="weeklyTargetStatus" role="status"></p>
     </form>
-  </details>
+  </dialog>
 
   <!-- Baris 2: Grafik Batang Komposisi Sampah Anorganik + Panel Drill-Down -->
   <div class="card card-pad" style="margin-bottom:16px">
@@ -73,19 +74,8 @@
     </div>
   </div>
 
-  <!-- Baris 3: Ringkasan Informasi Utama -->
-  <div class="card card-pad">
-    <div class="card-head">
-      <div>
-        <h3 class="card-title">Informasi utama</h3>
-        <div class="card-sub">Ringkasan otomatis berdasarkan dataset yang sedang aktif</div>
-      </div>
-      <span class="pill pill-green">Ringkasan data</span>
-    </div>
-    <div id="dashboardInsights" class="grid equal-col" style="gap:10px"></div>
-  </div>
-
-  <div class="card card-pad" style="margin-top:16px"><div class="card-head"><div><h3 class="card-title">Penyetor terbanyak</h3><div class="card-sub">Lima nasabah dengan berat setoran terbesar pada periode terpilih</div></div></div><div id="dashboardTop"></div></div>
-
-  <div class="footer-note">Catatan: hasil di atas dihitung dari dataset yang sedang aktif dan otomatis diperbarui setiap kali data ditambah, diubah, dihapus, atau diunggah.</div>
+  <details class="card card-pad dashboard-details">
+    <summary>Penyetor terbanyak</summary>
+    <div id="dashboardTop"></div>
+  </details>
 </section>

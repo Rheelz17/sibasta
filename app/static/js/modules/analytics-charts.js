@@ -15,6 +15,12 @@ function barKey(key) {
     return `class="bar-clickable" data-bar-key="${esc(key)}"`;
 }
 
+function axisLabels(xTitle, yTitle) {
+    return xTitle && yTitle ? `<div class="chart-axis-labels">
+        <span>Sumbu X · ${esc(xTitle)}</span><span>Sumbu Y · ${esc(yTitle)}</span>
+        </div>` : "";
+}
+
 function svgLineChart(data,{xTitle="Minggu",W=680,H=230,color='#19734d',target=null,clickable=false,selectedKey=null,compact=false}={}){
   if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
   const L=compact?40:64,R=compact?19:26,T=compact?13:17,B=compact?30:51,iw=W-L-R,ih=H-T-B;
@@ -42,21 +48,23 @@ function svgLineChart(data,{xTitle="Minggu",W=680,H=230,color='#19734d',target=n
   let labels=data.map((d,i)=>i % stride === 0 ?`<text x="${x(i)}" y="${H-(compact?16:28)}" text-anchor="middle" font-size="${compact?8.5:10}" fill="#77847c">${esc(d.short||d.label)}</text>` : "").join("");
   let tgt=target!==null?`<line x1="${L}" y1="${y(target)}" x2="${W-R}" y2="${y(target)}" stroke="#d69b35" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${W-R}" y="${y(target)-6}" text-anchor="end" font-size="10" fill="#a8781f">Target ${num(target,0)} kg</text>`:'';
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik garis berat setoran per ${esc(xTitle.toLowerCase())}">
-      <text x="${L + iw / 2}" y="${H-5}" text-anchor="middle" font-size="${compact?8:11}">${esc(xTitle)}</text>
-      <text transform="translate(${compact?8:14} ${T+ih/2}) rotate(-90)" text-anchor="middle" font-size="${compact?8:11}">${compact?"Berat (kg)":"Berat setoran (kg)"}</text>${grid}${tgt}<path d="${area}" fill="${color}" opacity=".09"/><path d="${path}" fill="none" stroke="${color}" stroke-width="${compact?2.2:3}" stroke-linecap="round" stroke-linejoin="round"/>${pts}${labels}</svg>`;
+      <text class="chart-axis-title" x="${L + iw / 2}" y="${H-5}" text-anchor="middle" font-size="${compact?8:11}">${esc(xTitle)}</text>
+      <text class="chart-axis-title" transform="translate(${compact?8:14} ${T+ih/2}) rotate(-90)" text-anchor="middle" font-size="${compact?8:11}">${compact?"Berat (kg)":"Berat setoran (kg)"}</text>${grid}${tgt}<path d="${area}" fill="${color}" opacity=".09"/><path d="${path}" fill="none" stroke="${color}" stroke-width="${compact?2.2:3}" stroke-linecap="round" stroke-linejoin="round"/>${pts}${labels}</svg>${axisLabels(xTitle, "Berat setoran (kg)")}`;
 }
 
-export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,clickable=false,selectedKey=null,unit='',description='Grafik batang',xTitle='',yTitle=''}={}){
+export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,clickable=false,selectedKey=null,unit='',integerTicks=false,description='Grafik batang',xTitle='',yTitle=''}={}){
   if(!data.length)return '<div class="empty-chart">Belum ada data untuk ditampilkan.</div>';
   const hasX = !horizontal && !!xTitle;
   const hasY = !horizontal && !!yTitle;
   const W=680,H=horizontal?Math.max(140, data.length * 26 + 48):230+(hasX?18:0),L=horizontal?158:(hasY?64:45),R=18,T=14,B=horizontal?31:(hasX?58:40),iw=W-L-R,ih=H-T-B;
-  const max=Math.max(1,data.reduce((m, d) => Math.max(m, d.value), 0),target||0)*1.16;
+  const peak = Math.max(1, data.reduce((m, d) => Math.max(m, d.value), 0), target || 0);
+  const steps = integerTicks ? Math.min(peak, 4) : 4;
+  const max = integerTicks ? Math.ceil(peak / steps) * steps : peak * 1.16;
   let out='';
   if(horizontal){
     const rowH=ih/data.length;
-    out+=`<text x="${L-10}" y="11" text-anchor="end" font-size="11">Kategori</text>
-      <text x="${L+iw/2}" y="${H-6}" text-anchor="middle" font-size="11">${esc(xTitle || unit)}</text>`;
+    out+=`<text class="chart-axis-title" x="${L-10}" y="11" text-anchor="end" font-size="11">Kategori</text>
+      <text class="chart-axis-title" x="${L+iw/2}" y="${H-6}" text-anchor="middle" font-size="11">${esc(xTitle || unit)}</text>`;
     data.forEach((d,i)=>{
       const k = d.key || d.label;
       const isSel = clickable && selectedKey && k === selectedKey;
@@ -68,8 +76,8 @@ export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,c
     });
   }else{
     const n=data.length,step=iw/n,bw=Math.min(48,step*.56),stride=Math.max(1,Math.ceil(n/8));
-    for(let i=0;i<=4;i++){
-      const v=max*i/4,yy=T+ih-v/max*ih;
+    for(let i=0;i<=steps;i++){
+      const v=max*i/steps,yy=T+ih-v/max*ih;
       out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#edf1ee"/><text x="${L-8}" y="${yy+3}" text-anchor="end" font-size="10" fill="#8a978f">${num(v, max < 5 ? 1 : 0)}</text>`;
     }
     if(target!==null){
@@ -91,13 +99,13 @@ export function svgBarChart(data,{color='#348bca',horizontal=false,target=null,c
         </g>`;
     });
     if(hasY){
-      out+=`<text transform="translate(16 ${T + ih / 2}) rotate(-90)" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(yTitle)}</text>`;
+      out+=`<text class="chart-axis-title" transform="translate(16 ${T + ih / 2}) rotate(-90)" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(yTitle)}</text>`;
     }
     if(hasX){
-      out+=`<text x="${L + iw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(xTitle)}</text>`;
+      out+=`<text class="chart-axis-title" x="${L + iw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="650" fill="#5c6b63">${esc(xTitle)}</text>`;
     }
   }
-  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(description)}">${out}</svg>`;
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(description)}">${out}</svg>${axisLabels(xTitle, horizontal ? "Kategori" : yTitle)}`;
 }
 
 function axisShortLabel(label) {

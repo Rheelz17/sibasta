@@ -376,3 +376,35 @@ html,body{overflow-x:clip}
 .weekly-target-inputs input{width:100%;min-width:0}
 .weekly-progress{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid var(--line)}
 .weekly-progress .comp-track{margin:2px 0}
+
+#dashTrendGranularity[hidden]{display:none}
+.dashboard-overview{align-items:start;margin-bottom:16px}
+.dashboard-details summary,.analysis-details summary{cursor:pointer;font-weight:650}
+.week-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.week-navigation button{min-width:30px}
+.target-total{font-size:1.35rem;font-weight:750;margin:.5rem 0 .3rem}
+.target-context{margin:.35rem 0}
+.target-category{display:grid;gap:4px;padding:5px 0}
+.target-category-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.target-category-line strong{overflow-wrap:anywhere}
+.target-category-value{white-space:nowrap;text-align:right}
+.target-status{font-size:.75rem;font-weight:650;color:var(--muted)}
+.target-status.met{color:var(--green)}
+.target-status.not-met{color:#805200}
+.target-progress{height:6px;background:#e7ece9}
+.target-progress.met .comp-fill{background:var(--green)}
+.target-progress.not-met .comp-fill{background:#c98416}
+.target-progress.unset .comp-fill{background:#858e88}
+.weekly-settings{width:min(590px,calc(100% - 28px));max-height:85vh;overflow:auto}
+.weekly-settings::backdrop{background:#16251c66}
+.probability-value{font-size:2rem;font-weight:750;color:var(--green);margin:.3rem 0}
+.probability-facts{display:grid;gap:4px}
+.probability-facts p{margin:0}
+.chart-axis-labels{display:none;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted)}
+
+
+@media (max-width: 600px) {
+  .chart-axis-labels{display:flex}
+  .chart-axis-title{display:none}
+  .target-category-value{white-space:normal}
+}

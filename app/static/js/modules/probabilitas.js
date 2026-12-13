@@ -1,6 +1,6 @@
 import {getProbability} from "../api.js";
 import {svgBarChart, table, number} from "./analytics-charts.js";
-import {$, escapeHtml as esc, formatPrice} from "./data-state.js";
+import {$, escapeHtml as esc, formatDate, formatDateRange, formatPrice} from "./data-state.js";
 import {chance, jointProbabilityText, probabilityNote, probabilityTable, targetKg} from "./weekly-targets.js";
 
 const resultIds = ["probResult", "probChart", "probCategoryBreakdown", "conditionalResult", "binomialResult", "probComposition"];
@@ -11,8 +11,9 @@ let simulationRevision = 0;
 
 function renderWeeklyChart(data) {
     return svgBarChart(data.weekly_series.map(week => ({
-        label: week.label, short: week.short_label, value: week.weight_kg,
-        color: week.met_target === null ? "#7d9fce" : week.met_target ? "#2e9365" : "#d7a348",
+        label: formatDateRange(week.key, week.week_end),
+        short: formatDate(week.key, {day: "numeric", month: "short"}), value: week.weight_kg,
+        color: week.met_target === null ? "#858e88" : week.met_target ? "#2e9365" : "#d7a348",
     })), {target: data.target_kg, unit: "kg", description: "Berat aktual per minggu lengkap",
           xTitle: "Minggu (tanggal mulai)", yTitle: "Berat setoran (kg)"});
 }
@@ -48,6 +49,7 @@ async function refresh() {
     ++simulationRevision;
     $("probSimulationResult").textContent = "";
     $("probObservationNote").textContent = "";
+    $("probMethodology").textContent = "";
     resultIds.forEach(key => { $(key).textContent = "Memuat data…"; });
     try {
         const {target_achievement: data, conditional_probability: conditional,
@@ -55,11 +57,27 @@ async function refresh() {
             period: currentPeriod(), ...binomialParams(),
         });
         if (id !== revision) return;
-        $("probResult").innerHTML = `<p><strong>Target operasional total</strong> ${targetKg(data.target_kg)} per minggu
-            (${data.settings.configured_count}/${data.settings.category_count} kategori diatur)</p>
-            <p>${esc(totalInterpretation(data))}</p><p>${esc(jointProbabilityText(data))}</p>`;
+        const totalCount = data.weeks_observed
+            ? `<p>${data.weeks_met} dari ${data.weeks_observed} minggu mencapai target.</p>
+               <p>${data.weeks_not_met} minggu belum mencapai target.</p>`
+            : `<p>${esc(totalInterpretation(data))}</p>`;
+        $("probResult").innerHTML = `
+            <section class="card card-pad probability-facts">
+                <h2 class="card-title">Peluang pencapaian target total</h2>
+                <div class="probability-value">${chance(data.empirical_probability)}</div>
+                <p>Target: ${targetKg(data.target_kg)} per minggu</p>
+                ${totalCount}
+            </section>
+            <section class="card card-pad probability-facts">
+                <h2 class="card-title">Peluang seluruh kategori tercapai</h2>
+                <div class="probability-value">${chance(data.joint.empirical_probability)}</div>
+                <p>${esc(jointProbabilityText(data))}</p>
+            </section>`;
         $("probChart").innerHTML = renderWeeklyChart(data);
-        $("probObservationNote").textContent = probabilityNote(data);
+        $("probObservationNote").textContent = data.observation_start
+            ? `Minggu lengkap: ${formatDateRange(data.observation_start, data.observation_end)}.`
+            : "Belum ada minggu lengkap.";
+        $("probMethodology").textContent = probabilityNote(data);
         $("probCategoryBreakdown").innerHTML = probabilityTable(data);
         $("probComposition").innerHTML = table(["Kategori", "Berat", "Kontribusi berat", "Nilai tercatat"],
             composition.map(row => [row.nama, targetKg(row.total_berat_kg),
@@ -102,12 +120,6 @@ export function initProbabilitas() {
     for (const id of ["binomN", "binomK", "globalPeriod"]) {
         $(id).addEventListener("change", () => { if (isActive()) refresh(); });
     }
-    const toggle = $("probFormulaToggle");
-    toggle.addEventListener("click", () => {
-        const open = $("probFormula").classList.toggle("open");
-        toggle.setAttribute("aria-expanded", String(open));
-        toggle.textContent = open ? "Sembunyikan rumus probabilitas empiris" : "Lihat rumus probabilitas empiris";
-    });
     window.addEventListener("sibasta:navigate", event => { if (event.detail === "probability") refresh(); });
     window.addEventListener("sibasta:data-changed", () => { if (isActive()) refresh(); });
 }

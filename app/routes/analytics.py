@@ -9,7 +9,9 @@ from ..services.probability_service import (
 )
 from ..services.errors import ValidationError
 from ..services.periods import analysis_period, date_bounds
-from ..services.targets import active_targets, settings, target_value, update_targets, weekly_evaluation
+from ..services.targets import (
+    active_targets, actual_achievement, settings, target_value, update_targets, weekly_evaluation,
+)
 
 bp = Blueprint("analytics", __name__, url_prefix="/api/v1")
 
@@ -48,7 +50,8 @@ def database_error(error):
 def dashboard():
     period = analysis_period(request.args)
     data = analytics.dashboard(dataset(period))
-    data["target_achievement"] = weekly_evaluation(**date_bounds(period))
+    if option("include_targets", ("1", "0")) == "1":
+        data["target_achievement"] = weekly_evaluation(**date_bounds(period))
     data["filters"] = period
     return jsonify(success=True, data=data)
 
@@ -72,6 +75,11 @@ def evaluation(period=None):
 @bp.get("/weekly-targets")
 def get_weekly_targets():
     return jsonify(success=True, data=settings(active_targets()))
+
+
+@bp.get("/weekly-targets/achievement")
+def get_actual_achievement():
+    return jsonify(success=True, data=actual_achievement(request.args.get("week_start")))
 
 
 @bp.put("/weekly-targets")

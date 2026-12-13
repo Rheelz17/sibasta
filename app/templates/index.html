@@ -15,13 +15,16 @@
 
         <div class="content">
             <div class="input-row analysis-period" id="analysisPeriodBar">
+                <div class="radio-tabs" id="dashTrendGranularity" role="group" aria-label="Pengelompokan grafik">
+                    <button type="button" class="active" data-gran="week" aria-pressed="true">Mingguan</button>
+                    <button type="button" data-gran="month" aria-pressed="false">Bulanan</button>
+                </div>
                 <label class="input-label" for="globalPeriod">Periode analisis</label>
                 <select class="select" id="globalPeriod">
-                    {% for key, (_, label) in analysis_periods.items() %}
-                    <option value="{{ key }}">{{ label }}</option>
+                    {% for key, (granularity, _, _, label) in analysis_periods.items() %}
+                    <option value="{{ key }}" data-gran="{{ granularity }}" {% if key == "12w" %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
-                <span class="small muted">Filter bulan mencakup bulan berjalan hingga hari ini. Berlaku di semua halaman analisis.</span>
             </div>
             {% include "pages/dashboard.html" %}
             {% include "pages/data_setoran.html" %}

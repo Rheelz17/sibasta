@@ -171,3 +171,67 @@ def test_v3_migration_adds_unset_target_and_preserves_transactions(tmp_path):
     with closing(sqlite3.connect(path)) as connection:
         assert connection.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (80,)
         assert connection.execute("SELECT COUNT(*) FROM transaksi").fetchone() == (2,)
+
+
+def test_unversioned_migration_preserves_archive_with_and_without_manual_target(tmp_path):
+    from scripts.init_db import migrate_v2_to_v3
+
+    for manual_target in (False, True):
+        path = tmp_path / f"archive-{manual_target}.db"
+        create_v2_database(path)
+        with closing(sqlite3.connect(path)) as db, db:
+            migrate_v2_to_v3(db)
+            db.execute("PRAGMA user_version = 0")
+            db.execute("DELETE FROM schema_meta WHERE key='contoh_v5'")
+            db.execute("INSERT INTO schema_meta VALUES ('modal_rupiah', '234567')")
+            if manual_target:
+                db.execute("""
+                    ALTER TABLE kategori_sampah ADD COLUMN target_mingguan_kg NUMERIC
+                    CHECK (target_mingguan_kg BETWEEN 0 AND 1000000000)
+                """)
+                db.execute("UPDATE kategori_sampah SET target_mingguan_kg=104.5 WHERE id=1")
+            records = db.execute("SELECT * FROM detail_transaksi ORDER BY id").fetchall()
+
+        initialize_database(db_file=path)
+        initialize_database(db_file=path)
+
+        with closing(sqlite3.connect(path)) as db:
+            assert db.execute("PRAGMA user_version").fetchone() == (4,)
+            assert db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone() == ("4",)
+            assert db.execute("SELECT value FROM schema_meta WHERE key='modal_rupiah'").fetchone() == ("234567",)
+            assert db.execute("SELECT * FROM detail_transaksi ORDER BY id").fetchall() == records
+            assert db.execute("SELECT COUNT(*) FROM nasabah").fetchone() == (1,)
+            assert db.execute("SELECT COUNT(*) FROM transaksi").fetchone() == (2,)
+            assert db.execute("SELECT COUNT(*) FROM kategori_sampah").fetchone() == (2,)
+            expected = 104.5 if manual_target else None
+            assert db.execute("SELECT target_mingguan_kg FROM kategori_sampah WHERE id=1").fetchone() == (expected,)
+
+
+def test_unrecognized_version_zero_and_failed_migration_leave_data_intact(tmp_path):
+    import pytest
+
+    path = tmp_path / "unknown.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE kategori_sampah(id INTEGER PRIMARY KEY, nama TEXT)")
+        db.execute("INSERT INTO kategori_sampah VALUES (1, 'Arsip')")
+    with pytest.raises(ValueError, match="tidak dapat dikenali.*kategori_sampah"):
+        initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (0,)
+        assert db.execute("SELECT * FROM kategori_sampah").fetchall() == [(1, "Arsip")]
+
+    from scripts.init_db import migrate_v2_to_v3
+
+    path = tmp_path / "orphan.db"
+    create_v2_database(path)
+    with closing(sqlite3.connect(path)) as db, db:
+        migrate_v2_to_v3(db)
+        db.execute("PRAGMA user_version = 0")
+        db.execute("UPDATE detail_transaksi SET kategori_id=123 WHERE id=10")
+    with pytest.raises(RuntimeError, match="Foreign key"):
+        initialize_database(db_file=path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (0,)
+        assert db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone() == ("3",)
+        assert "target_mingguan_kg" not in {row[1] for row in db.execute("PRAGMA table_info(kategori_sampah)")}
+        assert db.execute("SELECT kategori_id FROM detail_transaksi WHERE id=10").fetchone() == (123,)

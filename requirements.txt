@@ -6,3 +6,4 @@ numpy
 python-dotenv
 pytest
 openpyxl>=3.1,<4
+tzdata

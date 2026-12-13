@@ -211,6 +211,10 @@ export async function getProbability(params = {}) {
     return (await request(`/analytics/probability${buildQuery(params)}`)).data;
 }
 
+export async function getActualAchievement(weekStart) {
+    return (await request(`/weekly-targets/achievement${buildQuery({week_start: weekStart})}`)).data;
+}
+
 export async function saveWeeklyTargets(targets) {
     return (await request("/weekly-targets", {
         method: "PUT", body: JSON.stringify({targets}),

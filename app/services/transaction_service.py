@@ -116,6 +116,7 @@ def _resolve_transaction_items(
     items,
     allowed_inactive_category_ids=None,
     previous_prices=None,
+    allow_unpriced=False,
 ):
     """
     Memvalidasi kategori dan menentukan harga per kg.
@@ -179,8 +180,8 @@ def _resolve_transaction_items(
         if price is None:
             price = previous_prices.get(category.id, category.harga_default_per_kg)
 
-        # Jika keduanya tidak tersedia, tolak.
-        if price is None and category.id not in previous_prices:
+        # Pencatatan manual memerlukan harga. Impor dapat menyimpan harga yang belum diketahui.
+        if price is None and not allow_unpriced and category.id not in previous_prices:
             errors.append({
                 "field": f"items[{index}].harga_per_kg",
                 "message": (
