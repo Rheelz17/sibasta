@@ -9,17 +9,22 @@ const num = (value, digits = 2) =>
 const kg = (value) =>
     value === null || value === undefined ? "—" : `${num(value, 2)} kg`;
 
+function histogramInterval(bin) {
+    const lower = num(bin.lower, 3);
+    return lower === num(bin.upper, 3) ? `${lower} kg` : `${lower}–${num(bin.upper, 3)} kg`;
+}
+
 export function renderHistogramSvg(bins, unit) {
     const axes = {
-        weekly: ["Interval berat mingguan (kg)", "Frekuensi minggu"],
-        transaction: ["Interval berat transaksi (kg)", "Frekuensi transaksi"],
-        item: ["Interval berat rincian (kg)", "Frekuensi rincian"],
+        weekly: ["Interval berat setoran mingguan (kg)", "Frekuensi minggu"],
+        transaction: ["Interval berat per transaksi (kg)", "Frekuensi transaksi"],
+        item: ["Interval berat per rincian setoran (kg)", "Frekuensi rincian setoran"],
     };
     const [xTitle, yTitle] = axes[unit] || ["Berat (kg)", "Jumlah observasi"];
     return svgBarChart((bins || []).map(bin => ({
-        label: bin.label, short: bin.short, value: bin.count, color: "#68a982"
+        label: histogramInterval(bin), short: num(bin.lower, 3), value: bin.count, color: "#68a982"
     })), {
-        unit: "observasi",
+        unit: "observasi", integerTicks: true,
         description: `Histogram distribusi berat. Sumbu datar ${xTitle}. Sumbu tegak ${yTitle}.`,
         xTitle,
         yTitle,
@@ -118,9 +123,9 @@ async function refreshStatistik() {
 
     $("statsHistogram").innerHTML = renderHistogramSvg(data.histogram, unit);
     $("statsFrequencyTable").innerHTML = table(["Interval berat (kg)", `Frekuensi per ${data.unit_label}`],
-        data.histogram.map(bin => [bin.label, bin.count]));
+        data.histogram.map(bin => [histogramInterval(bin), bin.count]));
     const scope = unit === "weekly" ? " Observasi mingguan mencakup minggu dengan setoran di dalam filter." : "";
-    $("statsInsight").textContent = `${data.interpretation} ${data.mode_info} ${data.note}${scope}`;
+    $("statsInsight").textContent = `${data.interpretation}${scope}`;
 }
 
 export function initStatistik() {

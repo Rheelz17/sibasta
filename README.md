@@ -27,7 +27,7 @@ Pencatatan setoran sampah anorganik di tingkat RW menghasilkan data historis yan
 - Menampilkan pencapaian berat mingguan dari target tersimpan per jenis sampah aktif.
 - Menampilkan komposisi sampah anorganik berdasarkan berat atau frekuensi rincian setoran.
 - Menyajikan informasi utama dan daftar nasabah dengan berat setoran terbesar.
-- Menyediakan filter kalender bersama: semua periode, bulan ini, 3, 6, atau 12 bulan terakhir, dengan pengelompokan grafik mingguan atau bulanan.
+- Menyediakan filter kalender bersama. Pilihan Dashboard mengikuti mode Mingguan atau Bulanan dan rentangnya dibawa ke halaman analisis lain.
 
 ### 2. Data Setoran
 
@@ -170,9 +170,9 @@ Pengujian menggunakan database sementara dan tidak ditujukan untuk mengubah data
 
 1. Jalankan aplikasi dan buka `http://127.0.0.1:5000`.
 2. Halaman Dashboard menampilkan ringkasan data setoran.
-3. Pilih cakupan periode melalui filter pada dashboard.
-4. Buka **Atur target mingguan per kategori**, isi kilogram per kategori, lalu klik **Simpan target mingguan**. Kolom kosong berarti target belum diatur. Angka 0 tersimpan sebagai target nol.
-5. Pilih minggu berjalan, minggu sebelumnya, atau minggu historis pada **Minggu pencapaian**. Perubahan filter atau granularitas grafik tidak mengubah satuan target mingguan.
+3. Pilih **Mingguan** atau **Bulanan** di Dashboard, lalu pilih **Periode analisis**. Awalnya Dashboard menampilkan 12 minggu terakhir.
+4. Pilih **Atur target**, isi kilogram per kategori, lalu klik **Simpan**. Kolom kosong berarti target belum diatur. Angka 0 tersimpan sebagai target nol.
+5. Gunakan panah pada kartu **Pencapaian target** untuk memeriksa minggu lain. Minggu evaluasi tersendiri dari cakupan filter analisis.
 5. Pilih grafik atau kategori untuk melihat rincian yang tersedia.
 
 ### 2. Mencatat transaksi setoran
@@ -198,7 +198,7 @@ Satu transaksi dapat memiliki beberapa rincian jenis sampah. Rincian-rincian ter
 3. Isi data pada sheet **Setoran** mulai baris kedua.
 4. Satu baris mewakili satu rincian jenis sampah dalam suatu transaksi. Gunakan ID Transaksi yang sama jika satu transaksi memiliki beberapa jenis sampah.
 5. Isi kolom wajib: **Tanggal**, **ID Transaksi**, **Kode Nasabah**, **Jenis Sampah**, dan **Berat (kg)**.
-6. Kolom **Nama Nasabah**, **Harga per kg (Rp)**, dan **Catatan** bersifat opsional. Nama nasabah digunakan ketika kode nasabah belum terdaftar. Jika harga per kg dikosongkan, aplikasi menggunakan harga default kategori.
+6. Kolom **Nama Nasabah**, **Harga per kg (Rp)**, dan **Catatan** bersifat opsional. Nama nasabah digunakan ketika kode nasabah belum terdaftar. Harga kosong memakai harga default kategori jika tersedia. Tanpa harga default, nilai rupiah tetap tidak tersedia. Isi 0 jika setoran memang tidak dibayar.
 7. Unggah file `.xlsx`, periksa preview dan hasil validasi, lalu pilih mode impor:
    - **Ganti seluruh data saat ini** untuk mengganti data setoran yang tersimpan.
    - **Tambahkan ke data saat ini** untuk menambahkan data baru ke data yang sudah ada.
@@ -235,7 +235,7 @@ Gunakan tombol **Ekspor Excel** pada halaman Data Setoran atau tombol **Ekspor C
 - Peluang empiris memakai minggu kalender Senin–Minggu yang lengkap dalam rentang minggu setoran pertama hingga terakhir. Jeda di dalam rentang itu dihitung sebagai nol. Minggu yang terpotong filter dan minggu berjalan dikeluarkan.
 - Analisis arsip memakai target kategori aktif yang berlaku saat ini. Sistem belum menyimpan riwayat target. Peluang historis tidak menjamin pencapaian mendatang.
 - Target total menjumlahkan target aktif yang terisi dan dibandingkan dengan berat semua setoran. Peluang seluruh kategori tersedia setelah setiap kategori aktif memiliki target.
-- Statistik deskriptif mingguan merangkum observasi dengan setoran dalam filter. Pilihan beberapa bulan mencakup bulan berjalan hingga hari ini menurut tanggal lokal server.
+- Statistik deskriptif mingguan merangkum observasi dengan setoran dalam filter. Pilihan beberapa minggu atau bulan mencakup periode berjalan hingga hari ini dalam zona waktu Asia/Jakarta.
 - Simulasi binomial menggunakan peluang historis sebagai parameter `p` dan asumsi peluang sukses yang tetap pada setiap percobaan. Hasilnya merupakan ilustrasi, bukan prediksi operasional.
 - Korelasi Pearson menggambarkan hubungan linear antara jumlah nasabah aktif dan berat setoran mingguan; korelasi tidak dengan sendirinya menunjukkan hubungan sebab-akibat.
 - Metode lanjutan seperti interval kepercayaan, uji hipotesis, dan regresi disebut pada dokumen konsep *Probstat*, tetapi belum menjadi fitur analisis aktif pada repository ini.

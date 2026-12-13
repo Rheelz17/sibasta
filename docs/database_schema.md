@@ -121,7 +121,7 @@ Skema SQL awal berada di `database/schema.sql`. Untuk membuat file database pert
 python scripts/init_db.py
 ```
 
-Skrip membuat `instance/sibasta.db` atau memigrasikan database v1–v3 beserta riwayatnya ke v4. Data contoh v5 dimuat satu kali. Opsi `--reset` menghapus database lama dan membuat ulang.
+Skrip membuat `instance/sibasta.db` atau memigrasikan skema yang dikenali ke v4, termasuk database lama dengan `user_version = 0`. Data contoh dimuat saat membuat database baru. Migrasi mempertahankan target yang sudah disimpan. Opsi `--reset` menghapus database lama dan membuat ulang.
 
 ## 8. Kesepakatan teknis penting
 

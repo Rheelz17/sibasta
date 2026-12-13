@@ -76,7 +76,8 @@ def update_targets(payload):
 
 
 def achievement(weight, target, period_status):
-    met = None if target is None or weight is None else weight >= target
+    comparable = target is not None and weight is not None and period_status != "partial"
+    met = weight >= target if comparable else None
     if weight is None:
         status = "unavailable"
     elif target is None:
@@ -91,7 +92,7 @@ def achievement(weight, target, period_status):
         status = "not_met"
     return {
         "weight_kg": weight, "target_kg": target, "met_target": met, "status": status,
-        "percent": round(100 * weight / target, 4) if weight is not None and target else None,
+        "percent": round(100 * weight / target, 4) if comparable and target else None,
         "difference_kg": round(weight - target, 6) if met is not None else None,
     }
 
@@ -104,12 +105,12 @@ def frequency(values, evaluable=True):
             "empirical_probability": p, "complement_probability": 1 - p if p is not None else None}
 
 
-def weekly_evaluation(start_date=None, end_date=None, simulation_target=None):
+def weekly_evaluation(start_date=None, end_date=None, simulation_target=None, *, actual_week=None, current=None):
     """Hitung pencapaian dan peluang dari bobot mingguan yang sama."""
     begin_read()
     config = settings(active_targets())
     target = config["total_target_kg"] if simulation_target is None else simulation_target
-    current = periods.today()
+    current = current or periods.today()
     current_week = periods.monday(current)
     previous_week = current_week - WEEK
     start = date.fromisoformat(start_date) if start_date else date.min
@@ -131,6 +132,8 @@ def weekly_evaluation(start_date=None, end_date=None, simulation_target=None):
             history.add(day)
             day += WEEK
     keys.update(history)
+    if actual_week is not None:
+        keys.add(actual_week)
 
     weights = defaultdict(dict)
     counts = {}
@@ -154,8 +157,8 @@ def weekly_evaluation(start_date=None, end_date=None, simulation_target=None):
         weight_by_id = weights[key]
         known = day in history or (day == current_week and first_week is not None)
         period_status = (
-            "ongoing" if day == current_week else "unavailable" if not known else
-            "partial" if day < start or sunday > end else "complete"
+            "partial" if day < start or end < min(sunday, current) else
+            "ongoing" if day == current_week else "complete" if known else "unavailable"
         )
         category_rows = [
             {**c, **achievement(weight_by_id.get(c["category_id"], 0.0) if known else None,
@@ -168,7 +171,7 @@ def weekly_evaluation(start_date=None, end_date=None, simulation_target=None):
             **total, "key": key, "week_start": key, "week_end": sunday.isoformat(),
             "label": f"{key} – {sunday.isoformat()}", "short_label": day.strftime("%d/%m"),
             "period_status": period_status, "categories": category_rows,
-            "all_categories_met": all(c["met_target"] for c in category_rows) if all_configured and known else None,
+            "all_categories_met": all(c["met_target"] for c in category_rows) if all_configured and known and period_status != "partial" else None,
             "total_weight_kg": total["weight_kg"], "active_customers": customer_count,
             "transaction_count": tx_count,
         }
@@ -185,11 +188,36 @@ def weekly_evaluation(start_date=None, end_date=None, simulation_target=None):
             for index, c in enumerate(config["categories"])
         ],
         "joint": frequency([row["all_categories_met"] for row in evaluated], all_configured),
-        "weekly_series": [{key: row[key] for key in ("key", "label", "short_label", "weight_kg",
+        "weekly_series": [{key: row[key] for key in ("key", "week_end", "label", "short_label", "weight_kg",
                           "target_kg", "met_target", "active_customers")} for row in evaluated],
         "weekly_recap": rows,
         "observation_start": evaluated[0]["week_start"] if evaluated else None,
         "observation_end": evaluated[-1]["week_end"] if evaluated else None,
         "observation_note": OBSERVATION_NOTE,
         "current_week": current_week.isoformat(), "previous_week": previous_week.isoformat(),
+        "earliest_week": min(first_week or previous_week, previous_week).isoformat(),
+    }
+
+
+
+def actual_achievement(raw_week):
+    """Evaluasi satu minggu utuh tanpa menerapkan filter historis."""
+    current = periods.today()
+    this_week = periods.monday(current)
+    try:
+        day = this_week if raw_week is None else date.fromisoformat(raw_week)
+        if raw_week is not None and day.isoformat() != raw_week:
+            raise ValueError
+    except ValueError as error:
+        raise ValidationError("Tanggal mulai minggu harus berformat YYYY-MM-DD.") from error
+    if day.year < 1999 or day.weekday() != 0 or day > this_week:
+        raise ValidationError("Pilih tanggal Senin pada minggu ini atau sebelumnya.")
+
+    result = weekly_evaluation(
+        start_date=day.isoformat(), end_date=(day + timedelta(days=6)).isoformat(),
+        actual_week=day, current=current,
+    )
+    return {
+        "week": result["weekly_recap"][0], "settings": result["settings"],
+        "current_week": result["current_week"], "earliest_week": result["earliest_week"],
     }

@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, jsonify, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..extensions import db
+from ..services.jakarta_time import JAKARTA
 from ..services.errors import ApiError, ValidationError
 from ..services.csv_service import (
     create_transactions_template_excel,
@@ -159,7 +160,7 @@ def export_excel():
 
         filename = (
             "sibasta_export_"
-            + datetime.now().strftime("%Y%m%d_%H%M%S")
+            + datetime.now(JAKARTA).strftime("%Y%m%d_%H%M%S")
             + ".xlsx"
         )
 

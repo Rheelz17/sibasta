@@ -55,6 +55,8 @@ def main() -> None:
         _data("data", "data"),
         "--add-data",
         _data("database", "database"),
+        "--collect-data",
+        "tzdata",
         "--hidden-import",
         "scripts.init_db",
         "--hidden-import",

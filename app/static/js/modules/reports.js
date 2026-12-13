@@ -1,5 +1,5 @@
 import { getReportSummary } from "../api.js";
-import {escapeHtml} from "./data-state.js";
+import {escapeHtml, formatDate, formatDateRange, localDateString} from "./data-state.js";
 import {renderHistogramSvg} from "./statistik.js";
 import {chance, jointProbabilityText, periodStatus, percent as achievementPercent,
     probabilityNote, probabilityTable, targetKg, targetStatus} from "./weekly-targets.js";
@@ -25,31 +25,8 @@ const currency = (value) =>
         ? "Tidak tersedia"
         : `Rp ${number(value, 0)}`;
 
-function formatDate(value) {
-    if (!value) return "—";
-    const date = new Date(`${value}T00:00:00`);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-    }).format(date);
-}
-
-function formatDateRange(metadata) {
-    const start = metadata?.data_start_date;
-    const end = metadata?.data_end_date;
-    if (!start && !end) return "—";
-    if (start === end) return formatDate(start);
-    return `${formatDate(start)} – ${formatDate(end)}`;
-}
-
 function todayLabel() {
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-    }).format(new Date());
+    return formatDate(localDateString());
 }
 
 function reportParameters() {
@@ -86,8 +63,8 @@ function renderReport(data) {
     const target = data.target_achievement || {};
     const conditional = data.conditional_probability || {};
     const binomial = data.binomial_probability || {};
-    const dateRange = formatDateRange(data.metadata);
-    const filterDates = formatDateRange({data_start_date: data.filters.start_date, data_end_date: data.filters.end_date});
+    const dateRange = formatDateRange(data.metadata.data_start_date, data.metadata.data_end_date);
+    const filterDates = formatDateRange(data.filters.start_date, data.filters.end_date);
     const hasData = Number(summary.detail_count || 0) > 0;
     const priceCoverage = `${number(summary.priced_detail_count || 0, 0)} dari ${number(summary.detail_count || 0, 0)} rincian memiliki harga`;
 
@@ -118,10 +95,10 @@ function renderReport(data) {
         const joint = week.all_categories_met == null ? "Belum dapat dinilai" :
             week.all_categories_met ? "Tercapai" : "Belum tercapai";
         const cells = achievementCells(week);
-        return [week.label, ...cells.slice(0, -1), cells.at(-1) + context, joint];
+        return [formatDateRange(week.week_start, week.week_end), ...cells.slice(0, -1), cells.at(-1) + context, joint];
     }));
     const weeklyCategories = renderRows(data.weekly_recap.flatMap(week => week.categories.map(row => [
-        week.label, row.name, ...achievementCells(row),
+        formatDateRange(week.week_start, week.week_end), row.name, ...achievementCells(row),
     ])));
     const configuredRows = renderRows(target.settings.categories.map(row => [
         row.name, row.target_kg == null ? "Belum diatur" : targetKg(row.target_kg),
@@ -211,7 +188,7 @@ function renderReport(data) {
         <h3>4. Target dan pencapaian mingguan</h3>
         <p class="report-note">${escapeHtml(target.settings.reference_note)}
             Target terisi pada ${target.settings.configured_count} dari ${target.settings.category_count} kategori aktif.
-            Selisih positif menunjukkan kelebihan. Persentase untuk target nol tidak terdefinisi.</p>
+            Minggu terpotong menampilkan berat dalam filter. Capaian tidak dinilai untuk potongan minggu. Persentase target nol tidak terdefinisi.</p>
         ${renderTable(["Kategori aktif", "Target mingguan"], configuredRows)}
         ${renderTable(["Minggu", "Berat", "Target total", "%", "Selisih", "Status total", "Seluruh kategori"],
             weeklyRows, "Data pencapaian mingguan belum tersedia.")}
@@ -231,7 +208,7 @@ function renderReport(data) {
             ${metricCard("Target per minggu", kg(target.target_kg), "Jumlah target kategori aktif yang terisi")}
             ${metricCard("Jumlah minggu diamati", number(target.weeks_observed, 0), "Minggu lengkap untuk target total")}
         </div>
-        <p>${escapeHtml(jointProbabilityText(target))}</p>
+        <p><strong>Peluang seluruh kategori ${chance(target.joint.empirical_probability)}</strong> · ${escapeHtml(jointProbabilityText(target))}</p>
         ${probabilityTable(target)}
         <p class="report-note">${escapeHtml(probabilityNote(target))}</p>
 
@@ -287,6 +264,7 @@ function printStyles() {
         .report-callout { margin-top: 7px; font-size: 8pt; }
         .table-wrap { overflow: visible; }
         .report-chart { max-width: 165mm; margin: 0 auto; break-inside: avoid; }
+        .chart-axis-labels { display: none; }
         .report-chart svg { display: block; width: 100%; height: auto; }
         thead { display: table-header-group; }
         table { border-collapse: collapse; width: 100%; margin: 0 0 9px; font-size: 7.7pt; }
@@ -315,8 +293,7 @@ function printReport() {
         return;
     }
 
-    const now = new Date();
-    const documentCode = `RPT-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const documentCode = `RPT-${localDateString().replaceAll("-", "")}`;
     const title = `Laporan_Analisis_SIBASTA_${documentCode}`;
     const documentHtml = `<!DOCTYPE html>
         <html lang="id"><head><meta charset="UTF-8"><title>${title}</title>

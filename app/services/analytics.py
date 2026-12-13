@@ -74,6 +74,8 @@ def dashboard(data):
     summary = records(select(
         func.coalesce(func.sum(d.berat_kg), 0).label("total_berat_kg"),
         func.count(distinct(d.tx)).label("jumlah_transaksi"),
+        func.count(d.detail_id).label("jumlah_rincian"),
+        func.count(d.harga_per_kg).label("rincian_berharga"),
         func.count(distinct(d.kode_nasabah)).label("nasabah_aktif"),
         func.sum(d.berat_kg * d.harga_per_kg).label("estimasi_nilai_kotor"),
         func.coalesce(func.sum(case((d.harga_per_kg.is_not(None), d.berat_kg), else_=0)), 0)

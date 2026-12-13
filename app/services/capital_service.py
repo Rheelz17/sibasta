@@ -6,7 +6,7 @@ Sisa modal = modal disiapkan - dana keluar.
 
 from sqlalchemy import func, select
 
-from ..extensions import begin_write, db
+from ..extensions import begin_read, begin_write, db
 from ..models import SchemaMeta, TransactionDetail
 from .errors import ValidationError
 
@@ -43,6 +43,7 @@ def _outflow() -> float:
 
 
 def get_status() -> dict:
+    begin_read()
     modal = _modal_amount()
     keluar = round(_outflow())
     sisa = modal - keluar

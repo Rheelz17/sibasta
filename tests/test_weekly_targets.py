@@ -163,3 +163,71 @@ def test_calendar_periods_shared_with_independent_granularity(client, category_i
             assert sum(row["total_berat_kg"] for row in series) == count
     assert get(client, "analytics/descriptive", period="month", end_date="2026-02-28")["n"] == 0
     assert get(client, "reports/summary", period="month", end_date="2026-02-28")["weekly_recap"] == []
+
+
+@pytest.mark.parametrize(("period", "start", "end"), [
+    ("week", "2025-12-29", "2026-01-04"),
+    ("last-week", "2025-12-22", "2025-12-28"),
+    ("4w", "2025-12-08", "2026-01-04"),
+    ("12w", "2025-10-13", "2026-01-04"),
+    ("52w", "2025-01-06", "2026-01-04"),
+    ("month", "2026-01-01", "2026-01-04"),
+    ("last-month", "2025-12-01", "2025-12-31"),
+    ("3m", "2025-11-01", "2026-01-04"),
+    ("6m", "2025-08-01", "2026-01-04"),
+    ("12m", "2025-02-01", "2026-01-04"),
+    ("all", None, "2026-01-04"),
+])
+def test_analytical_calendar_bounds(period, start, end, monkeypatch):
+    monkeypatch.setattr(periods, "today", lambda: date(2026, 1, 4))
+    result = periods.analysis_period({"period": period})
+    assert (result["start_date"], result["end_date"]) == (start, end)
+
+
+def test_filters_share_scope_without_changing_actual_week(client, category_ids, monkeypatch):
+    monkeypatch.setattr(periods, "today", lambda: date(2026, 1, 7))
+    save(client, category_ids, {"Plastik": 10})
+    for i, (day, weight) in enumerate([("2025-12-30", 6), ("2026-01-02", 8), ("2026-01-05", 1)]):
+        deposit(client, category_ids, day, {"Plastik": weight}, f"BOUND{i}")
+
+    actual = get(client, "weekly-targets/achievement", week_start="2025-12-29")
+    assert actual["week"]["weight_kg"] == 14
+    assert actual["week"]["percent"] == 140
+    assert get(client, "weekly-targets/achievement")["week"]["period_status"] == "ongoing"
+    for invalid in ("2026-01-12", "2026-01-06", "20260105"):
+        assert client.get("/api/v1/weekly-targets/achievement", query_string={"week_start": invalid}).status_code == 400
+
+    dashboard = get(client, "dashboard", period="month", include_targets="0")
+    report = get(client, "reports/summary", period="month")
+    assert "target_achievement" not in dashboard
+    assert dashboard["total_berat_kg"] == report["dataset_summary"]["total_weight_kg"] == 9
+    assert dashboard["modal_tersedia"] == get(client, "dashboard", period="all")["modal_tersedia"]
+    assert get(client, "analytics/descriptive", period="month", unit="item")["n"] == 2
+    assert sum(row["total_berat_kg"] for row in get(client, "composition", period="month")) == 9
+    for grouping in ("week", "month"):
+        assert sum(row["total_berat_kg"] for row in get(client, "trends", period="month", granularity=grouping)) == 9
+
+    partial = week(report, "2025-12-29")
+    assert partial["weight_kg"] == 8
+    assert partial["target_kg"] == 10
+    assert partial["percent"] is partial["met_target"] is None
+    assert partial["period_status"] == "partial"
+    assert report["target_achievement"]["weeks_observed"] == 0
+    assert get(client, "analytics/probability/target", period="month")["weeks_observed"] == 0
+    assert week(get(client, "reports/summary", period="last-week"), "2025-12-29") == actual["week"]
+
+
+def test_jakarta_calendar_changes_date_at_1700_utc(monkeypatch):
+    from datetime import datetime, timezone
+
+    from app.services import jakarta_time
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return datetime(2025, 12, 31, 17, 0, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(jakarta_time, "datetime", Clock)
+    assert periods.today() == date(2026, 1, 1)
+    assert periods.analysis_period({"period": "last-month"})["end_date"] == "2025-12-31"
+    assert periods.calendar_bounds("last-month", date(2024, 3, 1)) == ("2024-02-01", "2024-02-29")

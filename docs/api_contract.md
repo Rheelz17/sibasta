@@ -282,7 +282,7 @@ Mengembalikan:
 - `jumlah_transaksi`
 - `nasabah_aktif`
 - `kategori_dominan` (berdasarkan berat)
-- `estimasi_nilai_kotor` (opsional; hanya dari detail dengan harga tercatat, disertai coverage harga)
+- `estimasi_nilai_kotor` menjumlahkan rincian dengan harga tercatat. Nilainya `null` jika tidak ada rincian berharga. `jumlah_rincian` dan `rincian_berharga` menunjukkan cakupan harga, termasuk harga nol.
 - seri tren dan/atau ringkasan yang diperlukan dashboard.
 
 Respons menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
@@ -352,6 +352,10 @@ GET mengembalikan kategori aktif (`category_id`, `name`, `target_kg`), `total_ta
 
 `null` mengosongkan target, sementara `0` menetapkan target nol. Target dibatasi 0–1.000.000.000 kg dengan maksimum tiga angka desimal. Kategori yang tidak disebut tetap mengikuti nilai tersimpan. Duplikasi ID dan kategori yang tidak aktif ditolak.
 
+### `GET /weekly-targets/achievement`
+
+Gunakan `week_start=YYYY-MM-DD` dengan tanggal Senin tanpa melebihi minggu berjalan. Jika dihilangkan, endpoint mengembalikan minggu berjalan hingga hari ini. Respons mencakup `week`, `settings`, `current_week`, serta `earliest_week` untuk navigasi. Minggu evaluasi dihitung terpisah dari filter analisis. Klien yang mengambil kartu ini secara terpisah dapat memakai `include_targets=0` pada Dashboard.
+
 ### `GET /analytics/probability`
 
 Menggabungkan `target_achievement`, `conditional_probability`, `binomial_probability`, dan komposisi pada satu snapshot SQLite. Rute `/analytics/probability/target`, `/conditional`, dan `/binomial` tetap tersedia di bawah prefiks probabilitas. Parameter opsional `target_kg` pada rute probabilitas menjalankan simulasi total sementara. Target per kategori dan kejadian simultan tetap berasal dari konfigurasi operasional.
@@ -369,7 +373,8 @@ Mengembalikan ringkasan periode, komposisi, statistik, rekap kategori per minggu
 
 ## 8. Filter dan konsistensi
 
-- `period=all|month|3m|6m|12m` berlaku pada Dashboard, komposisi, tren, statistik, probabilitas, dan laporan. Filter bulan mencakup bulan berjalan sampai hari ini dan dihitung dari awal bulan kalender. Batas tanggal ISO opsional memotong rentang tersebut.
+- `period` berlaku pada Dashboard, komposisi, tren, statistik, probabilitas, dan laporan. Nilai mingguan: `week`, `last-week`, `4w`, `12w`, `52w`. Nilai bulanan: `month`, `last-month`, `3m`, `6m`, `12m`. `all` mencakup seluruh data aktual. Rentang mingguan memakai Senin–Minggu. Rentang terakhir mencakup periode berjalan hingga hari ini dalam zona waktu Asia/Jakarta. Batas tanggal ISO opsional memotong rentang tersebut.
+- Pada laporan, minggu terpotong memuat berat yang ada dalam rentang. Persentase, selisih, dan hasil pencapaian mingguan tidak dinilai pada potongan minggu.
 - `weeks=4|8` tetap tersedia untuk pemanggil lama tanpa filter bulan. Pemotongan tren `periods=4|8` hanya membatasi kelompok yang ditampilkan. Parameter `granularity=week|month` menentukan pengelompokan, bukan rentang data.
 - Peluang mencakup minggu lengkap di antara minggu dengan setoran pertama dan terakhir. Berat kategori pada minggu tanpa setoran dalam rentang tersebut adalah nol. Kondisi operasi di luar rentang setoran belum tercatat.
 - Filter khusus kategori hanya berlaku pada halaman/analisis yang relevan.

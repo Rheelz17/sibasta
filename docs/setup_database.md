@@ -52,9 +52,9 @@ Jika berhasil, skrip menampilkan lokasi database:
 instance/sibasta.db
 ```
 
-Skrip menggunakan modul `sqlite3` bawaan. Instalasi baru memuat lima kategori beserta harga dan warna prototipe v5, 15 nasabah, dan 40 setoran contoh. Pada database v1, perintah yang sama memigrasikan riwayat lama dan memuat contoh satu kali. Jika ID contoh sudah dipakai setoran yang berbeda, contoh mendapat awalan `CONTOH-`. Setoran contoh yang sudah cocok dengan impor CSV lama dipertahankan. Menjalankan ulang skrip setelah migrasi juga mempertahankan perubahan pengguna.
+Skrip memakai modul `sqlite3` bawaan. Instalasi baru memuat lima kategori, 15 nasabah, dan 40 setoran contoh. Migrasi database yang sudah berisi tabel mempertahankan data yang ada. Pada skema v1, profil pengganti dibuat untuk kode nasabah yang sudah dirujuk transaksi.
 
-Untuk migrasi database yang sudah dipakai, hentikan aplikasi dan buat salinan cadangan database terlebih dahulu. Jalankan perintah inisialisasi biasa untuk menambahkan kolom target per kategori pada skema v4. Target mulai kosong dan dapat diisi dari Dashboard. Gunakan database terpisah untuk pengujian.
+Untuk migrasi database yang sudah dipakai, hentikan aplikasi, cadangkan `instance/sibasta.db`, lalu jalankan `python scripts/init_db.py` tanpa opsi reset. Skrip mengenali skema v1–v4 dari struktur tabel, relasi, kunci, dan metadata, termasuk database lama dengan `PRAGMA user_version = 0`. Kolom target yang telah ditambahkan manual dengan definisi kompatibel dipakai kembali. Migrasi bisa dijalankan ulang. Struktur yang tidak dikenali menghasilkan pesan kesalahan dan transaksi dibatalkan. Jalankan `python run.py` setelah migrasi berhasil.
 
 ## 4. Verifikasi database
 

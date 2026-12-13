@@ -22,6 +22,7 @@ from zipfile import BadZipFile
 from ..extensions import begin_write, db
 from ..models import Category, Customer, Transaction, TransactionDetail
 from .customer_service import ensure_customer
+from .jakarta_time import today
 from .errors import ConflictError, ValidationError
 from .transaction_service import _resolve_transaction_items
 from .capital_service import assert_can_spend, items_cost
@@ -352,7 +353,7 @@ def _read_excel_rows(file):
             # -----------------------------
             try:
                 transaction_date = _parse_excel_date(raw("tanggal"))
-                if transaction_date > date.today():
+                if transaction_date > today():
                     row_errors.append({
                         "row": row_number,
                         "field": "tanggal",
@@ -545,15 +546,13 @@ def _read_excel_rows(file):
                     category_key,
                     {
                         "nama": category_name,
-                        "harga_default_per_kg": 0,
-                        "_has_default_price": False,
+                        "harga_default_per_kg": None,
                     },
                 )
                 # Gunakan harga pertama yang terisi sebagai harga default
-                # kategori baru. Jika semuanya kosong, harga default = 0.
-                if price is not None and not new_category["_has_default_price"]:
+                # kategori baru. Jika semuanya kosong, harga tetap tidak diketahui.
+                if price is not None and new_category["harga_default_per_kg"] is None:
                     new_category["harga_default_per_kg"] = int(price)
-                    new_category["_has_default_price"] = True
 
             payload = {
                 "id_transaksi": transaction_code,
@@ -801,7 +800,7 @@ def import_transactions_excel(file, mode, confirm_replace=False):
                     "catatan": item["catatan"],
                 })
 
-            group["items"] = _resolve_transaction_items(resolved_items)
+            group["items"] = _resolve_transaction_items(resolved_items, allow_unpriced=True)
 
         nilai_berkas = sum(items_cost(group["items"]) for group in groups)
         assert_can_spend(nilai_berkas, nilai_setoran=nilai_berkas)
@@ -976,7 +975,7 @@ def _add_instructions_sheet(workbook):
         "4. Kode Nasabah wajib diisi. Kode yang belum terdaftar akan dibuat otomatis.",
         "5. Nama Nasabah opsional dan hanya digunakan untuk kode nasabah baru.",
         "6. Jenis Sampah baru yang diketik akan ditambahkan ke master Jenis Sampah.",
-        "7. Harga per kg boleh dikosongkan untuk menggunakan harga default kategori.",
+        "7. Harga kosong memakai harga default jika tersedia. Isi 0 jika setoran memang tidak dibayar.",
         "8. Simpan sebagai .xlsx, lalu unggah melalui menu Data Setoran > Impor dan Ekspor Excel.",
         "9. Sheet Daftar Nasabah dan Daftar Jenis Sampah hanya referensi; perubahan di sheet tersebut tidak diimpor.",
     ]
@@ -999,7 +998,7 @@ def _add_instructions_sheet(workbook):
         ("Nama Nasabah", "Opsional", "Digunakan saat Kode Nasabah belum terdaftar."),
         ("Jenis Sampah", "Wajib", "Pilih jenis yang tersedia atau ketik jenis baru."),
         ("Berat (kg)", "Wajib", "Angka lebih dari 0 dan maksimal 10.000 kg."),
-        ("Harga per kg (Rp)", "Opsional", "Kosong berarti menggunakan harga default jenis sampah."),
+        ("Harga per kg (Rp)", "Opsional", "Kosong memakai harga default jika tersedia."),
         ("Catatan", "Opsional", "Catatan untuk masing-masing rincian setoran."),
     ]
 
