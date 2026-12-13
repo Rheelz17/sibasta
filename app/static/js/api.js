@@ -60,7 +60,7 @@ async function request(endpoint, options = {}) {
         );
     }
 
-    if (!result) {
+    if (result?.success !== true) {
         throw new ApiError(
             "Server tidak mengembalikan JSON yang diharapkan.",
             response.status,
@@ -197,35 +197,33 @@ export async function deleteCategory(id) {
 }
 
 
-export async function getAnalytics(page, filters) {
-    return (await request(`/${page}${buildQuery(filters)}`)).data;
+export async function getAnalytics(page, filters, signal) {
+    return (await request(`/${page}${buildQuery(filters)}`, {signal})).data;
 }
 
 // Statistik deskriptif: unit weekly, transaction, atau item.
-export async function getDescriptiveStats(params = {}) {
-    const response = await request(`/analytics/descriptive${buildQuery(params)}`);
+export async function getDescriptiveStats(params = {}, signal) {
+    const response = await request(`/analytics/descriptive${buildQuery(params)}`, {signal});
     return response.data;
 }
 
-// Analisis probabilitas berdasarkan agregasi setoran mingguan.
-export async function getTargetProbability(params = {}) {
-    const response = await request(`/analytics/probability/target${buildQuery(params)}`);
-    return response.data;
+export async function getProbability(params = {}, signal) {
+    return (await request(`/analytics/probability${buildQuery(params)}`, {signal})).data;
 }
 
-export async function getConditionalProbability(params = {}) {
-    const response = await request(`/analytics/probability/conditional${buildQuery(params)}`);
-    return response.data;
+export async function getActualAchievement(weekStart) {
+    return (await request(`/weekly-targets/achievement${buildQuery({week_start: weekStart})}`)).data;
 }
 
-export async function getBinomialProbability(params = {}) {
-    const response = await request(`/analytics/probability/binomial${buildQuery(params)}`);
-    return response.data;
+export async function saveWeeklyTargets(targets) {
+    return (await request("/weekly-targets", {
+        method: "PUT", body: JSON.stringify({targets}),
+    })).data;
 }
 
 // Ringkasan laporan dari data aktif, statistik mingguan, dan probabilitas.
-export async function getReportSummary(params = {}) {
-    const response = await request(`/reports/summary${buildQuery(params)}`);
+export async function getReportSummary(params = {}, signal) {
+    const response = await request(`/reports/summary${buildQuery(params)}`, {signal});
     return response.data;
 }
 

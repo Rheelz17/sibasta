@@ -129,7 +129,6 @@ Contoh respons:
             "kategori_id": 1,
             "kategori_sampah": "Plastik",
             "berat_kg": 2.5,
-            "jumlah_unit": 12,
             "harga_per_kg": 3000,
             "catatan": "Botol plastik"
           },
@@ -138,7 +137,6 @@ Contoh respons:
             "kategori_id": 2,
             "kategori_sampah": "Kertas",
             "berat_kg": 1.5,
-            "jumlah_unit": 8,
             "harga_per_kg": 1500,
             "catatan": "Kertas bekas"
           }
@@ -205,14 +203,12 @@ Request:
     {
       "kategori_id": 1,
       "berat_kg": 2.5,
-      "jumlah_unit": 12,
       "harga_per_kg": 3000,
       "catatan": "Botol plastik"
     },
     {
       "kategori_id": 2,
       "berat_kg": 1.5,
-      "jumlah_unit": 8,
       "harga_per_kg": 1500,
       "catatan": "Kertas bekas"
     }
@@ -277,7 +273,7 @@ Respons sukses contoh:
 
 ## 5. Dashboard, komposisi, dan tren — Anggota 2
 
-Semua endpoint berikut menerima `start_date` dan `end_date` inklusif. Parameter opsional `weeks=4|8` memilih minggu terakhir dengan transaksi tercatat dalam rentang tersebut. Nilai `all` mencakup seluruh minggu.
+Semua endpoint berikut memakai definisi kalender yang sama dan menerima `start_date` serta `end_date` inklusif. Lihat bagian Filter dan konsistensi.
 
 ### `GET /dashboard`
 
@@ -286,19 +282,18 @@ Mengembalikan:
 - `jumlah_transaksi`
 - `nasabah_aktif`
 - `kategori_dominan` (berdasarkan berat)
-- `estimasi_nilai_kotor` (opsional; hanya dari detail dengan harga tercatat, disertai coverage harga)
+- `estimasi_nilai_kotor` menjumlahkan rincian dengan harga tercatat. Nilainya `null` jika tidak ada rincian berharga. `jumlah_rincian` dan `rincian_berharga` menunjukkan cakupan harga, termasuk harga nol.
 - seri tren dan/atau ringkasan yang diperlukan dashboard.
 
-Respons menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
+Gunakan `include_monthly=0` untuk menghilangkan seri bulanan jika klien memiliki grafik tersendiri. Respons standar menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
 
 ### `GET /composition?metric=weight`
 
 `metric`:
 - `weight`: jumlah berat per kategori.
 - `count`: jumlah baris detail per kategori, bukan jumlah transaksi unik.
-- `units`: jumlah unit per kategori; NULL tidak dihitung.
 
-Respons setiap kategori minimal berisi `kategori_id`, `nama`, `value`, `share_percent`, `total_berat_kg`, `jumlah_detail`, dan `jumlah_unit`.
+Respons setiap kategori minimal berisi `kategori_id`, `nama`, `value`, `share_percent`, `total_berat_kg`, dan `jumlah_detail`.
 
 `data` berisi daftar kategori yang memiliki rincian. Jika total metrik nol, persentase setiap kategori bernilai nol.
 
@@ -306,7 +301,7 @@ Respons setiap kategori minimal berisi `kategori_id`, `nama`, `value`, `share_pe
 
 `granularity`: `week` atau `month`.
 
-Respons berisi titik per periode: `period_start`, `label`, `total_berat_kg`, `jumlah_transaksi`, dan `nasabah_aktif`.
+Respons berisi titik per periode: `period_start`, `label`, `total_berat_kg`, `jumlah_transaksi`, dan `nasabah_aktif`. Gunakan `breakdown=1` untuk menyertakan berat per kategori dan nama kategori dominan pada setiap titik.
 
 `data` berupa daftar berurutan dari periode terlama. Parameter opsional `periods=4|8` membatasi hasil ke sejumlah periode tercatat terakhir setelah filter tanggal dan minggu diterapkan.
 
@@ -317,7 +312,7 @@ Definisi minggu: Senin–Minggu. Untuk versi pertama, periode yang muncul adalah
 ### `GET /analytics/descriptive?unit=weekly`
 
 `unit`:
-- `weekly`: total berat per minggu kalender.
+- `weekly`: total berat dalam filter per minggu kalender yang memiliki setoran.
 - `transaction`: total berat per transaksi.
 - `item`: berat per baris detail.
 
@@ -347,40 +342,42 @@ Respons minimal:
 
 Catatan: angka di atas hanya ilustrasi bentuk response. `sample_variance` dan `sample_std_dev` bernilai `null` jika jumlah observasi kurang dari dua. Jika modus tidak ada atau terdapat lebih dari satu modus, jelaskan bentuk hasilnya secara konsisten.
 
-### `GET /analytics/probability/target?target_kg=20`
+### `GET /weekly-targets` dan `PUT /weekly-targets`
 
-Menghitung banyak minggu yang tercatat dan mencapai target.
+GET mengembalikan kategori aktif (`category_id`, `name`, `target_kg`), `total_target_kg`, `configured_count`, dan `category_count`. PUT memperbarui daftar berdasarkan ID secara atomik.
 
-Respons minimal: `target_kg`, `weeks_observed`, `weeks_met`, `weeks_not_met`, `empirical_probability`, `complement_probability`.
+```json
+{"targets": [{"category_id": 12, "target_kg": 80}, {"category_id": 14, "target_kg": null}]}
+```
 
-Peluang empiris = minggu tercatat yang mencapai target / seluruh minggu yang memiliki transaksi tercatat. Respons dan UI harus menyebutkan batasan ini.
+`null` mengosongkan target, sementara `0` menetapkan target nol. Target dibatasi 0–1.000.000.000 kg dengan maksimum tiga angka desimal. Kategori yang tidak disebut tetap mengikuti nilai tersimpan. Duplikasi ID dan kategori yang tidak aktif ditolak.
 
-### `GET /analytics/probability/conditional?target_kg=20`
+### `GET /weekly-targets/achievement`
 
-Menghitung peluang empiris pencapaian target pada minggu dengan jumlah nasabah aktif >= median jumlah nasabah aktif mingguan. Jika kode nasabah tidak tersedia atau denominator nol, kembalikan status yang menjelaskan analisis tidak dapat dihitung.
+Gunakan `week_start=YYYY-MM-DD` dengan tanggal Senin tanpa melebihi minggu berjalan. Jika dihilangkan, endpoint mengembalikan minggu berjalan hingga hari ini. Respons mencakup `week`, `settings`, `current_week`, serta `earliest_week` untuk navigasi. Minggu evaluasi dihitung terpisah dari filter analisis. Klien yang mengambil kartu ini secara terpisah dapat memakai `include_targets=0` pada Dashboard.
 
-### `GET /analytics/probability/binomial?n=8&k=6&target_kg=20`
+### `GET /analytics/probability`
 
-Simulasi model binomial dengan:
-- `p`: proporsi historis pencapaian target dari data yang terpilih.
-- `n`: jumlah percobaan simulasi (1–30).
-- `k`: batas minimum keberhasilan (0–n).
+Menggabungkan `target_achievement`, `conditional_probability`, `binomial_probability`, dan komposisi pada satu snapshot SQLite. Rute `/analytics/probability/target`, `/conditional`, dan `/binomial` tetap tersedia di bawah prefiks probabilitas. Parameter opsional `target_kg` pada rute probabilitas menjalankan simulasi total sementara. Target per kategori dan kejadian simultan tetap berasal dari konfigurasi operasional.
 
-Kembalikan `p`, `n`, `k`, `probability_exact_k` (peluang tepat k keberhasilan), dan `probability_at_least_k` (peluang minimal k keberhasilan). Jelaskan asumsi independensi dan peluang keberhasilan tetap. Ini simulasi teoretis, bukan ramalan operasional.
+- `target_achievement` memuat target total, hasil per kategori dan simultan (`joint`), awal dan akhir observasi, serta `weekly_series` untuk minggu lengkap. `weeks_observed`, `weeks_met`, `weeks_not_met`, `empirical_probability`, dan komplemennya dilaporkan untuk setiap kejadian.
+- `weekly_recap` memuat berat, target, persen, selisih, status, dan kategori per minggu. Dashboard menyediakan data yang sama di `target_achievement`. Ketika penyebut nol atau target belum terisi, persen dikirim sebagai `null`.
+- Probabilitas bersyarat memakai minggu pengamatan dengan jumlah nasabah aktif minimal median sebagai penyebut. Korelasi Pearson tersedia jika kedua variabel bervariasi.
+- Distribusi binomial memakai `p` empiris target total, `1 ≤ n ≤ 30` dan `0 ≤ k ≤ n`. Jika `p` tidak tersedia, peluang tepat/minimal `k` adalah `null` dan distribusinya kosong. Model mengasumsikan peluang tetap dan percobaan independen.
 
-### `GET /analytics/correlation?x=active_customers&y=weekly_weight`
-
-Opsional mengikuti elemen korelasi pada prototipe. Pisahkan dari probabilitas bersyarat karena korelasi bukan probabilitas. Kembalikan jumlah pasangan observasi, koefisien Pearson, dan catatan interpretasi. Jangan membuat klaim sebab-akibat.
-
-## 7. Ringkasan laporan — Anggota 3 bersama Anggota 2
+## 7. Ringkasan laporan
 
 ### `GET /reports/summary`
 
-Mengembalikan objek gabungan yang dibutuhkan halaman laporan: metadata periode, ringkasan dataset, komposisi, statistik mingguan, dan pencapaian target. Laporan HTML/PDF pada tahap awal boleh tetap dirender melalui frontend menggunakan data dari endpoint ini.
+Mengembalikan ringkasan periode, komposisi, statistik, rekap kategori per minggu, dan peluang berdasarkan target operasional. Parameter `target_kg` ditolak karena laporan memakai sumber target tersimpan. Halaman laporan dan dokumen cetak PDF merender respons yang sama. `descriptive_weekly.interpretation` juga digunakan pada halaman statistik.
 
 ## 8. Filter dan konsistensi
 
-- Dashboard, composition, trends, descriptive, probability, dan reports harus menerapkan periode yang sama jika pengguna memilih filter global.
+- `period` berlaku pada Dashboard, komposisi, tren, statistik, probabilitas, dan laporan. Nilai mingguan: `week`, `last-week`, `4w`, `8w`, `12w`, `26w`, `52w`. Nilai bulanan: `month`, `last-month`, `3m`, `6m`, `12m`, `24m`, `36m`. `all` mencakup seluruh data aktual. Rentang mingguan memakai Senin–Minggu. Rentang terakhir mencakup periode berjalan hingga hari ini dalam zona waktu Asia/Jakarta. Batas tanggal ISO opsional memotong rentang tersebut.
+- Pada laporan, minggu terpotong memuat berat yang ada dalam rentang. Persentase, selisih, dan hasil pencapaian mingguan tidak dinilai pada potongan minggu.
+- Setiap komponen menyimpan pilihan sendiri. Jenis periode mengelompokkan grafik tren. Unit statistik dan minggu evaluasi target tetap dipilih secara terpisah.
+- `weeks=4|8` tetap tersedia untuk pemanggil lama tanpa filter bulan. Pemotongan tren `periods=4|8` hanya membatasi kelompok yang ditampilkan. Parameter `granularity=week|month` menentukan pengelompokan, bukan rentang data.
+- Peluang mencakup minggu lengkap di antara minggu dengan setoran pertama dan terakhir. Berat kategori pada minggu tanpa setoran dalam rentang tersebut adalah nol. Kondisi operasi di luar rentang setoran belum tercatat.
 - Filter khusus kategori hanya berlaku pada halaman/analisis yang relevan.
 - Semua agregasi menggunakan transaksi dan detail dari SQLite; hindari membuat salinan data permanen di frontend.
 - Data angka dikirim sebagai JSON number, bukan string berformat rupiah/kg. Format tampilan dilakukan di frontend.

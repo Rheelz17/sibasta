@@ -76,7 +76,7 @@ export async function initDataSetoran({ notify: notifyCallback } = {}) {
             const sample = action === "sample";
             const confirmed = await askConfirmation({
                 title: sample ? "Pakai data contoh?" : "Kosongkan data setoran?",
-                message: sample ? "Seluruh setoran, nasabah dan jenis sampah akan diganti dengan dataset contoh (40 setoran)."
+                message: sample ? "Seluruh setoran akan diganti dengan 40 setoran contoh. Nasabah, kategori, dan target yang tersimpan tetap tersedia."
                                 : "Seluruh setoran akan dihapus. Daftar nasabah dan jenis sampah tetap tersedia.",
                 confirmText: sample ? "Pakai data contoh" : "Kosongkan setoran"
             });

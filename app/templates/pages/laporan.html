@@ -1,3 +1,4 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page" id="page-reports">
     <div class="page-title-row">
         <div>
@@ -12,9 +13,9 @@
         </div>
     </div>
 
-    <div id="reportStatus" class="analysis-status" role="status" aria-live="polite"></div>
+    {{ period_filter("reportFilter", "Periode laporan", analysis_periods, "week", "month") }}
     <div id="reportContent" class="report-preview">
         <div class="empty-state">Laporan akan dimuat saat halaman ini dibuka.</div>
     </div>
-    <div class="footer-note">Laporan mengikuti cakupan periode pada filter dashboard dan target mingguan yang dipilih. Pada dialog cetak, pilih tujuan <strong>Simpan sebagai PDF (Save as PDF)</strong> untuk menyimpan berkas PDF.</div>
+    <div class="footer-note">Laporan mengikuti cakupan periode pada filter analisis dan target mingguan yang tersimpan. Pada dialog cetak, pilih tujuan <strong>Simpan sebagai PDF (Save as PDF)</strong> untuk menyimpan berkas PDF.</div>
 </section>

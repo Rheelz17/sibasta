@@ -38,7 +38,7 @@ Mac/Linux:
 source .venv/bin/activate
 ```
 
-## 3. Buat database pertama kali
+## 3. Buat atau migrasikan database
 
 Pastikan terminal berada di root repository (folder yang memiliki `run.py`), lalu jalankan:
 
@@ -52,7 +52,9 @@ Jika berhasil, skrip menampilkan lokasi database:
 instance/sibasta.db
 ```
 
-Skrip menggunakan modul `sqlite3` bawaan. Instalasi baru memuat lima kategori beserta harga dan warna prototipe v5, 15 nasabah, dan 40 setoran contoh. Pada database v1, perintah yang sama memigrasikan riwayat lama dan memuat contoh satu kali. Jika ID contoh sudah dipakai setoran yang berbeda, contoh mendapat awalan `CONTOH-`. Setoran contoh yang sudah cocok dengan impor CSV lama dipertahankan. Menjalankan ulang skrip setelah migrasi juga mempertahankan perubahan pengguna.
+Skrip memakai modul `sqlite3` bawaan. Instalasi baru memuat lima kategori, 15 nasabah, dan 40 setoran contoh. Migrasi database yang sudah berisi tabel mempertahankan data yang ada. Pada skema v1, profil pengganti dibuat untuk kode nasabah yang sudah dirujuk transaksi.
+
+Untuk migrasi database yang sudah dipakai, hentikan aplikasi, cadangkan `instance/sibasta.db`, lalu jalankan `python scripts/init_db.py` tanpa opsi reset. Skrip mengenali skema v1–v4 dari struktur tabel, relasi, kunci, dan metadata, termasuk database lama dengan `PRAGMA user_version = 0`. Kolom target yang telah ditambahkan manual dengan definisi kompatibel dipakai kembali. Migrasi bisa dijalankan ulang. Struktur yang tidak dikenali menghasilkan pesan kesalahan dan transaksi dibatalkan. Jalankan `python run.py` setelah migrasi berhasil.
 
 ## 4. Verifikasi database
 
@@ -117,7 +119,7 @@ Data tersedia melalui `/api/v1/customers`, `/api/v1/categories`, dan `/api/v1/tr
 
 ## 7. Dataset contoh untuk pengujian
 
-`data/contoh_nasabah.csv` dan `data/contoh_setoran.csv` berisi profil serta rincian setoran dari contoh bawaan prototipe v5. Ke-40 setoran mencakup 1 September–21 Oktober 2026 dengan berat 180 kg dan nilai Rp468.000. Kolom `jumlah_unit` kosong karena baris contoh yang disimpan prototipe hanya mencatat berat dan harga.
+`data/contoh_nasabah.csv` dan `data/contoh_setoran.csv` berisi profil serta rincian setoran dari contoh bawaan prototipe v5. Ke-40 setoran mencakup 1 September–21 Oktober 2026 dengan berat 180 kg dan nilai Rp468.000. Baris contoh menyimpan berat dan harga per kg.
 
 ## 8. Setiap anggota membuat database pengembangan sendiri
 

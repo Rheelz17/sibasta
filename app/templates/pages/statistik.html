@@ -1,3 +1,4 @@
+{% from "components/period_filter.html" import period_filter %}
 <!-- Modul Anggota 3. Konten dipisahkan dari layout utama agar mudah dikerjakan per anggota. -->
 <section class="page" id="page-descriptive">
                 <div class="page-title-row">
@@ -14,6 +15,8 @@
                 </div>
                 </div>
 
+                {{ period_filter("statisticsFilter", "Periode ringkasan statistik", analysis_periods) }}
+
                 <div class="metric-grid" id="statsMetrics" style="margin-bottom:16px"></div>
 
                 <div class="grid two-col" style="margin-bottom:16px">
@@ -25,6 +28,10 @@
                     </div>
                     </div>
                     <div id="statsHistogram" class="chart-wrap"></div>
+                    <details style="margin-top:12px">
+                        <summary>Tabel distribusi frekuensi</summary>
+                        <div id="statsFrequencyTable"></div>
+                    </details>
                 </div>
                 <div class="card card-pad">
                     <div class="card-head">

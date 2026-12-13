@@ -462,3 +462,46 @@ def test_import_rejects_non_xlsx_extension(client):
 
     assert response.status_code == 400
     assert response.get_json()["success"] is False
+
+
+@pytest.mark.parametrize("mode", ["append", "replace"])
+def test_import_rejects_insufficient_capital_without_changing_targets(client, category_ids, mode):
+    assert client.post(TRANSACTIONS_URL, json=manual_payload("XLSAFE", category_ids["Plastik"])).status_code == 201
+    assert client.put("/api/v1/weekly-targets", json={"targets": [
+        {"category_id": category_ids["Plastik"], "target_kg": 80},
+    ]}).status_code == 200
+    assert client.put("/api/v1/modal", json={"jumlah": 100}).status_code == 200
+    balance = client.get("/api/v1/modal").get_json()["data"]
+    content = make_excel([excel_row("XLTOOBIG", "Kategori baru", 50, "Uji modal", price=1000)])
+    response = upload_excel(client, content, mode=mode, confirm_replace=(mode == "replace"))
+    assert response.status_code == 400, response.get_json()
+    assert "modal" in response.get_json()["error"]["message"].lower()
+    assert client.get("/api/v1/modal").get_json()["data"] == balance
+    assert [row["id_transaksi"] for row in client.get(TRANSACTIONS_URL).get_json()["data"]["items"]] == ["XLSAFE"]
+    assert client.get("/api/v1/weekly-targets").get_json()["data"]["total_target_kg"] == 80
+    assert all(row["nama"] != "Kategori baru" for row in client.get("/api/v1/categories").get_json()["data"])
+
+
+def test_import_distinguishes_unknown_price_from_recorded_zero_and_default(client, app):
+    content = make_excel([
+        excel_row("UNKNOWN", "Bahan Arsip", 4, transaction_date=date(2024, 1, 10)),
+        excel_row("FREE", "Tanpa Pembayaran", 5, price=0, transaction_date=date(2024, 2, 10)),
+        excel_row("DEFAULT", "Plastik", 2, transaction_date=date(2024, 3, 10)),
+    ])
+    response = upload_excel(client, content)
+    assert response.status_code == 200, response.get_json()
+
+    def dashboard(month):
+        return client.get(
+            "/api/v1/dashboard", query_string={"start_date": f"2024-{month}-01", "end_date": f"2024-{month}-28"}
+        ).get_json()["data"]
+
+    unknown, zero, default = (dashboard(month) for month in ("01", "02", "03"))
+    assert unknown["estimasi_nilai_kotor"] is None
+    assert unknown["rincian_berharga"] == 0 and unknown["jumlah_rincian"] == 1
+    assert zero["estimasi_nilai_kotor"] == 0 and zero["rincian_berharga"] == 1
+    assert default["estimasi_nilai_kotor"] == 6000
+    assert {row["modal_tersedia"] for row in (unknown, zero, default)} == {494000}
+    with app.app_context():
+        row = db.session.scalar(select(Category).where(Category.nama == "Bahan Arsip"))
+        assert row.harga_default_per_kg is None

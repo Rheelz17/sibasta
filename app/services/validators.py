@@ -4,6 +4,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from .jakarta_time import today
 from .errors import ValidationError
 
 
@@ -151,7 +152,7 @@ def validate_transaction_payload(payload):
                     "message": "Tanggal tidak boleh sebelum tahun 2000."
                 })
 
-            if parsed_date > date.today():
+            if parsed_date > today():
                 errors.append({
                     "field": "tanggal",
                     "message": "Tanggal tidak boleh di masa depan."

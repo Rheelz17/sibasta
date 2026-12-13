@@ -19,3 +19,18 @@ def enable_sqlite_foreign_keys(
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+def begin_read():
+    """Mulai snapshot SQLite eksplisit untuk pembacaan yang memakai beberapa kueri."""
+    _begin_sqlite("BEGIN")
+
+
+def begin_write():
+    """Serialisasi validasi dan perubahan yang bergantung pada saldo atau status kategori."""
+    _begin_sqlite("BEGIN IMMEDIATE")
+
+
+def _begin_sqlite(statement):
+    connection = db.session.connection()
+    if not connection.connection.driver_connection.in_transaction:
+        connection.exec_driver_sql(statement)

@@ -1,17 +1,13 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page" id="page-composition">
   <div class="page-title-row">
     <div>
       <h1 class="page-title">Komposisi sampah</h1>
       <p class="page-desc">Ketahui jenis sampah yang paling banyak dikumpulkan berdasarkan berat atau jumlah setoran.</p>
     </div>
-    <div class="toolbar">
-      <select class="select" id="compositionPeriod" aria-label="Periode komposisi">
-        <option value="all">Semua periode</option>
-        <option value="4">4 minggu terakhir</option>
-        <option value="8">8 minggu terakhir</option>
-      </select>
-    </div>
   </div>
+
+  {{ period_filter("compositionFilter", "Periode komposisi sampah", analysis_periods) }}
 
   <div class="card card-pad" style="margin-bottom:16px">
     <div class="card-head">
@@ -22,7 +18,6 @@
       <div class="radio-tabs" id="compositionMode">
         <button type="button" class="active" data-mode="weight">Berdasarkan berat</button>
         <button type="button" data-mode="count">Berdasarkan frekuensi</button>
-        <button type="button" data-mode="units" hidden>Berdasarkan unit</button>
       </div>
     </div>
     <div class="grid two-col">

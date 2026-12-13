@@ -1,226 +1,116 @@
-import { svgBarChart } from "./analytics-charts.js";
-import {
-    getAnalytics,
-    getTargetProbability,
-    getConditionalProbability,
-    getBinomialProbability,
-} from "../api.js";
-import { escapeHtml, formatPrice, formatWeight } from "./data-state.js";
+import {getProbability} from "../api.js";
+import {analysisLoader, bindPeriodFilter, periodSelection} from "./period-filter.js";
+import {svgBarChart, table, number} from "./analytics-charts.js";
+import {$, escapeHtml as esc, formatDate, formatDateRange, formatPrice} from "./data-state.js";
+import {chance, jointProbabilityText, probabilityNote, probabilityTable, targetKg} from "./weekly-targets.js";
 
-const $ = (id) => document.getElementById(id);
+const currentPeriod = () => periodSelection("probabilityFilter").period;
+const isActive = () => $("page-probability").classList.contains("active");
+const insufficientData = "Belum cukup data untuk menghitung peluang historis.";
+let simulationRevision = 0;
 
-const num = (v, d = 1) =>
-    v === null || v === undefined
-        ? "-"
-        : Number(v).toLocaleString("id-ID", { maximumFractionDigits: d });
-
-const pct = (p, d = 1) =>
-    p === null || p === undefined
-        ? "-"
-        : `${(Number(p) * 100).toLocaleString("id-ID", {
-              minimumFractionDigits: d,
-              maximumFractionDigits: d,
-          })}%`;
-
-function renderWeeklyTargetChart(series, targetKg) {
-    return svgBarChart(series.map(week => ({
-        label: week.label || week.key, short: week.short_label, value: week.weight_kg,
-        color: week.met_target ? "#2e9365" : "#d7a348"
-    })), {target: targetKg, unit: "kg", description: "Pencapaian target mingguan"});
+function renderWeeklyChart(data) {
+    return svgBarChart(data.weekly_series.map(week => ({
+        label: formatDateRange(week.key, week.week_end),
+        short: formatDate(week.key, {day: "numeric", month: "short"}), value: week.weight_kg,
+        color: week.met_target === null ? "#858e88" : week.met_target ? "#2e9365" : "#d7a348",
+    })), {target: data.target_kg, unit: "kg", description: "Berat aktual per minggu lengkap",
+          xTitle: "Minggu (tanggal mulai)", yTitle: "Berat setoran (kg)"});
 }
 
-function renderBinomialChart(distribution, kVal, nVal) {
-    const chart = svgBarChart(distribution.map(point => ({
-        label: String(point.x), value: point.probability, color: "#7d9fce"
-    })), {description: "Distribusi peluang binomial"});
-    return `<p class="small muted">Distribusi peluang untuk X = jumlah keberhasilan dari ${nVal} percobaan.</p>${chart}`;
+function renderBinomial(data) {
+    if (data.p == null) return "Distribusi belum tersedia. Diperlukan target dan pengamatan lengkap.";
+    const chart = svgBarChart(data.distribution.map(point => ({
+        label: String(point.x), value: point.probability * 100, color: "#7d9fce",
+    })), {description: "Distribusi peluang binomial", xTitle: "Jumlah keberhasilan",
+          yTitle: "Probabilitas (%)", unit: "%"});
+    return `<p>p = ${chance(data.p)} · Tepat ${data.k} dari ${data.n}: <strong>${chance(data.probability_exact_k)}</strong>
+            · Minimal ${data.k}: <strong>${chance(data.probability_at_least_k)}</strong></p>${chart}`;
 }
 
-let latestRequestId = 0;
-
-export async function refreshProbabilitas() {
-    const requestId = ++latestRequestId;
-    const rawTarget = Number($("probTarget")?.value);
-    const target_kg = Number.isFinite(rawTarget) && rawTarget >= 0 ? rawTarget : 20;
-
-    let n = Math.trunc(Number($("binomN")?.value || 8));
-    n = Math.min(30, Math.max(1, Number.isFinite(n) ? n : 8));
-    if ($("binomN")) $("binomN").value = String(n);
-
-    let k = Math.trunc(Number($("binomK")?.value || 6));
-    k = Math.min(n, Math.max(0, Number.isFinite(k) ? k : 0));
-    if ($("binomK")) {
-        $("binomK").max = String(n);
-        $("binomK").value = String(k);
-    }
-
-    const weeks = $("globalPeriod").value;
-    const [targetData, condData, binomData, composition] = await Promise.all([
-        getTargetProbability({ target_kg, weeks }),
-        getConditionalProbability({ target_kg, weeks }),
-        getBinomialProbability({ n, k, target_kg, weeks }),
-        getAnalytics("composition", { weeks, metric: "weight" }),
-    ]);
-
-    // Abaikan respons lama jika pengguna sudah mengubah parameter lagi.
-    if (requestId !== latestRequestId) return;
-
-    if ($("probResult")) {
-        $("probResult").classList.remove("empty-chart");
-        if (!targetData || targetData.weeks_observed === 0) {
-            $("probResult").innerHTML = '<div class="empty-chart">Belum ada data setoran mingguan untuk dianalisis.</div>';
-        } else {
-            const pEmp = pct(targetData.empirical_probability, 1);
-            const pComp = pct(targetData.complement_probability, 1);
-            $("probResult").innerHTML = `
-                <div class="grid three-col" style="margin-bottom:12px">
-                    <div class="metric">
-                        <div class="metric-label">Mencapai target</div>
-                        <div class="metric-value">${targetData.weeks_met} minggu</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric-label">Tidak mencapai</div>
-                        <div class="metric-value">${targetData.weeks_not_met} minggu</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric-label">Peluang empiris</div>
-                        <div class="metric-value" style="color:#15803d">${pEmp}</div>
-                    </div>
-                </div>
-                <div class="alert alert-success" style="margin:0">
-                    Dari <strong>${targetData.weeks_observed} minggu</strong> yang diamati, <strong>${targetData.weeks_met} minggu</strong> memiliki berat setoran minimal <strong>${num(targetData.target_kg, 1)} kg</strong>. Proporsi historis pencapaian target adalah <strong>${pEmp}</strong>, sedangkan proporsi tidak mencapai target adalah <strong>${pComp}</strong>.
-                </div>`;
-        }
-    }
-
-    if ($("probChart")) {
-        $("probChart").innerHTML = renderWeeklyTargetChart(targetData?.weekly_series || [], target_kg);
-    }
-
-    if ($("probCategoryBreakdown")) {
-        const rows = Array.isArray(composition) ? composition : [];
-        if (!rows.length) {
-            $("probCategoryBreakdown").innerHTML = '<div class="empty-chart">Belum ada setoran pada periode ini.</div>';
-        } else {
-            const body = rows.map((row) => `
-                <tr>
-                    <td>${escapeHtml(row.nama)}</td>
-                    <td>${formatWeight(row.total_berat_kg)}</td>
-                    <td>${num(row.share_percent, 1)}%</td>
-                    <td>${row.estimasi_nilai_kotor == null ? "-" : formatPrice(row.estimasi_nilai_kotor)}</td>
-                </tr>`).join("");
-            const totalWeight = rows.reduce((sum, row) => sum + Number(row.total_berat_kg || 0), 0);
-            const totalValue = rows.reduce((sum, row) => sum + Number(row.estimasi_nilai_kotor || 0), 0);
-            $("probCategoryBreakdown").innerHTML = `
-                <div class="table-wrap"><table>
-                    <thead><tr><th>Jenis sampah</th><th>Total berat</th><th>Bagian</th><th>Nilai</th></tr></thead>
-                    <tbody>${body}</tbody>
-                    <tfoot><tr><th>Total</th><th>${formatWeight(totalWeight)}</th><th>100%</th><th>${formatPrice(totalValue)}</th></tr></tfoot>
-                </table></div>`;
-        }
-    }
-
-    if ($("conditionalResult")) {
-        if (!condData || !condData.computable) {
-            $("conditionalResult").innerHTML = `<div class="empty-chart">${condData?.reason || "Probabilitas bersyarat belum dapat dihitung."}</div>`;
-        } else {
-            const rDisplay = condData.pearson_r === null || condData.pearson_r === undefined ? "-" : num(condData.pearson_r, 3);
-            const condPct = pct(condData.conditional_probability, 1);
-            $("conditionalResult").innerHTML = `
-                <div class="grid three-col" style="margin-bottom:12px">
-                    <div class="metric">
-                        <div class="metric-label">Ambang nasabah aktif</div>
-                        <div class="metric-value">&ge; ${num(condData.median_active_customers, 1)}</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric-label">Minggu memenuhi kondisi</div>
-                        <div class="metric-value">${condData.qualifying_weeks}</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric-label">Korelasi Pearson (r)</div>
-                        <div class="metric-value">${rDisplay}</div>
-                    </div>
-                </div>
-                <div class="alert alert-success" style="margin:0">
-                    Pada <strong>${condData.qualifying_weeks} minggu</strong> dengan nasabah aktif &ge; median, <strong>${condData.qualifying_weeks_met} minggu</strong> mencapai target. Proporsi empiris bersyarat: <strong>${condPct}</strong>.
-                </div>`;
-        }
-    }
-
-    if ($("binomialResult") && binomData) {
-        $("binomialResult").innerHTML = `
-            <div class="grid two-col" style="margin-bottom:8px">
-                <div class="metric">
-                    <div class="metric-label">Parameter p</div>
-                    <div class="metric-value">${pct(binomData.p_effective, 1)}</div>
-                    <div class="metric-note">Dari data historis target</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-label">Peluang X &ge; ${binomData.k}</div>
-                    <div class="metric-value" style="color:#15803d">${pct(binomData.probability_at_least_k, 1)}</div>
-                    <div class="metric-note">Tepat X = ${binomData.k}: ${pct(binomData.probability_exact_k, 1)}</div>
-                </div>
-            </div>
-            ${renderBinomialChart(binomData.distribution, binomData.k, binomData.n)}`;
-    }
+function totalInterpretation(data) {
+    if (data.target_kg === null) return "Target total belum diatur.";
+    if (!data.weeks_observed) return insufficientData;
+    return `Berat total mencapai ${targetKg(data.target_kg)} pada ${data.weeks_met} dari ${data.weeks_observed} minggu (${chance(data.empirical_probability)}). ${data.weeks_not_met} minggu belum mencapai target.`;
 }
 
-function renderError(error) {
-    console.error("Gagal memuat analisis probabilitas:", error);
-    const message = error?.message || "Terjadi kesalahan saat memuat analisis probabilitas.";
+function binomialParams() {
+    const nInput = $("binomN"), kInput = $("binomK");
+    const n = Math.min(30, Math.max(1, Math.trunc(nInput.valueAsNumber || 8)));
+    const k = Math.min(n, Math.max(0, Math.trunc(kInput.valueAsNumber || 0)));
+    nInput.value = n;
+    kInput.value = k;
+    kInput.max = n;
+    return {n, k};
+}
 
-    if ($("probResult")) {
-        $("probResult").textContent = message;
-        $("probResult").classList.add("empty-chart");
+function renderProbability({target_achievement: data, conditional_probability: conditional,
+    binomial_probability: binomial, composition}) {
+    const totalCount = data.weeks_observed
+        ? `<p>${data.weeks_met} dari ${data.weeks_observed} minggu mencapai target.</p>
+           <p>${data.weeks_not_met} minggu belum mencapai target.</p>`
+        : `<p>${esc(totalInterpretation(data))}</p>`;
+    $("probResult").innerHTML = `
+        <section class="card card-pad probability-facts">
+            <h2 class="card-title">Peluang pencapaian target total</h2>
+            <div class="probability-value">${chance(data.empirical_probability)}</div>
+            <p>Target: ${targetKg(data.target_kg)} per minggu</p>
+            ${totalCount}
+        </section>
+        <section class="card card-pad probability-facts">
+            <h2 class="card-title">Peluang seluruh kategori tercapai</h2>
+            <div class="probability-value">${chance(data.joint.empirical_probability)}</div>
+            <p>${esc(jointProbabilityText(data))}</p>
+        </section>`;
+    $("probChart").innerHTML = renderWeeklyChart(data);
+    $("probObservationNote").textContent = data.observation_start
+        ? `Minggu lengkap: ${formatDateRange(data.observation_start, data.observation_end)}.`
+        : insufficientData;
+    $("probMethodology").textContent = probabilityNote(data);
+    $("probCategoryBreakdown").innerHTML = probabilityTable(data);
+    $("probComposition").innerHTML = table(["Kategori", "Berat", "Kontribusi berat", "Nilai tercatat"],
+        composition.map(row => [row.nama, targetKg(row.total_berat_kg),
+            `${number(row.share_percent)}%`, formatPrice(row.estimasi_nilai_kotor)]));
+    $("conditionalResult").textContent = conditional.computable
+        ? `Pada ${conditional.qualifying_weeks} minggu dengan jumlah nasabah aktif ≥ median (${number(conditional.median_active_customers)}), ${conditional.qualifying_weeks_met} minggu mencapai target total. Peluang bersyarat ${chance(conditional.conditional_probability)}. Korelasi Pearson ${conditional.pearson_r ?? "belum tersedia"}.`
+        : conditional.reason;
+    $("binomialResult").innerHTML = renderBinomial(binomial);
+}
+
+async function simulate(event) {
+    event.preventDefault();
+    const id = ++simulationRevision;
+    const status = $("probSimulationResult");
+    const target = $("probTarget").valueAsNumber;
+    if (!Number.isFinite(target)) {
+        status.textContent = "Isi target sementara untuk menjalankan simulasi.";
+        return;
     }
-    if ($("probChart")) {
-        $("probChart").innerHTML = '<div class="empty-chart">Grafik pencapaian target gagal dimuat.</div>';
-    }
-    if ($("probCategoryBreakdown")) {
-        $("probCategoryBreakdown").innerHTML = '<div class="empty-chart">Rincian jenis sampah gagal dimuat.</div>';
-    }
-    if ($("conditionalResult")) {
-        $("conditionalResult").innerHTML = '<div class="empty-chart">Probabilitas bersyarat gagal dimuat.</div>';
-    }
-    if ($("binomialResult")) {
-        $("binomialResult").innerHTML = '<div class="empty-chart">Simulasi binomial gagal dimuat.</div>';
+    status.textContent = "Menghitung simulasi…";
+    try {
+        const {target_achievement: data} = await getProbability({period: currentPeriod(), target_kg: target});
+        if (id === simulationRevision) status.textContent = `Simulasi (${targetKg(target)}/minggu). ${totalInterpretation(data)}`;
+    } catch (error) {
+        if (id === simulationRevision) status.textContent = error.message;
     }
 }
 
 export function initProbabilitas() {
-    let debounceTimer = null;
-    const scheduleRefresh = () => {
-        window.clearTimeout(debounceTimer);
-        debounceTimer = window.setTimeout(() => {
-            refreshProbabilitas().catch(renderError);
-        }, 180);
-    };
-
-    ["probTarget", "binomN", "binomK"].forEach((id) => {
-        $(id)?.addEventListener("input", scheduleRefresh);
-        $(id)?.addEventListener("change", () => refreshProbabilitas().catch(renderError));
+    $("probSimulationForm").addEventListener("submit", simulate);
+    $("probTarget").addEventListener("input", () => {
+        ++simulationRevision;
+        $("probSimulationResult").textContent = "";
     });
-
-    const toggleBtn = $("probFormulaToggle");
-    const formulaBox = $("probFormula");
-    if (toggleBtn && formulaBox) {
-        formulaBox.classList.remove("open");
-        toggleBtn.addEventListener("click", () => {
-            const isOpen = formulaBox.classList.toggle("open");
-            toggleBtn.textContent = isOpen
-                ? "ⓘ Sembunyikan rumus probabilitas empiris"
-                : "ⓘ Lihat rumus probabilitas empiris";
-        });
+    const load = analysisLoader("probabilityFilter",
+        signal => getProbability({period: currentPeriod(), ...binomialParams()}, signal),
+        renderProbability);
+    function refresh() {
+        ++simulationRevision;
+        $("probSimulationResult").textContent = "";
+        load();
     }
-
-    // Muat ulang data setiap halaman peluang capai target dibuka.
-    window.addEventListener("sibasta:navigate", (event) => {
-        if (event.detail === "probability") {
-            refreshProbabilitas().catch(renderError);
-        }
-    });
-
-    if ($("page-probability")?.classList.contains("active")) {
-        refreshProbabilitas().catch(renderError);
-    }
+    bindPeriodFilter("probabilityFilter", refresh);
+    for (const id of ["binomN", "binomK"]) $(id).addEventListener("change", refresh);
+    window.addEventListener("sibasta:navigate", event => { if (event.detail === "probability") refresh(); });
+    window.addEventListener("sibasta:data-changed", () => { if (isActive()) refresh(); });
 }

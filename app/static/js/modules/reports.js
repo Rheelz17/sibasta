@@ -1,7 +1,12 @@
 import { getReportSummary } from "../api.js";
+import {analysisLoader, bindPeriodFilter, periodSelection} from "./period-filter.js";
+import {escapeHtml, formatDate, formatDateRange, localDateString} from "./data-state.js";
+import {renderHistogramSvg} from "./statistik.js";
+import {chance, jointProbabilityText, periodStatus, percent as achievementPercent,
+    probabilityNote, probabilityTable, targetKg, targetStatus} from "./weekly-targets.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { requestId: 0, data: null, notify: (message) => console.log(message) };
+const state = { notify: (message) => console.log(message) };
 
 const number = (value, digits = 2) =>
     value === null || value === undefined || !Number.isFinite(Number(value))
@@ -21,47 +26,13 @@ const currency = (value) =>
         ? "Tidak tersedia"
         : `Rp ${number(value, 0)}`;
 
-function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-    })[character]);
-}
-
-function formatDate(value) {
-    if (!value) return "—";
-    const date = new Date(`${value}T00:00:00`);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-    }).format(date);
-}
-
-function formatDateRange(metadata) {
-    const start = metadata?.data_start_date;
-    const end = metadata?.data_end_date;
-    if (!start && !end) return "—";
-    if (start === end) return formatDate(start);
-    return `${formatDate(start)} – ${formatDate(end)}`;
-}
-
 function todayLabel() {
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-    }).format(new Date());
+    return formatDate(localDateString());
 }
 
 function reportParameters() {
     return {
-        weeks: $("globalPeriod")?.value || "all",
-        target_kg: $("dashTarget")?.value || "20",
+        period: periodSelection("reportFilter").period,
         n: $("binomN")?.value || "8",
         k: $("binomK")?.value || "6",
     };
@@ -93,7 +64,8 @@ function renderReport(data) {
     const target = data.target_achievement || {};
     const conditional = data.conditional_probability || {};
     const binomial = data.binomial_probability || {};
-    const dateRange = formatDateRange(data.metadata);
+    const dateRange = formatDateRange(data.metadata.data_start_date, data.metadata.data_end_date);
+    const filterDates = formatDateRange(data.filters.start_date, data.filters.end_date);
     const hasData = Number(summary.detail_count || 0) > 0;
     const priceCoverage = `${number(summary.priced_detail_count || 0, 0)} dari ${number(summary.detail_count || 0, 0)} rincian memiliki harga`;
 
@@ -112,26 +84,34 @@ function renderReport(data) {
         `<strong>${currency(summary.estimated_gross_value)}</strong>`,
     ]);
 
-    const categoryColumns = data.category_columns || [];
-    const weeklyRows = (data.weekly_recap || []).map((item) => {
-        const weights = item.category_weights || {};
-        return [
-            escapeHtml(item.label),
-            ...categoryColumns.map((name) => kg(weights[name] || 0)),
-            kg(item.total_weight_kg),
-            kg(item.target_kg ?? data.filters?.target_kg),
-            number(item.transaction_count, 0),
-            number(item.active_customers, 0),
-            item.met_target
-                ? '<span class="report-status report-status-ok">Tercapai</span>'
-                : '<span class="report-status report-status-no">Belum tercapai</span>',
-        ];
-    });
+    function achievementCells(row) {
+        return [targetKg(row.weight_kg), targetKg(row.target_kg), achievementPercent(row.percent),
+            row.difference_kg == null ? "—" : `${row.difference_kg > 0 ? "+" : ""}${targetKg(row.difference_kg)}`,
+            targetStatus(row)];
+    }
+    const renderRows = (rows) => rows.map(row => row.map(escapeHtml));
+    const weeklyRows = renderRows(data.weekly_recap.map(week => {
+        const sameStatus = targetStatus(week) === periodStatus(week);
+        const context = week.period_status === "complete" || sameStatus ? "" : ` · ${periodStatus(week)}`;
+        const joint = week.all_categories_met == null ? "Belum dapat dinilai" :
+            week.all_categories_met ? "Tercapai" : "Belum tercapai";
+        const cells = achievementCells(week);
+        return [formatDateRange(week.week_start, week.week_end), ...cells.slice(0, -1), cells.at(-1) + context, joint];
+    }));
+    const weeklyCategories = renderRows(data.weekly_recap.flatMap(week => week.categories.map(row => [
+        formatDateRange(week.week_start, week.week_end), row.name, ...achievementCells(row),
+    ])));
+    const configuredRows = renderRows(target.settings.categories.map(row => [
+        row.name, row.target_kg == null ? "Belum diatur" : targetKg(row.target_kg),
+    ]));
+    configuredRows.push(["Total target kategori aktif", targetKg(target.target_kg)]);
 
     const statsRows = [
         ["Jumlah minggu diamati (n)", number(stats.n, 0)],
         ["Rata-rata (mean)", kg(stats.mean)],
         ["Nilai tengah (median)", kg(stats.median)],
+        ["Modus", Array.isArray(stats.mode) ? stats.mode.map(kg).join(", ") : "Tidak ada modus unik"],
+        ["Rentang", kg(stats.range)],
         ["Minimum – maksimum", stats.min == null ? "—" : `${kg(stats.min)} – ${kg(stats.max)}`],
         ["Varians sampel (s²)", stats.sample_variance == null ? "Tidak dapat dihitung" : `${number(stats.sample_variance, 4)} kg²`],
         ["Standar deviasi sampel (s)", kg(stats.sample_std_dev)],
@@ -147,11 +127,9 @@ function renderReport(data) {
     const categoryFinding = dominant
         ? `Kategori <strong>${escapeHtml(dominant.name)}</strong> memiliki kontribusi terbesar, yaitu <strong>${kg(dominant.total_weight_kg)}</strong> (${number(dominant.share_percent, 2)}% dari total berat).`
         : "Belum tersedia data kategori untuk menentukan kategori dominan.";
-    const statsFinding = stats.n
-        ? `Rata-rata pengumpulan mingguan sebesar <strong>${kg(stats.mean)}</strong>, median <strong>${kg(stats.median)}</strong>, dan standar deviasi sampel <strong>${kg(stats.sample_std_dev)}</strong>.`
-        : "Data mingguan belum mencukupi untuk menyusun ringkasan statistik.";
+    const statsFinding = escapeHtml(stats.interpretation);
     const targetFinding = target.weeks_observed
-        ? `Target <strong>${kg(target.target_kg)} per minggu</strong> tercapai pada <strong>${number(target.weeks_met, 0)} dari ${number(target.weeks_observed, 0)} minggu</strong> (${percent(target.empirical_probability)}).`
+        ? `Target <strong>${kg(target.target_kg)} per minggu</strong> tercapai pada <strong>${number(target.weeks_met, 0)} dari ${number(target.weeks_observed, 0)} minggu</strong> (${chance(target.empirical_probability)}).`
         : "Belum ada minggu pengamatan untuk menghitung peluang empiris pencapaian target.";
     const economyFinding = summary.estimated_gross_value == null
         ? "Estimasi nilai ekonomi belum tersedia karena tidak ada harga per kg yang tercatat."
@@ -179,7 +157,7 @@ function renderReport(data) {
         </div>
 
         <div class="report-meta-bar">
-            <div><span>Cakupan filter</span><strong>${escapeHtml(data.filters?.period_label || "Semua periode")}</strong></div>
+            <div><span>Cakupan filter</span><strong>${escapeHtml(data.filters.period_label) + (filterDates === "—" ? "" : ` (${escapeHtml(filterDates)})`)}</strong></div>
             <div><span>Rentang tanggal data</span><strong>${escapeHtml(dateRange)}</strong></div>
             <div><span>Volume rekaman</span><strong>${number(summary.detail_count, 0)} rincian · ${number(summary.transaction_count, 0)} transaksi</strong></div>
             <div><span>Tanggal laporan</span><strong>${escapeHtml(todayLabel())}</strong></div>
@@ -208,34 +186,32 @@ function renderReport(data) {
             "Belum ada data komposisi sampah pada cakupan periode ini."
         )}
 
-        <h3>4. Rekapitulasi mingguan</h3>
-        ${renderTable(
-            [
-                "Minggu pengamatan",
-                ...categoryColumns,
-                "Total berat",
-                "Target acuan",
-                "Transaksi",
-                "Nasabah aktif",
-                "Status target",
-            ],
-            weeklyRows,
-            "Belum ada setoran mingguan pada cakupan periode ini."
-        )}
-        <p class="report-note">Kolom jenis sampah adalah total berat jenis itu pada minggu tersebut. Target acuan adalah batas kilogram per minggu yang dipakai untuk status tercapai.</p>
+        <h3>4. Target dan pencapaian mingguan</h3>
+        <p class="report-note">${escapeHtml(target.settings.reference_note)}
+            Target terisi pada ${target.settings.configured_count} dari ${target.settings.category_count} kategori aktif.
+            Minggu terpotong menampilkan berat dalam filter. Capaian tidak dinilai untuk potongan minggu. Persentase target nol tidak terdefinisi.</p>
+        ${renderTable(["Kategori aktif", "Target mingguan"], configuredRows)}
+        ${renderTable(["Minggu", "Berat", "Target total", "%", "Selisih", "Status total", "Seluruh kategori"],
+            weeklyRows, "Data pencapaian mingguan belum tersedia.")}
+        <div class="report-subheading">Rincian per kategori aktif</div>
+        ${renderTable(["Minggu", "Kategori", "Berat", "Target", "%", "Selisih", "Status"],
+            weeklyCategories, "Data pencapaian kategori belum tersedia.")}
 
         <h3>5. Statistik deskriptif mingguan</h3>
         ${renderTable(["Ukuran statistik", "Nilai"], statsRows.map(([label, value]) => [escapeHtml(label), `<strong>${escapeHtml(value)}</strong>`]))}
-        <p class="report-note">Statistik menggunakan total berat pada minggu kalender Senin–Minggu. Varians dan standar deviasi menggunakan ukuran sampel (pembagi n − 1).</p>
+        ${stats.n ? `<div class="report-chart">${renderHistogramSvg(stats.histogram, "weekly")}</div>` : ""}
+        <p class="report-note">Statistik menggunakan berat pada minggu kalender yang memiliki setoran dalam filter. ${escapeHtml(stats.note)}</p>
 
         <h3>6. Analisis peluang pencapaian target</h3>
         <div class="metric-grid report-probability-grid">
-            ${metricCard("Peluang empiris target", percent(target.empirical_probability), targetSummary)}
-            ${metricCard("Peluang target tidak tercapai", percent(target.complement_probability), "Komplemen peluang empiris")}
-            ${metricCard("Target per minggu", kg(target.target_kg), "Berdasarkan target dashboard")}
-            ${metricCard("Jumlah minggu diamati", number(target.weeks_observed, 0), "Minggu yang memiliki transaksi")}
+            ${metricCard("Peluang empiris target", chance(target.empirical_probability), targetSummary)}
+            ${metricCard("Peluang target tidak tercapai", chance(target.complement_probability), "Komplemen peluang empiris")}
+            ${metricCard("Target per minggu", kg(target.target_kg), "Jumlah target kategori aktif yang terisi")}
+            ${metricCard("Jumlah minggu diamati", number(target.weeks_observed, 0), "Minggu lengkap untuk target total")}
         </div>
-        <div class="callout report-callout"><strong>Interpretasi:</strong> Peluang empiris merupakan proporsi minggu yang mencapai target berdasarkan data historis. Nilai ini bukan jaminan bahwa target akan tercapai pada minggu mendatang.</div>
+        <p><strong>Peluang seluruh kategori ${chance(target.joint.empirical_probability)}</strong> · ${escapeHtml(jointProbabilityText(target))}</p>
+        ${probabilityTable(target)}
+        <p class="report-note">${escapeHtml(probabilityNote(target))}</p>
 
         <h3>7. Probabilitas bersyarat, korelasi, dan simulasi binomial</h3>
         <div class="insight report-insight">
@@ -247,13 +223,13 @@ function renderReport(data) {
         </div>
         <div class="report-subheading">Distribusi peluang binomial</div>
         ${renderTable(["Jumlah keberhasilan (x)", "P(X = x)"], distributionRows, "Distribusi binomial belum tersedia.")}
-        <p class="report-note">Simulasi binomial merupakan ilustrasi berdasarkan proporsi historis dan asumsi peluang sukses p yang tetap pada setiap percobaan. Hasilnya bukan prediksi operasional.</p>
+        <p class="report-note">Simulasi binomial merupakan ilustrasi berdasarkan proporsi historis dan asumsi hasil tiap minggu independen serta peluang sukses p yang tetap.</p>
 
         <h3>8. Catatan metodologi</h3>
         <div class="report-note report-method-note">
             <p>Laporan dibuat secara otomatis dari data transaksi yang tersimpan pada database SIBASTA sesuai cakupan filter yang dipilih. Nasabah aktif dihitung dari kode nasabah unik yang memiliki setoran pada periode laporan.</p>
-            <p>Frekuensi kategori menunjukkan jumlah rincian setoran, bukan jumlah unit barang. Estimasi nilai ekonomi dihitung dari berat dikalikan harga per kg pada rincian transaksi; harga default kategori digunakan sebagai cadangan jika harga rincian tidak tersedia. Nilai tersebut merupakan estimasi nilai kotor, bukan laba bersih.</p>
-            <p>Analisis statistik dan peluang menggunakan minggu kalender Senin–Minggu dan hanya memasukkan minggu yang memiliki transaksi. Persentase peluang merupakan ringkasan historis dari dataset yang dipilih.</p>
+            <p>Frekuensi kategori menunjukkan jumlah rincian setoran, bukan jumlah unit barang. Estimasi nilai ekonomi dihitung dari berat dikalikan harga per kg pada rincian transaksi yang memiliki harga tercatat. Nilai tersebut merupakan estimasi nilai kotor, bukan laba bersih.</p>
+            <p>Analisis menggunakan minggu kalender Senin–Minggu. Rekap dapat menampilkan minggu berjalan, sedangkan penyebut peluang hanya mencakup minggu lengkap yang diketahui.</p>
         </div>
 
         <div class="report-signatures">
@@ -287,14 +263,17 @@ function printStyles() {
         .report-insight p { margin: 0 0 5px; }
         .report-insight p:last-child { margin-bottom: 0; }
         .report-callout { margin-top: 7px; font-size: 8pt; }
-        .report-table-wrap { overflow: visible; }
+        .table-wrap { overflow: visible; }
+        .report-chart { max-width: 165mm; margin: 0 auto; break-inside: avoid; }
+        .chart-axis-labels { display: none; }
+        .report-chart svg { display: block; width: 100%; height: auto; }
+        thead { display: table-header-group; }
         table { border-collapse: collapse; width: 100%; margin: 0 0 9px; font-size: 7.7pt; }
         th { background: #eef1ec; color: #33413a; text-align: left; font-weight: 700; padding: 6px 7px; border-bottom: 1px solid #cdd6cd; }
+        th, td { overflow-wrap: anywhere; }
+        .report-table th:nth-child(5), .report-table td:nth-child(5) { white-space: nowrap; }
         td { padding: 5px 7px; border-bottom: 1px solid #e8ebe5; vertical-align: top; }
         tbody tr:nth-child(even) { background: #fafbf8; }
-        .report-status { font-weight: 700; }
-        .report-status-ok { color: #17684a; }
-        .report-status-no { color: #8a5a0a; }
         .report-note { color: #55625b; font-size: 7.5pt; margin: 6px 0 10px; }
         .report-method-note { background: #f7f8f5; border: 1px solid #e1e5de; border-radius: 5px; padding: 8px 10px; }
         .report-method-note p { margin: 0 0 5px; }
@@ -315,8 +294,7 @@ function printReport() {
         return;
     }
 
-    const now = new Date();
-    const documentCode = `RPT-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const documentCode = `RPT-${localDateString().replaceAll("-", "")}`;
     const title = `Laporan_Analisis_SIBASTA_${documentCode}`;
     const documentHtml = `<!DOCTYPE html>
         <html lang="id"><head><meta charset="UTF-8"><title>${title}</title>
@@ -340,53 +318,26 @@ function printReport() {
     }, 250);
 }
 
-async function refreshReport({ exportAfterLoad = false } = {}) {
-    const content = $("reportContent");
-    const status = $("reportStatus");
-    const requestId = ++state.requestId;
-    if (status) status.textContent = "Memuat data laporan…";
-    if (content) content.innerHTML = '<div class="empty-state">Sedang menyusun laporan dari database…</div>';
-
-    try {
-        const data = await getReportSummary(reportParameters());
-        if (requestId !== state.requestId) return;
-        state.data = data;
-        renderReport(data);
-        if (status) status.textContent = "Laporan diperbarui berdasarkan data terbaru.";
-        if (exportAfterLoad) printReport();
-    } catch (error) {
-        if (requestId !== state.requestId) return;
-        console.error("Gagal menyusun laporan:", error);
-        if (content) {
-            content.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message || "Laporan gagal dimuat.")}</div>`;
-        }
-        if (status) status.textContent = "Laporan gagal diperbarui.";
-        state.notify(error.message || "Laporan gagal dimuat.");
-    }
-}
-
 export function initReports({ notify } = {}) {
     if (typeof notify === "function") state.notify = notify;
 
-    $("downloadReport")?.addEventListener("click", () => {
-        refreshReport({ exportAfterLoad: true });
-    });
+    const refresh = analysisLoader("reportFilter",
+        signal => getReportSummary(reportParameters(), signal),
+        (data, exportAfterLoad) => {
+            renderReport(data);
+            if (exportAfterLoad) printReport();
+        },
+        {onError: (message, exportAfterLoad) => {
+            if (exportAfterLoad) state.notify(message);
+        }});
+    const exportReport = () => refresh(true);
+    const refreshActive = () => {
+        if ($("page-reports").classList.contains("active")) refresh();
+    };
 
-    window.addEventListener("sibasta:export-report", () => {
-        refreshReport({ exportAfterLoad: true });
-    });
-
-    window.addEventListener("sibasta:navigate", (event) => {
-        if (event.detail === "reports") refreshReport();
-    });
-
-    window.addEventListener("sibasta:data-changed", () => {
-        if ($("page-reports")?.classList.contains("active")) refreshReport();
-    });
-
-    ["globalPeriod", "dashTarget", "binomN", "binomK"].forEach((id) => {
-        $(id)?.addEventListener("change", () => {
-            if ($("page-reports")?.classList.contains("active")) refreshReport();
-        });
-    });
+    bindPeriodFilter("reportFilter", () => refresh());
+    $("downloadReport").addEventListener("click", exportReport);
+    window.addEventListener("sibasta:export-report", exportReport);
+    window.addEventListener("sibasta:navigate", refreshActive);
+    window.addEventListener("sibasta:data-changed", refreshActive);
 }

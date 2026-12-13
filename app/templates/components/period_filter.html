@@ -1,0 +1,22 @@
+{% macro period_filter(id, label, periods, default="12w", monthly_default="3m") -%}
+<div class="period-filter" id="{{ id }}" role="group" aria-label="{{ label }}">
+    <div class="period-filter-fields">
+        <label>
+            <span class="input-label">Jenis periode</span>
+            <select class="select" data-period-kind>
+                <option value="week">Mingguan</option>
+                <option value="month">Bulanan</option>
+            </select>
+        </label>
+        <label>
+            <span class="input-label">Rentang periode</span>
+            <select class="select" data-period-range data-monthly-default="{{ monthly_default }}">
+                {% for value, (kind, _, _, title) in periods.items() %}
+                <option value="{{ value }}" data-kind="{{ kind }}"{% if value == default %} selected{% endif %}>{{ title }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="period-feedback small muted" data-period-status role="status" aria-live="polite"></div>
+</div>
+{%- endmacro %}

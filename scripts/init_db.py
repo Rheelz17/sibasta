@@ -1,8 +1,9 @@
-"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v3."""
+"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v4."""
 from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sqlite3
 import sys
 from contextlib import closing
@@ -20,14 +21,124 @@ DATA_DIR = ROOT_DIR / "data"
 DB_FILE = ROOT_DIR / "instance" / "sibasta.db"
 
 
-def apply_schema(db):
+def apply_schema(db, *, seed=True):
     # executescript() melakukan commit implisit. Jalankan DDL dalam transaksi migrasi.
     statement = ""
     for line in SCHEMA_FILE.read_text(encoding="utf-8").splitlines(keepends=True):
+        if line.lstrip().startswith("--"):
+            continue
         statement += line
         if sqlite3.complete_statement(statement):
-            db.execute(statement)
+            if seed or statement.lstrip().upper().startswith("CREATE "):
+                db.execute(statement)
             statement = ""
+
+
+CORE_COLUMNS = {
+    "kategori_sampah": "id nama harga_default_per_kg warna aktif created_at",
+    "transaksi": "id id_transaksi tanggal kode_nasabah sumber created_at updated_at",
+    "detail_transaksi": "id transaksi_id kategori_id berat_kg harga_per_kg catatan",
+    "nasabah": "kode nama alamat telepon status perlu_dilengkapi",
+    "schema_meta": "key value",
+}
+
+
+def unsupported(reason):
+    return ValueError(f"Skema database tidak dapat dikenali dengan aman ({reason}). "
+                      "Periksa salinan cadangan dan struktur tabel sebelum migrasi.")
+
+
+def columns_in(db, table):
+    return {row[1]: row for row in db.execute("SELECT * FROM pragma_table_info(?)", (table,))}
+
+
+def unique_columns(db, table):
+    return {
+        tuple(row[0] for row in db.execute("SELECT name FROM pragma_index_info(?) ORDER BY seqno", (name,)))
+        for (name,) in db.execute('SELECT name FROM pragma_index_list(?) WHERE "unique" = 1 AND partial = 0', (table,))
+    }
+
+
+def foreign_keys_in(db, table):
+    return set(db.execute(
+        'SELECT "from", "table", "to", on_delete FROM pragma_foreign_key_list(?)', (table,)
+    ))
+
+
+def infer_schema_version(db, tables, version):
+    """Kenali struktur lama dari kolom dan constraint sebelum memilih migrasi."""
+    columns = {table: columns_in(db, table) for table in CORE_COLUMNS}
+    optional = {"nasabah", "schema_meta"}
+    for table, required in CORE_COLUMNS.items():
+        if table in optional and table not in tables:
+            continue
+        missing = set(required.split()) - columns[table].keys()
+        if missing:
+            raise unsupported(f"{table} tidak memiliki {', '.join(sorted(missing))}")
+
+    primary_keys = {"kategori_sampah": "id", "transaksi": "id", "detail_transaksi": "id",
+                    "nasabah": "kode", "schema_meta": "key"}
+    for table, key in primary_keys.items():
+        if table not in tables:
+            continue
+        pk_columns = [row[1] for row in columns[table].values() if row[5]]
+        expected_type = "INTEGER" if key == "id" else "TEXT"
+        if pk_columns != [key] or columns[table][key][2].upper() != expected_type:
+            raise unsupported(f"primary key {table}")
+    for table, keys in (("kategori_sampah", ("nama",)), ("transaksi", ("id_transaksi",)),
+                        ("detail_transaksi", ("transaksi_id", "kategori_id"))):
+        if keys not in unique_columns(db, table):
+            raise unsupported(f"constraint unik {table}")
+
+    detail_fk = {("transaksi_id", "transaksi", "id", "CASCADE"),
+                 ("kategori_id", "kategori_sampah", "id", "RESTRICT")}
+    if not detail_fk.issubset(foreign_keys_in(db, "detail_transaksi")):
+        raise unsupported("foreign key detail_transaksi")
+    transaction_fk = foreign_keys_in(db, "transaksi")
+    has_customers = "nasabah" in tables
+    if has_customers != (("kode_nasabah", "nasabah", "kode", "RESTRICT") in transaction_fk):
+        raise unsupported("relasi nasabah pada transaksi")
+
+    has_units = "jumlah_unit" in columns["detail_transaksi"]
+    target = columns["kategori_sampah"].get("target_mingguan_kg")
+    if (not has_customers and not has_units) or (has_units and target):
+        raise unsupported("kombinasi nasabah, jumlah_unit, dan target tidak sesuai skema SIBASTA")
+    if target:
+        # Workaround yang didukung menambah kolom nullable dengan constraint resmi.
+        sql = re.sub(r'[\s"`\[\]]+', "", tables["kategori_sampah"].lower())
+        if target[2].upper() != "NUMERIC" or target[3] or "check(target_mingguan_kgbetween0and1000000000)" not in sql:
+            raise unsupported("definisi target_mingguan_kg")
+    inferred = 1 if not has_customers else 2 if has_units else 4 if target else 3
+
+    metadata = None
+    if "schema_meta" in tables:
+        row = db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()
+        metadata = row[0] if row else None
+    allowed = {inferred, 3} if inferred == 4 else {inferred}
+    if (version != 0 and version not in allowed) or (metadata is not None and metadata not in {str(v) for v in allowed}):
+        raise unsupported(f"versi PRAGMA {version} atau metadata bertentangan dengan struktur v{inferred}")
+
+    # Migrasi v1/v2 membangun ulang tabel. Tolak ekstensi yang berisiko hilang.
+    rebuild = []
+    if inferred < 3:
+        rebuild.append("detail_transaksi")
+    if inferred == 1:
+        rebuild.append("transaksi")
+    standard_indexes = {
+        "transaksi": ("idx_transaksi_tanggal", "idx_transaksi_kode_nasabah"),
+        "detail_transaksi": ("idx_detail_transaksi_transaksi_id", "idx_detail_transaksi_kategori_id"),
+    }
+    for table in rebuild:
+        allowed_columns = set(CORE_COLUMNS[table].split())
+        if table == "detail_transaksi":
+            allowed_columns.add("jumlah_unit")
+        custom_objects = db.execute("""
+            SELECT name FROM sqlite_master WHERE tbl_name=? AND sql IS NOT NULL
+            AND type IN ('trigger', 'index') AND name NOT IN (?, ?)
+        """, (table, *standard_indexes[table])).fetchall()
+        if set(columns[table]) != allowed_columns or custom_objects:
+            raise unsupported(f"ekstensi pada tabel lama {table}")
+    return inferred
 
 
 def load_customers(db):
@@ -44,8 +155,7 @@ def migrate_v1(db):
     seq = db.execute("SELECT seq FROM sqlite_sequence WHERE name='transaksi'").fetchone()
     db.execute("CREATE TEMP TABLE transaksi_v1 AS SELECT * FROM transaksi")
     db.execute("DROP TABLE transaksi")
-    apply_schema(db)
-    load_customers(db)
+    apply_schema(db, seed=False)
     db.execute("""
         INSERT INTO nasabah (kode, nama, perlu_dilengkapi)
         SELECT DISTINCT kode_nasabah, 'Nasabah ' || kode_nasabah, 1
@@ -58,14 +168,6 @@ def migrate_v1(db):
     """)
     if seq:
         db.execute("UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name='transaksi'", seq)
-    db.executemany("UPDATE kategori_sampah SET warna=? WHERE nama=? AND warna=?", [
-        ("#2f7fbf", "Plastik", "#348bca"),
-        ("#b5782c", "Kertas", "#34a27a"),
-        ("#6b7b8c", "Logam", "#dfa443"),
-        ("#2f9a92", "Kaca", "#927dc4"),
-        ("#8a877d", "Lainnya", "#89968e"),
-    ])
-
 
 
 def migrate_v2_to_v3(db):
@@ -153,6 +255,13 @@ def migrate_v2_to_v3(db):
     )
     db.execute("PRAGMA user_version = 3")
 
+def migrate_v3_to_v4(db):
+    db.execute("""
+        ALTER TABLE kategori_sampah ADD COLUMN target_mingguan_kg NUMERIC
+        CHECK (target_mingguan_kg BETWEEN 0 AND 1000000000)
+    """)
+
+
 def load_sample_transactions(db):
     categories = dict(db.execute("SELECT lower(nama), id FROM kategori_sampah"))
     with (DATA_DIR / "contoh_setoran.csv").open(encoding="utf-8", newline="") as source:
@@ -198,27 +307,34 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
         db.execute("PRAGMA foreign_keys = OFF")
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 0 and not db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
+        tables = dict(db.execute("""
+            SELECT name, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'
+        """))
+        if version == 0 and not tables:
             apply_schema(db)
-        elif version == 1:
-            migrate_v1(db)
-        elif version == 2:
-            migrate_v2_to_v3(db)
-        elif version != 3:
-            raise ValueError(f"Versi skema database tidak dikenali: {version}")
-
-        seeded = db.execute("SELECT 1 FROM schema_meta WHERE key='contoh_v5'").fetchone()
-        if not seeded:
-            if version != 1:  # Migrasi v1 telah mencocokkan nasabah pada riwayat lama.
-                load_customers(db)
+            load_customers(db)
             load_sample_transactions(db)
             db.execute("INSERT INTO schema_meta VALUES ('contoh_v5', '1')")
+        else:
+            inferred = infer_schema_version(db, tables, version)
+            db.execute("CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            if inferred == 1:
+                migrate_v1(db)
+            if inferred <= 2:
+                migrate_v2_to_v3(db)
+            if inferred <= 3:
+                migrate_v3_to_v4(db)
+            db.execute("""
+                INSERT INTO schema_meta (key, value) VALUES ('schema_version', '4')
+                ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE value <> excluded.value
+            """)
+            db.execute("PRAGMA user_version = 4")
 
         errors = db.execute("PRAGMA foreign_key_check").fetchall()
         if errors:
             raise RuntimeError(f"Foreign key check gagal: {errors}")
 
-    print(f"Database SIBASTA v3 siap digunakan: {db_file}")
+    print(f"Database SIBASTA v4 siap digunakan: {db_file}")
 
 
 if __name__ == "__main__":
@@ -228,4 +344,7 @@ if __name__ == "__main__":
         action="store_true",
         help="Hapus database lokal yang sudah ada lalu buat ulang (data lama hilang).",
     )
-    initialize_database(reset=parser.parse_args().reset)
+    try:
+        initialize_database(reset=parser.parse_args().reset)
+    except (ValueError, RuntimeError, sqlite3.Error) as error:
+        parser.exit(1, f"Migrasi SIBASTA gagal: {error}\n")

@@ -106,3 +106,53 @@ def test_sample_load_is_blocked_when_capital_is_below_sample_value(client, categ
     assert listing.status_code == 200
     codes = [row["id_transaksi"] for row in listing.get_json()["data"]["items"]]
     assert "CAPKEEP" in codes
+
+
+def test_stored_price_survives_category_price_edit(client, category_ids):
+    cid = category_ids["Plastik"]
+    created = _deposit(client, cid, 10)
+    assert created.status_code == 201
+    category = client.put(f"/api/v1/categories/{cid}", json={
+        "nama": "Plastik", "harga_default_per_kg": 6000, "warna": "#2f7fbf", "aktif": 1,
+    })
+    assert category.status_code == 200
+    assert client.get("/api/v1/dashboard").get_json()["data"]["estimasi_nilai_kotor"] == 30000
+    tx_id = created.get_json()["data"]["id"]
+    updated = client.put(f"/api/v1/transactions/{tx_id}", json={
+        "id_transaksi": "CAP001", "tanggal": "2026-11-02", "kode_nasabah": "NS01",
+        "items": [{"kategori_id": cid, "berat_kg": 11}],
+    })
+    assert updated.status_code == 200
+    assert updated.get_json()["data"]["details"][0]["harga_per_kg"] == 3000
+    assert client.get("/api/v1/modal").get_json()["data"]["dana_keluar"] == 33000
+
+
+def test_rounding_applies_to_total_outflow_and_rejected_write_is_atomic(client, category_ids):
+    category = client.put(f"/api/v1/categories/{category_ids['Plastik']}", json={
+        "nama": "Plastik", "harga_default_per_kg": 1, "warna": "#2f7fbf", "aktif": 1,
+    })
+    assert category.status_code == 200
+    _set_modal(client, 1)
+    for code in ("ROUND1", "ROUND2"):
+        assert _deposit(client, category_ids["Plastik"], 0.5, code).status_code == 201
+    assert _deposit(client, category_ids["Plastik"], 0.5, "ROUND3").status_code == 400
+    assert client.get("/api/v1/modal").get_json()["data"]["dana_keluar"] == 1
+    assert len(client.get("/api/v1/transactions").get_json()["data"]["items"]) == 2
+
+
+def test_concurrent_deposits_cannot_spend_same_capital(app, client, category_ids):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    _set_modal(client, 3000)
+    start = Barrier(2)
+
+    def submit(code):
+        start.wait(timeout=5)
+        return _deposit(app.test_client(), category_ids["Plastik"], 1, code).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = sorted(executor.map(submit, ["CAPRACE1", "CAPRACE2"]))
+
+    assert outcomes == [201, 400]
+    assert client.get("/api/v1/modal").get_json()["data"]["sisa"] == 0

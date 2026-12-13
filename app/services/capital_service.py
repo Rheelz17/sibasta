@@ -6,8 +6,8 @@ Sisa modal = modal disiapkan - dana keluar.
 
 from sqlalchemy import func, select
 
-from ..extensions import db
-from ..models import Category, SchemaMeta, TransactionDetail
+from ..extensions import begin_read, begin_write, db
+from ..models import SchemaMeta, TransactionDetail
 from .errors import ValidationError
 
 MODAL_KEY = "modal_rupiah"
@@ -20,56 +20,32 @@ def rupiah(amount) -> str:
     return "Rp " + f"{int(round(amount)):,}".replace(",", ".")
 
 
-def items_cost(items) -> int:
-    total = 0.0
-    for item in items:
-        price = item.get("harga_per_kg")
-        if price is None:
-            price = item.get("harga_default") or 0
-        total += float(item["berat_kg"]) * int(price)
-    return int(round(total))
+def items_cost(items) -> float:
+    return sum(float(item["berat_kg"]) * (item["harga_per_kg"] or 0) for item in items)
 
 
-def transaction_cost(transaction) -> int:
+def transaction_cost(transaction) -> float:
     return items_cost([
-        {
-            "berat_kg": detail.berat_kg,
-            "harga_per_kg": (
-                detail.harga_per_kg
-                if detail.harga_per_kg is not None
-                else (detail.category.harga_default_per_kg or 0)
-            ),
-        }
+        {"berat_kg": detail.berat_kg, "harga_per_kg": detail.harga_per_kg}
         for detail in transaction.details
     ])
 
 
 def _modal_amount() -> int:
     row = db.session.get(SchemaMeta, MODAL_KEY)
-    if row is None:
-        row = SchemaMeta(key=MODAL_KEY, value=str(DEFAULT_MODAL))
-        db.session.add(row)
-        db.session.flush()
-    return int(row.value)
+    return int(row.value) if row is not None else DEFAULT_MODAL
 
 
-def _outflow() -> int:
-    price = func.coalesce(
-        TransactionDetail.harga_per_kg,
-        Category.harga_default_per_kg,
-        0,
-    )
-    raw = db.session.scalar(
-        select(func.coalesce(func.sum(TransactionDetail.berat_kg * price), 0))
-        .select_from(TransactionDetail)
-        .join(Category, Category.id == TransactionDetail.kategori_id)
-    )
-    return int(round(float(raw or 0)))
+def _outflow() -> float:
+    # Harga kosong pada arsip lama tidak memiliki nilai terverifikasi.
+    raw = db.session.scalar(select(func.sum(TransactionDetail.berat_kg * TransactionDetail.harga_per_kg)))
+    return float(raw or 0)
 
 
 def get_status() -> dict:
+    begin_read()
     modal = _modal_amount()
-    keluar = _outflow()
+    keluar = round(_outflow())
     sisa = modal - keluar
     if sisa <= 0:
         level = "habis"
@@ -96,6 +72,7 @@ def set_modal(raw_amount) -> dict:
         raise ValidationError("Modal tidak boleh negatif.")
     if amount > MAX_MODAL:
         raise ValidationError("Modal yang diisi terlalu besar.")
+    begin_write()
     row = db.session.get(SchemaMeta, MODAL_KEY)
     if row is None:
         row = SchemaMeta(key=MODAL_KEY, value=str(amount))
@@ -108,19 +85,20 @@ def set_modal(raw_amount) -> dict:
 
 def assert_can_spend(additional, nilai_setoran=None) -> None:
     """Tolak pencatatan yang membuat dana keluar melewati modal."""
-    extra = int(round(additional))
-    if extra <= 0:
+    if additional <= 0:
         return
-    info = get_status()
-    if extra <= info["sisa"]:
+    raw = _outflow()
+    modal = _modal_amount()
+    if round(raw + additional) <= modal:
         return
-    if info["sisa"] <= 0:
+    sisa = modal - round(raw)
+    if sisa <= 0:
         raise ValidationError(
             "Modal sudah habis. Setoran baru tidak bisa dicatat sampai modal ditambah."
         )
-    nilai = extra if nilai_setoran is None else int(round(nilai_setoran))
+    nilai = additional if nilai_setoran is None else nilai_setoran
     raise ValidationError(
-        f"Sisa modal {rupiah(info['sisa'])} tidak cukup untuk nilai setoran {rupiah(nilai)}."
+        f"Sisa modal {rupiah(sisa)} tidak cukup untuk nilai setoran {rupiah(nilai)}."
     )
 
 

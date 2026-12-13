@@ -39,6 +39,8 @@ class Category(db.Model):
         nullable=True
     )
 
+    target_mingguan_kg = db.Column(db.Numeric(asdecimal=False), nullable=True)
+
     warna = db.Column(
         db.Text,
         nullable=False,
@@ -68,6 +70,7 @@ class Category(db.Model):
     )
 
     __table_args__ = (
+        db.CheckConstraint("target_mingguan_kg BETWEEN 0 AND 1000000000"),
         db.CheckConstraint(
             "harga_default_per_kg IS NULL OR "
             "harga_default_per_kg BETWEEN 0 AND 10000000"

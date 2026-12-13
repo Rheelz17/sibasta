@@ -35,30 +35,47 @@ export function formatPrice(value) {
         : `Rp ${formatInteger(value)}`;
 }
 
-export function formatDate(value) {
+const jakartaCalendar = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+});
+const calendarDate = value => new Date(`${value}T00:00:00Z`);
+
+export function formatDate(value, options = {day: "numeric", month: "short", year: "numeric"}) {
     if (!value) return "—";
-    const [year, month, day] = String(value).split("-").map(Number);
-    if (!year || !month || !day) return escapeHtml(value);
-    return new Date(year, month - 1, day).toLocaleDateString("id-ID", {
-        day: "2-digit", month: "short", year: "numeric"
-    });
+    const date = calendarDate(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("id-ID", {timeZone: "UTC", ...options});
+}
+
+export function formatDateRange(start, end) {
+    if (!start) return end ? `Sampai ${formatDate(end)}` : "—";
+    if (!end) return `Sejak ${formatDate(start)}`;
+    if (start === end) return formatDate(start);
+    const left = start.slice(0, 4) === end.slice(0, 4)
+        ? formatDate(start, {day: "numeric", month: "short"}) : formatDate(start);
+    return `${left} – ${formatDate(end)}`;
+}
+
+export function shiftCalendarDate(value, days) {
+    const date = calendarDate(value);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
 }
 
 export function localDateString(date = new Date()) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const parts = Object.fromEntries(jakartaCalendar.formatToParts(date).map(part => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export function dateRangeFromPeriod(period) {
     if (period.startsWith("month:")) {
         const month = period.slice(6);
         const [year, index] = month.split("-").map(Number);
-        return { start_date: month + "-01", end_date: localDateString(new Date(year, index, 0)) };
+        const end = new Date(Date.UTC(year, index, 0)).toISOString().slice(0, 10);
+        return {start_date: month + "-01", end_date: end};
     }
-    if (period !== "7d" && period !== "30d") return { start_date: "", end_date: "" };
-    const end = state.latestDate ? new Date(state.latestDate + "T12:00:00") : new Date();
-    const start = new Date(end);
-    start.setDate(start.getDate() - (period === "7d" ? 7 : 30));
-    return { start_date: localDateString(start), end_date: localDateString(end) };
+    if (period !== "7d" && period !== "30d") return {start_date: "", end_date: ""};
+    const end = state.latestDate || localDateString();
+    return {start_date: shiftCalendarDate(end, period === "7d" ? -7 : -30), end_date: end};
 }
 
 export function notify(message) {
