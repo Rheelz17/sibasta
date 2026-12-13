@@ -1,4 +1,4 @@
-"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v3."""
+"""Inisialisasi atau migrasikan SQLite lokal ke skema SIBASTA v4."""
 from __future__ import annotations
 
 import argparse
@@ -153,6 +153,15 @@ def migrate_v2_to_v3(db):
     )
     db.execute("PRAGMA user_version = 3")
 
+def migrate_v3_to_v4(db):
+    db.execute("""
+        ALTER TABLE kategori_sampah ADD COLUMN target_mingguan_kg NUMERIC
+        CHECK (target_mingguan_kg BETWEEN 0 AND 1000000000)
+    """)
+    db.execute("UPDATE schema_meta SET value = '4' WHERE key = 'schema_version'")
+    db.execute("PRAGMA user_version = 4")
+
+
 def load_sample_transactions(db):
     categories = dict(db.execute("SELECT lower(nama), id FROM kategori_sampah"))
     with (DATA_DIR / "contoh_setoran.csv").open(encoding="utf-8", newline="") as source:
@@ -202,9 +211,15 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
             apply_schema(db)
         elif version == 1:
             migrate_v1(db)
+            migrate_v2_to_v3(db)
+            # CREATE TABLE IF NOT EXISTS tidak menambah kolom pada kategori v1.
+            migrate_v3_to_v4(db)
         elif version == 2:
             migrate_v2_to_v3(db)
-        elif version != 3:
+            migrate_v3_to_v4(db)
+        elif version == 3:
+            migrate_v3_to_v4(db)
+        elif version != 4:
             raise ValueError(f"Versi skema database tidak dikenali: {version}")
 
         seeded = db.execute("SELECT 1 FROM schema_meta WHERE key='contoh_v5'").fetchone()
@@ -218,7 +233,7 @@ def initialize_database(reset: bool = False, db_file: Path = DB_FILE) -> None:
         if errors:
             raise RuntimeError(f"Foreign key check gagal: {errors}")
 
-    print(f"Database SIBASTA v3 siap digunakan: {db_file}")
+    print(f"Database SIBASTA v4 siap digunakan: {db_file}")
 
 
 if __name__ == "__main__":

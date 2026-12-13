@@ -1,4 +1,4 @@
-# SIBASTA — Database Schema v2
+# SIBASTA — Database Schema v4
 
 Dokumen ini menjadi kesepakatan struktur database awal SIBASTA. Database yang digunakan adalah SQLite dan disimpan lokal pada `instance/sibasta.db`.
 
@@ -31,11 +31,14 @@ kategori_sampah (1) ──────< detail_transaksi >────── (1)
 
 ### `kategori_sampah`
 
+Kolom v4 `target_mingguan_kg` bertipe NUMERIC dan boleh `NULL`. Nilai tersimpan dibatasi 0–1.000.000.000 kg. Migrasi v3 menambah kolom ini di dalam transaksi SQLite dan membiarkan semua target lama kosong, karena sebelumnya aplikasi tidak menyimpannya. ID kategori, status, harga, dan seluruh transaksi lama tetap dipertahankan. Target kategori nonaktif tetap tersimpan untuk digunakan saat kategori diaktifkan kembali.
+
 | Kolom | Tipe SQLite | Wajib | Keterangan |
 |---|---|---:|---|
 | `id` | INTEGER | Ya | Primary key, autoincrement |
 | `nama` | TEXT | Ya | Nama unik, tidak membedakan huruf besar/kecil |
 | `harga_default_per_kg` | INTEGER | Tidak | Harga acuan dalam rupiah/kg |
+| `target_mingguan_kg` | NUMERIC | Tidak | Target dalam kg/minggu, `NULL` bila belum diatur |
 | `warna` | TEXT | Ya | Warna untuk grafik, format hex |
 | `aktif` | INTEGER | Ya | 1 aktif, 0 nonaktif |
 | `created_at` | TEXT | Ya | Waktu pembuatan, default CURRENT_TIMESTAMP |
@@ -62,7 +65,6 @@ Kategori awal: Plastik, Kertas, Logam, Kaca, Lainnya. Harga dan warna awal terse
 | `transaksi_id` | INTEGER | Ya | FK ke `transaksi.id` |
 | `kategori_id` | INTEGER | Ya | FK ke `kategori_sampah.id` |
 | `berat_kg` | NUMERIC | Ya | Harus > 0 dan maksimal 10.000 per rincian |
-| `jumlah_unit` | INTEGER | Tidak | NULL atau bilangan bulat 1–100.000 |
 | `harga_per_kg` | INTEGER | Tidak | NULL atau 0–10.000.000 rupiah/kg |
 | `catatan` | TEXT | Ya | Default string kosong, maksimal 120 karakter |
 
@@ -86,7 +88,7 @@ Constraint database membantu menjaga integritas, tetapi validasi lengkap tetap d
 2. Tanggal wajib dalam format valid `YYYY-MM-DD`, tidak sebelum tahun 2000, dan tidak boleh di masa depan.
 3. `kode_nasabah` opsional; jika diisi gunakan huruf kapital, 2–20 karakter, hanya huruf A–Z, angka, `_`, dan `-`.
 4. Berat wajib angka > 0 dan maksimal 10.000 kg per rincian.
-5. Jumlah unit boleh kosong; jika diisi harus bilangan bulat 1–100.000.
+5. Target mingguan kategori boleh kosong. Nilai terisi harus nonnegatif dengan maksimum tiga angka desimal.
 6. Harga per kg boleh kosong; jika diisi harus bilangan bulat 0–10.000.000.
 7. Catatan maksimal 120 karakter.
 8. Nama kategori harus merujuk kategori yang aktif.
@@ -103,10 +105,9 @@ Validasi tanggal masa depan dan format tanggal kalender dilakukan di Python, tid
 - `weekly`: total berat per minggu kalender (Senin–Minggu), berdasarkan transaksi yang tercatat.
 - Komposisi `weight`: jumlah berat per kategori.
 - Komposisi `count`: jumlah baris detail per kategori (bukan jumlah transaksi unik).
-- Komposisi `units`: jumlah `jumlah_unit` per kategori; nilai NULL tidak dihitung sebagai unit.
 - Nasabah aktif: jumlah `kode_nasabah` unik dalam periode; transaksi tanpa kode nasabah tidak menambah hitungan.
 
-**Penting tentang minggu tanpa transaksi:** dari data transaksi saja, sistem tidak dapat memastikan apakah suatu minggu memang tidak ada setoran, bank sampah tidak beroperasi, atau datanya belum dimasukkan. Pada versi awal, probabilitas target mingguan hanya menggunakan minggu yang memiliki transaksi tercatat. UI/laporan harus menyebutkan hal ini. Jangan otomatis menambahkan minggu kosong sebagai 0 kg tanpa kalender operasional atau konfirmasi kelengkapan data.
+**Minggu tanpa transaksi:** peluang historis mengasumsikan masa pengamatan berada di antara minggu setoran pertama dan terakhir. Jeda tanpa setoran di dalam rentang itu dihitung sebagai nol. Minggu berjalan dan potongan minggu dikeluarkan dari penyebut. Statistik deskriptif mingguan memakai minggu yang memiliki observasi di dalam filter. Kalender operasional resmi belum tersedia.
 
 ## 6. Estimasi nilai ekonomi
 
@@ -120,12 +121,12 @@ Skema SQL awal berada di `database/schema.sql`. Untuk membuat file database pert
 python scripts/init_db.py
 ```
 
-Skrip membuat `instance/sibasta.db` atau memigrasikan database v1 beserta riwayatnya ke v2. Data contoh v5 dimuat satu kali. Opsi `--reset` menghapus database lama dan membuat ulang.
+Skrip membuat `instance/sibasta.db` atau memigrasikan database v1–v3 beserta riwayatnya ke v4. Data contoh v5 dimuat satu kali. Opsi `--reset` menghapus database lama dan membuat ulang.
 
 ## 8. Kesepakatan teknis penting
 
 - Jangan commit `instance/sibasta.db` atau file `-wal` / `-shm` ke GitHub.
 - Setiap anggota membuat database pengembangan lokal sendiri dengan skrip yang sama.
 - Aktifkan `PRAGMA foreign_keys = ON` pada setiap koneksi SQLite dari SQLAlchemy; pengaturan ini bersifat per-koneksi.
-- `schema.sql` adalah baseline skema v2. Jangan mengubah nama kolom/relasi tanpa memperbarui dokumen, API contract, SQL, model SQLAlchemy, dan pengujian dalam satu Pull Request.
+- `schema.sql` adalah baseline skema v4. Jangan mengubah nama kolom/relasi tanpa memperbarui dokumen, API contract, SQL, model SQLAlchemy, dan pengujian dalam satu Pull Request.
 - Untuk perubahan skema berikutnya, tim harus memakai satu jalur migrasi yang konsisten. Jika Flask-Migrate/Alembic dipakai, jangan mengubah database produksi/pengguna dengan menjalankan ulang `schema.sql`.

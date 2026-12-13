@@ -93,3 +93,18 @@ def test_descriptive_date_filter_and_validation(client, category_ids):
     assert client.get(
         "/api/v1/analytics/descriptive?start_date=2026-11-10&end_date=2026-11-01"
     ).status_code == 400
+
+
+def test_histogram_and_sample_statistics_cover_all_values(client, category_ids):
+    for index, weight in enumerate((0.1, 0.1, 0.2, 0.2, 0.3)):
+        create_transaction(client, f"DIST{index}", "2026-11-02", "NS001", [
+            {"kategori_id": category_ids["Plastik"], "berat_kg": weight},
+        ])
+    item = client.get("/api/v1/analytics/descriptive?unit=item").get_json()["data"]
+    assert item["mode"] == [0.1, 0.2]
+    assert item["sample_variance"] == 0.007
+    assert item["sample_std_dev"] == 0.0837
+    assert sum(bin["count"] for bin in item["histogram"]) == 5
+    assert "per rincian setoran" in item["interpretation"]
+    weekly = client.get("/api/v1/analytics/descriptive?unit=weekly").get_json()["data"]
+    assert weekly["histogram"] == [{"label": "0.9 kg", "short": "0.9", "lower": 0.9, "upper": 0.9, "count": 1}]

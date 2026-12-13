@@ -367,3 +367,12 @@ html,body{overflow-x:clip}
   .report-signatures{gap:18px}
   .report-preview{padding:18px}
 }
+
+.analysis-period{flex-wrap:wrap;margin-bottom:16px}
+.analysis-period[hidden]{display:none}
+.weekly-settings summary{cursor:pointer;font-weight:700}
+.weekly-target-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
+.weekly-target-inputs label{display:grid;gap:5px;overflow-wrap:anywhere}
+.weekly-target-inputs input{width:100%;min-width:0}
+.weekly-progress{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid var(--line)}
+.weekly-progress .comp-track{margin:2px 0}

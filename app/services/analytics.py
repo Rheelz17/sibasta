@@ -1,6 +1,6 @@
 from sqlalchemy import case, distinct, func, select
 
-from ..extensions import db
+from ..extensions import begin_read, db
 from ..models import Category, Customer, Transaction as Tx, TransactionDetail as Detail
 from .capital_service import get_status
 
@@ -11,17 +11,14 @@ def period_start(column, granularity):
     return func.date(column, "-6 days", "weekday 1")
 
 
-def filtered_details(start_date, end_date, weeks):
+def filtered_details(start_date=None, end_date=None):
     conditions = []
     if start_date:
         conditions.append(Tx.tanggal >= start_date)
     if end_date:
         conditions.append(Tx.tanggal <= end_date)
-    if weeks:
-        week = period_start(Tx.tanggal, "week")
-        latest = select(week).where(*conditions).distinct().order_by(week.desc()).limit(weeks)
-        conditions.append(week.in_(latest))
-    return (select(Tx.id.label("tx"), Tx.tanggal, Tx.kode_nasabah, Detail.kategori_id,
+    return (select(Tx.id.label("tx"), Tx.id_transaksi, Tx.tanggal, Tx.kode_nasabah,
+                   Detail.id.label("detail_id"), Detail.kategori_id,
                    Detail.berat_kg, Detail.harga_per_kg)
             .join_from(Detail, Tx).where(*conditions).cte("setoran"))
 
@@ -72,9 +69,7 @@ def trends(data, granularity, limit=None, breakdown=False):
 def dashboard(data):
     # sqlite3's legacy transaction mode does not start a read transaction on SELECT.
     # All cards and series must see the same snapshot during a concurrent import.
-    connection = db.session.connection()
-    if not connection.connection.driver_connection.in_transaction:
-        connection.exec_driver_sql("BEGIN")
+    begin_read()
     d = data.c
     summary = records(select(
         func.coalesce(func.sum(d.berat_kg), 0).label("total_berat_kg"),

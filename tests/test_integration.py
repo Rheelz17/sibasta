@@ -180,7 +180,8 @@ def test_clear_and_sample_dataset_round_trip(client, category_ids):
     assert transactions["pagination"]["detail_total"] == 40
 
     customers = client.get("/api/v1/customers").get_json()["data"]
-    assert len(customers) == 15
+    assert len(customers) == 18
+    assert {"NS001", "NSCSV01", "NS01", "NS02"} <= {customer["kode"] for customer in customers}
     assert sum(customer["total_setor_kg"] for customer in customers) == 180
 
     dashboard = client.get("/api/v1/dashboard?weeks=all").get_json()["data"]

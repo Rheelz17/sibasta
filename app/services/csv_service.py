@@ -19,7 +19,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from zipfile import BadZipFile
 
-from ..extensions import db
+from ..extensions import begin_write, db
 from ..models import Category, Customer, Transaction, TransactionDetail
 from .customer_service import ensure_customer
 from .errors import ConflictError, ValidationError
@@ -709,6 +709,7 @@ def import_transactions_excel(file, mode, confirm_replace=False):
             ],
         )
 
+    begin_write()
     groups, new_customers, new_categories = _read_excel_rows(file)
 
     transaction_codes = [group["id_transaksi"] for group in groups]

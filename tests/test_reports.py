@@ -1,7 +1,15 @@
 """Pengujian ringkasan laporan pada skema database CRUD SIBASTA."""
 
 
+def _set_target(client, category_ids, value):
+    response = client.put("/api/v1/weekly-targets", json={"targets": [
+        {"category_id": category_ids["Plastik"], "target_kg": value},
+    ]})
+    assert response.status_code == 200
+
+
 def _create_report_transactions(client, category_ids):
+    _set_target(client, category_ids, 10)
     rows = [
         ("RPT101", "2026-11-02", "NS01", category_ids["Plastik"], 3.0),
         ("RPT102", "2026-11-08", "NS02", category_ids["Kertas"], 3.0),
@@ -36,7 +44,7 @@ def test_report_summary_combines_database_statistics_and_probability(client, cat
     _create_report_transactions(client, category_ids)
 
     response = client.get(
-        "/api/v1/reports/summary?target_kg=10&n=4&k=3"
+        "/api/v1/reports/summary?n=4&k=3"
     )
     assert response.status_code == 200, response.get_json()
     data = response.get_json()["data"]
@@ -74,18 +82,17 @@ def test_report_summary_combines_database_statistics_and_probability(client, cat
     assert binomial["probability_exact_k"] == 0.25
     assert binomial["probability_at_least_k"] == 0.3125
 
-    assert data["category_columns"] == ["Logam", "Kertas", "Plastik"]
-    assert len(data["weekly_recap"]) == 2
-    assert data["weekly_recap"][0]["met_target"] is False
-    assert data["weekly_recap"][0]["target_kg"] == 10.0
-    assert data["weekly_recap"][0]["category_weights"] == {
-        "Logam": 0.0,
-        "Kertas": 3.0,
-        "Plastik": 3.0,
-    }
-    assert data["weekly_recap"][1]["met_target"] is True
-    assert data["weekly_recap"][1]["target_kg"] == 10.0
-    assert data["weekly_recap"][1]["category_weights"]["Logam"] == 14.0
+    first, second = data["weekly_recap"][:2]
+    assert first["met_target"] is False
+    assert first["target_kg"] == 10.0
+    details = {row["name"]: row for row in first["categories"]}
+    assert details["Plastik"]["weight_kg"] == 3
+    assert details["Plastik"]["target_kg"] == 10
+    assert details["Logam"]["weight_kg"] == 0
+    assert details["Logam"]["target_kg"] is None
+    assert second["met_target"] is True
+    assert second["target_kg"] == 10.0
+    assert next(row for row in second["categories"] if row["name"] == "Logam")["weight_kg"] == 14
     assert data["metadata"]["data_start_date"] == "2026-11-02"
     assert data["metadata"]["data_end_date"] == "2026-11-09"
 
@@ -102,11 +109,12 @@ def test_report_summary_respects_global_period_filter(client, category_ids):
         })
         assert response.status_code == 201, response.get_json()
 
-    response = client.get("/api/v1/reports/summary?weeks=4&target_kg=3")
+    _set_target(client, category_ids, 3)
+    response = client.get("/api/v1/reports/summary?weeks=4")
     assert response.status_code == 200
     data = response.get_json()["data"]
     assert data["filters"]["weeks"] == "4"
-    assert data["filters"]["period_label"] == "4 minggu terakhir"
+    assert data["filters"]["period_label"] == "4 minggu tercatat terakhir"
     assert data["dataset_summary"]["detail_count"] == 4
     assert data["dataset_summary"]["total_weight_kg"] == 14.0
     assert data["metadata"]["data_start_date"] == "2026-10-12"
@@ -116,7 +124,7 @@ def test_report_summary_date_filter_and_validation(client, category_ids):
     _create_report_transactions(client, category_ids)
 
     filtered = client.get(
-        "/api/v1/reports/summary?start_date=2026-11-02&end_date=2026-11-08&target_kg=10"
+        "/api/v1/reports/summary?start_date=2026-11-02&end_date=2026-11-08"
     )
     assert filtered.status_code == 200
     data = filtered.get_json()["data"]

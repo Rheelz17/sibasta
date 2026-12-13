@@ -3,12 +3,14 @@ from __future__ import annotations
 import math
 import statistics
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy import select
 from ..extensions import db
-from ..models import Category, Transaction, TransactionDetail
+from ..models import Category
+from .analytics import filtered_details
 from .errors import ValidationError
+from .periods import monday
 
 VALID_UNITS = {"weekly", "transaction", "item"}
 
@@ -16,8 +18,7 @@ VALID_UNITS = {"weekly", "transaction", "item"}
 def get_week_monday(date_str: str) -> str:
     """Mengembalikan tanggal Senin (YYYY-MM-DD) dari minggu kalender Senin–Minggu."""
     dt = datetime.strptime(date_str, "%Y-%m-%d").date()
-    monday = dt - timedelta(days=dt.weekday())
-    return monday.strftime("%Y-%m-%d")
+    return monday(dt).isoformat()
 
 
 def _validate_date_range(start_date: str | None, end_date: str | None) -> None:
@@ -56,6 +57,7 @@ def fetch_observations(
     unit: str = "weekly",
     start_date: str | None = None,
     end_date: str | None = None,
+    *, validated_dates=False,
 ) -> list[dict]:
     """
     Membentuk kumpulan observasi sesuai unit analisis:
@@ -68,27 +70,15 @@ def fetch_observations(
             "Parameter unit harus bernilai 'weekly', 'transaction', atau 'item'.",
             details=[{"field": "unit", "message": "Unit observasi tidak valid."}],
         )
-    _validate_date_range(start_date, end_date)
+    if not validated_dates:
+        _validate_date_range(start_date, end_date)
 
-    stmt = (
-        select(
-            TransactionDetail.id.label("detail_id"),
-            TransactionDetail.berat_kg,
-            Transaction.id.label("tx_pk"),
-            Transaction.id_transaksi,
-            Transaction.tanggal,
-            Transaction.kode_nasabah,
-            Category.nama.label("kategori"),
-        )
-        .join(Transaction, TransactionDetail.transaksi_id == Transaction.id)
-        .join(Category, TransactionDetail.kategori_id == Category.id)
+    data = filtered_details(start_date, end_date)
+    d = data.c
+    stmt = select(d.detail_id, d.berat_kg, d.tx.label("tx_pk"), d.id_transaksi,
+                  d.tanggal, d.kode_nasabah, Category.nama.label("kategori")).join_from(
+        data, Category, d.kategori_id == Category.id
     )
-
-    if start_date:
-        stmt = stmt.where(Transaction.tanggal >= start_date)
-    if end_date:
-        stmt = stmt.where(Transaction.tanggal <= end_date)
-
     rows = db.session.execute(stmt).all()
     if not rows:
         return []
@@ -115,7 +105,7 @@ def fetch_observations(
                 },
             )
             entry["weight_kg"] += float(r.berat_kg)
-        return list(tx_map.values())
+        return [{**entry, "weight_kg": round(entry["weight_kg"], 6)} for entry in tx_map.values()]
 
     # unit == "weekly" (Senin–Minggu, hanya minggu dengan transaksi tercatat)
     week_map: dict[str, dict] = {}
@@ -152,15 +142,21 @@ def compute_descriptive(
     unit: str = "weekly",
     start_date: str | None = None,
     end_date: str | None = None,
+    *, validated_dates=False,
 ) -> dict:
-    observations = fetch_observations(unit=unit, start_date=start_date, end_date=end_date)
+    observations = fetch_observations(
+        unit=unit, start_date=start_date, end_date=end_date, validated_dates=validated_dates,
+    )
+    unit_label = {"weekly": "minggu", "transaction": "transaksi", "item": "rincian setoran"}[unit]
     weights = sorted(obs["weight_kg"] for obs in observations)
     n = len(weights)
 
     if n == 0:
         return {
             "unit": unit,
+            "unit_label": unit_label,
             "n": 0,
+            "interpretation": "Belum ada pengamatan pada cakupan dan unit yang dipilih.",
             "mean": None,
             "median": None,
             "mode": None,
@@ -181,8 +177,7 @@ def compute_descriptive(
     median_val = statistics.median(weights)
 
     # Modus: tangani tanpa modus, modus tunggal, dan multimodus secara eksplisit
-    rounded_vals = [round(w, 2) for w in weights]
-    counts = Counter(rounded_vals)
+    counts = Counter(weights)
     max_freq = max(counts.values())
     if max_freq <= 1:
         mode_val = None
@@ -203,37 +198,47 @@ def compute_descriptive(
         sample_var = None
         sample_std = None
     else:
-        sample_var = round(statistics.variance(weights), 4)
-        sample_std = round(math.sqrt(sample_var), 4)
+        variance = statistics.variance(weights)
+        sample_var = round(variance, 4)
+        sample_std = round(math.sqrt(variance), 4)
 
     q1 = _linear_percentile(weights, 25)
     q3 = _linear_percentile(weights, 75)
     iqr = q3 - q1
 
     # Bin histogram dibentuk dari unit observasi terpilih
-    num_bins = min(7, max(3, math.ceil(math.sqrt(n)))) if n > 1 else 1
-    bin_width = (range_val / num_bins) if range_val > 0 else 1.0
+    num_bins = min(7, max(3, math.ceil(math.sqrt(n)))) if range_val else 1
+    edges = [min_val + range_val * i / num_bins for i in range(num_bins)] + [max_val]
     histogram = []
-    for i in range(num_bins):
-        low = min_val + i * bin_width
-        high = min_val + (i + 1) * bin_width
-        if i == num_bins - 1:
-            cnt = sum(1 for w in weights if low <= w <= high)
-        else:
-            cnt = sum(1 for w in weights if low <= w < high)
-        histogram.append(
-            {
-                "label": f"{low:.1f}–{high:.1f} kg",
-                "short": f"{low:.1f}",
-                "lower": round(low, 2),
-                "upper": round(high, 2),
-                "count": cnt,
-            }
+    for i, (low, high) in enumerate(zip(edges, edges[1:])):
+        count = sum(low <= w <= high if i == num_bins - 1 else low <= w < high for w in weights)
+        lower, upper = f"{low:.6g}", f"{high:.6g}"
+        label = f"{lower}–{upper}" if range_val else lower
+        histogram.append({"label": f"{label} kg", "short": label,
+                          "lower": low, "upper": high, "count": count})
+
+    def display(weight):
+        return f"{weight:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+
+    interpretation = (
+        f"Rata-rata berat per {unit_label} adalah {display(mean_val)} kg, "
+        f"dengan nilai tengah {display(median_val)} kg."
+    )
+    if n == 1:
+        interpretation += " Satu pengamatan belum cukup untuk mengukur penyebaran sampel."
+    elif not range_val:
+        interpretation += " Seluruh pengamatan memiliki berat yang sama."
+    else:
+        interpretation += (
+            f" Berat berkisar antara {display(min_val)} dan {display(max_val)} kg. "
+            f"Simpangan baku {display(sample_std)} kg menggambarkan penyebaran berat di sekitar rata-rata."
         )
 
     return {
         "unit": unit,
         "n": n,
+        "unit_label": unit_label,
+        "interpretation": interpretation,
         "mean": round(mean_val, 4),
         "median": round(median_val, 4),
         "mode": mode_val,
