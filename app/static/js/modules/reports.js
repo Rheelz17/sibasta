@@ -1,11 +1,12 @@
 import { getReportSummary } from "../api.js";
+import {analysisLoader, bindPeriodFilter, periodSelection} from "./period-filter.js";
 import {escapeHtml, formatDate, formatDateRange, localDateString} from "./data-state.js";
 import {renderHistogramSvg} from "./statistik.js";
 import {chance, jointProbabilityText, periodStatus, percent as achievementPercent,
     probabilityNote, probabilityTable, targetKg, targetStatus} from "./weekly-targets.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { requestId: 0, notify: (message) => console.log(message) };
+const state = { notify: (message) => console.log(message) };
 
 const number = (value, digits = 2) =>
     value === null || value === undefined || !Number.isFinite(Number(value))
@@ -31,7 +32,7 @@ function todayLabel() {
 
 function reportParameters() {
     return {
-        period: $("globalPeriod").value,
+        period: periodSelection("reportFilter").period,
         n: $("binomN")?.value || "8",
         k: $("binomK")?.value || "6",
     };
@@ -317,52 +318,26 @@ function printReport() {
     }, 250);
 }
 
-async function refreshReport({ exportAfterLoad = false } = {}) {
-    const content = $("reportContent");
-    const status = $("reportStatus");
-    const requestId = ++state.requestId;
-    if (status) status.textContent = "Memuat data laporan…";
-    if (content) content.innerHTML = '<div class="empty-state">Sedang menyusun laporan dari database…</div>';
-
-    try {
-        const data = await getReportSummary(reportParameters());
-        if (requestId !== state.requestId) return;
-        renderReport(data);
-        if (status) status.textContent = "Laporan diperbarui berdasarkan data terbaru.";
-        if (exportAfterLoad) printReport();
-    } catch (error) {
-        if (requestId !== state.requestId) return;
-        console.error("Gagal menyusun laporan:", error);
-        if (content) {
-            content.innerHTML = `<div class="alert alert-error">${escapeHtml(error.message || "Laporan gagal dimuat.")}</div>`;
-        }
-        if (status) status.textContent = "Laporan gagal diperbarui.";
-        state.notify(error.message || "Laporan gagal dimuat.");
-    }
-}
-
 export function initReports({ notify } = {}) {
     if (typeof notify === "function") state.notify = notify;
 
-    $("downloadReport")?.addEventListener("click", () => {
-        refreshReport({ exportAfterLoad: true });
-    });
+    const refresh = analysisLoader("reportFilter",
+        signal => getReportSummary(reportParameters(), signal),
+        (data, exportAfterLoad) => {
+            renderReport(data);
+            if (exportAfterLoad) printReport();
+        },
+        {onError: (message, exportAfterLoad) => {
+            if (exportAfterLoad) state.notify(message);
+        }});
+    const exportReport = () => refresh(true);
+    const refreshActive = () => {
+        if ($("page-reports").classList.contains("active")) refresh();
+    };
 
-    window.addEventListener("sibasta:export-report", () => {
-        refreshReport({ exportAfterLoad: true });
-    });
-
-    window.addEventListener("sibasta:navigate", (event) => {
-        if (event.detail === "reports") refreshReport();
-    });
-
-    window.addEventListener("sibasta:data-changed", () => {
-        if ($("page-reports")?.classList.contains("active")) refreshReport();
-    });
-
-    ["globalPeriod", "binomN", "binomK"].forEach((id) => {
-        $(id)?.addEventListener("change", () => {
-            if ($("page-reports")?.classList.contains("active")) refreshReport();
-        });
-    });
+    bindPeriodFilter("reportFilter", () => refresh());
+    $("downloadReport").addEventListener("click", exportReport);
+    window.addEventListener("sibasta:export-report", exportReport);
+    window.addEventListener("sibasta:navigate", refreshActive);
+    window.addEventListener("sibasta:data-changed", refreshActive);
 }

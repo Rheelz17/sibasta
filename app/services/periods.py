@@ -15,13 +15,17 @@ PERIODS = {
     "week": ("week", 1, 0, "Minggu ini"),
     "last-week": ("week", 1, 1, "Minggu lalu"),
     "4w": ("week", 4, 0, "4 minggu terakhir"),
+    "8w": ("week", 8, 0, "8 minggu terakhir"),
     "12w": ("week", 12, 0, "12 minggu terakhir"),
+    "26w": ("week", 26, 0, "26 minggu terakhir"),
     "52w": ("week", 52, 0, "52 minggu terakhir"),
     "month": ("month", 1, 0, "Bulan ini"),
     "last-month": ("month", 1, 1, "Bulan lalu"),
     "3m": ("month", 3, 0, "3 bulan terakhir"),
     "6m": ("month", 6, 0, "6 bulan terakhir"),
     "12m": ("month", 12, 0, "12 bulan terakhir"),
+    "24m": ("month", 24, 0, "24 bulan terakhir"),
+    "36m": ("month", 36, 0, "36 bulan terakhir"),
     "all": ("all", 0, 0, "Semua periode"),
 }
 

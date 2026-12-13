@@ -1,7 +1,10 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page" id="page-probability">
   <div class="page-title-row">
     <h1 class="page-title">Peluang capai target</h1>
   </div>
+
+  {{ period_filter("probabilityFilter", "Periode peluang historis", analysis_periods) }}
 
   <div id="probResult" class="grid equal-col" aria-live="polite"></div>
   <p class="small muted">Berat total bisa mencapai target meski sebagian kategori masih di bawah targetnya.</p>

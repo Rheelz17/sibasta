@@ -51,22 +51,33 @@ def trends(data, granularity, limit=None, breakdown=False):
                    func.count(distinct(d.kode_nasabah)).label("nasabah_aktif")).group_by(period)
     points = records(query.order_by(period.desc()).limit(limit))[::-1]
     months = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
-    by_period = {}
+    by_period = {point["period_start"]: point for point in points}
     for point in points:
         year, month, day = point["period_start"].split("-")
         label = f"{months[int(month) - 1]} {year}"
         point["label"] = label if granularity == "month" else f"{int(day)} {label}"
         if breakdown:
-            point["berat_kategori"] = {}
-            by_period[point["period_start"]] = point["berat_kategori"]
-    if breakdown:
-        totals = select(period, d.kategori_id, func.sum(d.berat_kg)).group_by(period, d.kategori_id)
-        for start, category_id, weight in db.session.execute(totals):
-            by_period[start][category_id] = weight
+            point.update(berat_kategori={}, kategori_dominan=None)
+
+    if breakdown and points:
+        weight = func.sum(d.berat_kg)
+        totals = (
+            select(period, d.kategori_id, Category.nama, weight)
+            .join_from(data, Category, Category.id == d.kategori_id)
+            .where(period.in_(by_period))
+            .group_by(period, d.kategori_id)
+            .order_by(period, weight.desc(), Category.nama)
+        )
+        for start, category_id, name, total_weight in db.session.execute(totals):
+            point = by_period[start]
+            point["berat_kategori"][category_id] = total_weight
+            if point["kategori_dominan"] is None:
+                point["kategori_dominan"] = name
+
     return points
 
 
-def dashboard(data):
+def dashboard(data, *, include_monthly=True):
     # sqlite3's legacy transaction mode does not start a read transaction on SELECT.
     # All cards and series must see the same snapshot during a concurrent import.
     begin_read()
@@ -92,7 +103,8 @@ def dashboard(data):
         "modal_tersedia": capital["sisa"],
         "status_modal": capital["level"],
         "kategori": categories, "mingguan": trends(data, "week", breakdown=True),
-        "bulanan": trends(data, "month", breakdown=True), "penyetor_terbanyak": records(top),
+        "penyetor_terbanyak": records(top),
+        **({"bulanan": trends(data, "month", breakdown=True)} if include_monthly else {}),
         "nasabah_terdaftar_aktif": db.session.scalar(select(func.count()).select_from(Customer)
                                                      .where(Customer.status == "Aktif")),
     }

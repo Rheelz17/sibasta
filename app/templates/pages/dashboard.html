@@ -1,14 +1,20 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page active" id="page-dashboard">
   <div class="page-title-row">
     <div>
       <h1 class="page-title">Ringkasan bank sampah</h1>
     </div>
     <div class="date-filter">
-      <button type="button" class="btn btn-soft" id="dashDownloadReport"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg> Unduh laporan PDF</button>
+      <button type="button" class="btn btn-soft" id="dashDownloadReport" title="Mengikuti periode pada halaman Laporan"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg> Unduh laporan PDF</button>
     </div>
   </div>
 
-  <div class="grid kpi-grid" id="dashboardKpis"></div>
+  {{ period_filter("dashboardSummaryFilter", "Periode ringkasan Dashboard", analysis_periods, "week", "month") }}
+
+  <div class="grid kpi-grid" id="dashboardKpis">
+    <div id="dashboardSummaryMetrics"></div>
+    <div id="dashboardCapital"></div>
+  </div>
 
   <!-- Baris 1: Grafik Tren Setoran + Pencapaian Target -->
   <div class="grid two-col dashboard-overview">
@@ -19,6 +25,7 @@
           <div class="card-sub">Klik titik pada grafik untuk melihat rincian periode</div>
         </div>
       </div>
+      {{ period_filter("dashboardTrendFilter", "Periode grafik Dashboard", analysis_periods) }}
       <div class="chart-wrap" id="dashboardTrend"></div>
       <div id="dashboardPeriodDetail"></div>
     </div>
@@ -34,7 +41,7 @@
         <button class="btn btn-xs" id="targetWeekNext" type="button" aria-label="Minggu berikutnya" disabled>›</button>
         <button class="btn btn-xs" id="targetWeekToday" type="button" disabled>Ke minggu ini</button>
       </div>
-      <p class="small muted" id="targetWeekContext">Minggu evaluasi berdiri sendiri dari periode analisis.</p>
+      <p class="small muted" id="targetWeekContext">Evaluasi per minggu kalender.</p>
       <div id="dashboardTarget"></div>
     </div>
   </div>

@@ -273,7 +273,7 @@ Respons sukses contoh:
 
 ## 5. Dashboard, komposisi, dan tren — Anggota 2
 
-Semua endpoint berikut memakai filter kalender bersama dan menerima `start_date` serta `end_date` inklusif. Lihat bagian Filter dan konsistensi.
+Semua endpoint berikut memakai definisi kalender yang sama dan menerima `start_date` serta `end_date` inklusif. Lihat bagian Filter dan konsistensi.
 
 ### `GET /dashboard`
 
@@ -285,7 +285,7 @@ Mengembalikan:
 - `estimasi_nilai_kotor` menjumlahkan rincian dengan harga tercatat. Nilainya `null` jika tidak ada rincian berharga. `jumlah_rincian` dan `rincian_berharga` menunjukkan cakupan harga, termasuk harga nol.
 - seri tren dan/atau ringkasan yang diperlukan dashboard.
 
-Respons menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
+Gunakan `include_monthly=0` untuk menghilangkan seri bulanan jika klien memiliki grafik tersendiri. Respons standar menyertakan `mingguan`, `bulanan`, `kategori`, `penyetor_terbanyak`, dan `berat_dengan_harga` (kg). `saldo_nasabah` menjumlahkan nilai setoran dengan kode nasabah dan harga tercatat sepanjang riwayat. Filter periode berlaku pada nilai setoran di dashboard dan peringkat penyetor.
 
 ### `GET /composition?metric=weight`
 
@@ -301,7 +301,7 @@ Respons setiap kategori minimal berisi `kategori_id`, `nama`, `value`, `share_pe
 
 `granularity`: `week` atau `month`.
 
-Respons berisi titik per periode: `period_start`, `label`, `total_berat_kg`, `jumlah_transaksi`, dan `nasabah_aktif`.
+Respons berisi titik per periode: `period_start`, `label`, `total_berat_kg`, `jumlah_transaksi`, dan `nasabah_aktif`. Gunakan `breakdown=1` untuk menyertakan berat per kategori dan nama kategori dominan pada setiap titik.
 
 `data` berupa daftar berurutan dari periode terlama. Parameter opsional `periods=4|8` membatasi hasil ke sejumlah periode tercatat terakhir setelah filter tanggal dan minggu diterapkan.
 
@@ -373,8 +373,9 @@ Mengembalikan ringkasan periode, komposisi, statistik, rekap kategori per minggu
 
 ## 8. Filter dan konsistensi
 
-- `period` berlaku pada Dashboard, komposisi, tren, statistik, probabilitas, dan laporan. Nilai mingguan: `week`, `last-week`, `4w`, `12w`, `52w`. Nilai bulanan: `month`, `last-month`, `3m`, `6m`, `12m`. `all` mencakup seluruh data aktual. Rentang mingguan memakai Senin–Minggu. Rentang terakhir mencakup periode berjalan hingga hari ini dalam zona waktu Asia/Jakarta. Batas tanggal ISO opsional memotong rentang tersebut.
+- `period` berlaku pada Dashboard, komposisi, tren, statistik, probabilitas, dan laporan. Nilai mingguan: `week`, `last-week`, `4w`, `8w`, `12w`, `26w`, `52w`. Nilai bulanan: `month`, `last-month`, `3m`, `6m`, `12m`, `24m`, `36m`. `all` mencakup seluruh data aktual. Rentang mingguan memakai Senin–Minggu. Rentang terakhir mencakup periode berjalan hingga hari ini dalam zona waktu Asia/Jakarta. Batas tanggal ISO opsional memotong rentang tersebut.
 - Pada laporan, minggu terpotong memuat berat yang ada dalam rentang. Persentase, selisih, dan hasil pencapaian mingguan tidak dinilai pada potongan minggu.
+- Setiap komponen menyimpan pilihan sendiri. Jenis periode mengelompokkan grafik tren. Unit statistik dan minggu evaluasi target tetap dipilih secara terpisah.
 - `weeks=4|8` tetap tersedia untuk pemanggil lama tanpa filter bulan. Pemotongan tren `periods=4|8` hanya membatasi kelompok yang ditampilkan. Parameter `granularity=week|month` menentukan pengelompokan, bukan rentang data.
 - Peluang mencakup minggu lengkap di antara minggu dengan setoran pertama dan terakhir. Berat kategori pada minggu tanpa setoran dalam rentang tersebut adalah nol. Kondisi operasi di luar rentang setoran belum tercatat.
 - Filter khusus kategori hanya berlaku pada halaman/analisis yang relevan.

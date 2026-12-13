@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from ..extensions import db
+from ..extensions import begin_read, db
 from ..services import analytics
 from ..services.descriptive_service import compute_descriptive
 from ..services.probability_service import (
@@ -49,7 +49,7 @@ def database_error(error):
 @bp.get("/dashboard")
 def dashboard():
     period = analysis_period(request.args)
-    data = analytics.dashboard(dataset(period))
+    data = analytics.dashboard(dataset(period), include_monthly=option("include_monthly", ("1", "0")) == "1")
     if option("include_targets", ("1", "0")) == "1":
         data["target_achievement"] = weekly_evaluation(**date_bounds(period))
     data["filters"] = period
@@ -63,8 +63,15 @@ def composition():
 
 @bp.get("/trends")
 def trends():
-    return jsonify(success=True, data=analytics.trends(dataset(analysis_period(request.args)), option("granularity", ("week", "month")),
-                                                       period_limit("periods")))
+    breakdown = option("breakdown", ("0", "1")) == "1"
+    if breakdown:
+        begin_read()
+    points = analytics.trends(
+        dataset(analysis_period(request.args)), option("granularity", ("week", "month")),
+        period_limit("periods"), breakdown=breakdown,
+    )
+    return jsonify(success=True, data=points)
+
 
 def evaluation(period=None):
     raw = request.args.get("target_kg")

@@ -1,3 +1,4 @@
+{% from "components/period_filter.html" import period_filter %}
 <section class="page" id="page-composition">
   <div class="page-title-row">
     <div>
@@ -5,6 +6,8 @@
       <p class="page-desc">Ketahui jenis sampah yang paling banyak dikumpulkan berdasarkan berat atau jumlah setoran.</p>
     </div>
   </div>
+
+  {{ period_filter("compositionFilter", "Periode komposisi sampah", analysis_periods) }}
 
   <div class="card card-pad" style="margin-bottom:16px">
     <div class="card-head">

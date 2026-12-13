@@ -305,8 +305,6 @@ html,body{overflow-x:clip}
 .target-result>strong{font-size:32px;color:var(--green)}
 .target-result small{color:var(--muted)}
 .chart-svg [data-select]{cursor:pointer}
-.analysis-status:empty{display:none}
-.loading-analysis>:not(.page-title-row,.analysis-status){display:none}
 .side-tools .btn{font-size:13px}
 .kpi-value{overflow-wrap:anywhere}
 @media(max-width:760px){
@@ -317,7 +315,7 @@ html,body{overflow-x:clip}
   .chart-wrap{min-height:0}
 }
 @media print{
-  .sidebar,.topbar,.mobile-overlay,.toast-banner,.date-filter button,.mini-link,.radio-tabs{display:none!important}
+  .sidebar,.topbar,.mobile-overlay,.toast-banner,.date-filter button,.mini-link,.radio-tabs,.period-filter{display:none!important}
   .main,.app.sidebar-collapsed .main{width:100%;margin:0}
   .content{max-width:none;padding:0}
   .app{display:block;min-height:0}
@@ -358,7 +356,6 @@ html,body{overflow-x:clip}
 .report-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:28px;break-inside:avoid}
 .report-signatures div{min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-size:13px}
 .report-signatures strong{display:block;width:85%;border-top:1px solid #8d9a90;padding-top:5px;color:var(--text)}
-#reportStatus:empty{display:none}
 @media(max-width:1100px){
   .report-kpi-grid,.report-probability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -368,8 +365,11 @@ html,body{overflow-x:clip}
   .report-preview{padding:18px}
 }
 
-.analysis-period{flex-wrap:wrap;margin-bottom:16px}
-.analysis-period[hidden]{display:none}
+.period-filter{margin-bottom:12px}
+.period-filter-fields{display:grid;grid-template-columns:minmax(0,125px) minmax(0,190px);gap:8px}
+.period-filter-fields label{display:grid;gap:4px;min-width:0}
+.period-filter-fields .select{width:100%;min-width:0}
+.period-feedback{min-height:1.4em;line-height:1.4;margin-top:3px}
 .weekly-settings summary{cursor:pointer;font-weight:700}
 .weekly-target-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
 .weekly-target-inputs label{display:grid;gap:5px;overflow-wrap:anywhere}
@@ -377,7 +377,7 @@ html,body{overflow-x:clip}
 .weekly-progress{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid var(--line)}
 .weekly-progress .comp-track{margin:2px 0}
 
-#dashTrendGranularity[hidden]{display:none}
+#dashboardSummaryMetrics,#dashboardCapital{display:contents}
 .dashboard-overview{align-items:start;margin-bottom:16px}
 .dashboard-details summary,.analysis-details summary{cursor:pointer;font-weight:650}
 .week-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
